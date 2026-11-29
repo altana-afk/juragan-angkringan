@@ -1,7 +1,8 @@
+import { flickerFactor } from './flicker';
 import { GRAPHICS } from '../config/graphicsSettings';
 import * as Phaser from 'phaser';
 import { FX_KEYS, LIGHT_TEXTURE_SIZE } from '../graphics/art/effects';
-import { channels, divide, mix, shade, type Color } from '../graphics/color';
+import { divide, mix, shade, type Color } from '../graphics/color';
 import { DEPTH } from './depth';
 import { getAmbientAt, type AmbientState } from './timeOfDay';
 
@@ -33,13 +34,29 @@ export interface WorldLight {
  *
  * Keduanya menambahkan sprite pendar (ADD) di titik bohlam dan dikendalikan oleh jam permainan.
  */
+/**
+ * Phaser mendeteksi dukungan blend 'multiply' Canvas 2D lewat uji gambar asinkron yang sering
+ * belum selesai saat game dibuat, lalu jatuh ke 'source-over'. Periksa langsung ke konteks 2D.
+ */
+function enableCanvasMultiply(renderer: Phaser.Renderer.Canvas.CanvasRenderer | Phaser.Renderer.WebGL.WebGLRenderer): void {
+  const modes = (renderer as Phaser.Renderer.Canvas.CanvasRenderer).blendModes as string[] | undefined;
+  if (!modes) return;
+  const probe = document.createElement('canvas').getContext('2d');
+  if (!probe) return;
+  probe.globalCompositeOperation = 'multiply';
+  if (probe.globalCompositeOperation === 'multiply') modes[Phaser.BlendModes.MULTIPLY] = 'multiply';
+  probe.globalCompositeOperation = 'screen';
+  if (probe.globalCompositeOperation === 'screen') modes[Phaser.BlendModes.SCREEN] = 'screen';
+}
+
 export class LightingSystem {
   private readonly webgl: boolean;
   private rt: Phaser.GameObjects.RenderTexture | null = null;
   private brush: Phaser.GameObjects.Image | null = null;
   /** Bidang warna ambient; digambar dengan blend NORMAL agar status blend selalu pasti. */
   private ambientFill: Phaser.GameObjects.Image | null = null;
-  private overlay: Phaser.GameObjects.Rectangle | null = null;
+  private overlay: Phaser.GameObjects.Image | null = null;
+  private overlayTex: Phaser.Textures.CanvasTexture | null = null;
   private readonly pools: { light: WorldLight; sprite: Phaser.GameObjects.Image }[] = [];
   private readonly glows: { light: WorldLight; sprite: Phaser.GameObjects.Image }[] = [];
   private ambient: AmbientState = getAmbientAt(17 * 60);
@@ -64,6 +81,7 @@ export class LightingSystem {
       this.brush = scene.make.image({ key: FX_KEYS.light, add: false }).setBlendMode(Phaser.BlendModes.SCREEN);
       this.ambientFill = scene.make.image({ key: FX_KEYS.pixel, add: false }).setOrigin(0, 0).setBlendMode(Phaser.BlendModes.NORMAL);
     } else {
+      enableCanvasMultiply(scene.sys.game.renderer);
       this.overlay = this.createOverlay();
       for (const light of this.lights) {
         const scale = (light.radius * 2) / LIGHT_TEXTURE_SIZE;
@@ -105,9 +123,20 @@ export class LightingSystem {
       .setBlendMode(Phaser.BlendModes.MULTIPLY);
   }
 
-  private createOverlay(): Phaser.GameObjects.Rectangle {
+  private createOverlay(): Phaser.GameObjects.Image {
+    // Canvas 2D: Rectangle tidak ikut blend mode, jadi dipakai gambar 4×4 dari tekstur kanvas
+    // berwarna ambient dengan blend MULTIPLY ('multiply' di Canvas 2D) — meniru light map WebGL.
+    // Dulu lapisan hitam semi-transparan membuat malam di mode Canvas tampak pucat berkabut.
+    const key = '__lighting_overlay';
+    if (!this.overlayTex) this.overlayTex = this.scene.textures.exists(key) ? (this.scene.textures.get(key) as Phaser.Textures.CanvasTexture) : this.scene.textures.createCanvas(key, 4, 4);
     const { width, height } = this.coverSize();
-    return this.scene.add.rectangle(0, 0, width, height, 0x000000, 0).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.lighting);
+    return this.scene.add
+      .image(0, 0, key)
+      .setOrigin(0, 0)
+      .setDisplaySize(width, height)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.lighting)
+      .setBlendMode(Phaser.BlendModes.MULTIPLY);
   }
 
   private onResize(): void {
@@ -135,19 +164,18 @@ export class LightingSystem {
           lampFactor: Math.min(1, base.lampFactor + (1 - this.weatherDim) * 1.2),
         };
     const cam = this.scene.cameras.main;
-    if (this.webgl) {
-      // Langit juga ikut dikalikan light map, jadi warnanya "dibagi" dulu agar hasil akhirnya tepat.
-      cam.setBackgroundColor(divide(this.ambient.sky, this.ambient.ambient));
-    } else {
-      cam.setBackgroundColor(this.ambient.sky);
-      this.applyOverlayStyle();
-    }
+    // Langit juga ikut dikalikan lapisan cahaya, jadi warnanya "dibagi" dulu agar hasil akhirnya tepat.
+    cam.setBackgroundColor(divide(this.ambient.sky, this.ambient.ambient));
+    if (!this.webgl) this.applyOverlayStyle();
   }
 
   private applyOverlayStyle(): void {
-    const [r, g, b] = channels(this.ambient.ambient);
-    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    this.overlay?.setFillStyle(shade(this.ambient.ambient, 0.25), Math.min(0.75, Math.max(0, 1 - luminance)));
+    const tex = this.overlayTex;
+    if (!tex) return;
+    const ctx = tex.getContext();
+    ctx.fillStyle = `#${this.ambient.ambient.toString(16).padStart(6, '0')}`;
+    ctx.fillRect(0, 0, tex.width, tex.height);
+    tex.refresh();
   }
 
   /** Redupkan suasana karena cuaca (1 = cerah, 0,7 = hujan). */
@@ -208,7 +236,7 @@ export class LightingSystem {
       this.overlay?.setPosition(coverX, coverY);
       for (const { light, sprite } of this.pools) {
         sprite.setVisible(lampFactor > 0.01);
-        sprite.setAlpha(Math.min(1, light.intensity * lampFactor * 0.3 * flickerFactor(light, timeMs)));
+        sprite.setAlpha(Math.min(1, light.intensity * lampFactor * 0.16 * flickerFactor(light, timeMs)));
       }
     }
 
@@ -221,7 +249,8 @@ export class LightingSystem {
   private updateGlows(lampFactor: number, timeMs: number): void {
     for (const { light, sprite } of this.glows) {
       sprite.setVisible(lampFactor > 0.01);
-      sprite.setAlpha(Math.min(1, light.intensity * lampFactor * 0.8 * flickerFactor(light, timeMs)));
+      // Canvas 2D tidak mendukung tint, jadi pendar putih diredam agar tidak menyilaukan.
+      sprite.setAlpha(Math.min(1, light.intensity * lampFactor * (this.webgl ? 0.8 : 0.35) * flickerFactor(light, timeMs)));
     }
   }
 
@@ -238,10 +267,4 @@ export class LightingSystem {
   }
 }
 
-/** Kedip lampu yang halus (gabungan dua gelombang sinus dengan fase acak per lampu). */
-export function flickerFactor(light: Pick<WorldLight, 'flicker' | 'seed'>, timeMs: number): number {
-  if (light.flicker <= 0) return 1;
-  const t = timeMs + light.seed * 997;
-  const wave = 0.5 + 0.35 * Math.sin(t * 0.011 + light.seed) + 0.15 * Math.sin(t * 0.037 + light.seed * 3);
-  return 1 - light.flicker * wave;
-}
+export { flickerFactor } from './flicker';

@@ -13,6 +13,7 @@ import { isDrink, sortRecipesForMenu } from '../systems/RecipeSystem';
 import type { RecipeDef } from '../data/catalog';
 import type { ModalHandle, UIManager } from './UIManager';
 import { tr, trc } from '../i18n/i18n';
+import { ProductSearch } from './ProductSearch';
 
 /**
  * Panel "Pesanan" (saat berjualan): daftar pesanan online, Terima/Tolak, sisa waktu,
@@ -481,6 +482,7 @@ function deliveryHeader(ctx: GameContext, s: Readonly<GameState>): HTMLElement {
 
 /** Saringan daftar harga online (diingat selama permainan berjalan). */
 let priceFilter: 'semua' | 'makanan' | 'minuman' = 'semua';
+const priceSearch = new ProductSearch();
 
 /** Daftar harga khusus pesanan online — tata letak sama dengan menu di Persiapan Dapur, hanya harga. */
 function onlinePriceList(ctx: GameContext, s: Readonly<GameState>, rerender: () => void): HTMLElement[] {
@@ -553,15 +555,17 @@ function onlinePriceList(ctx: GameContext, s: Readonly<GameState>, rerender: () 
   });
   const shown = recipes.filter((r) => priceFilter === 'semua' || (priceFilter === 'minuman') === isDrink(r));
   const group = (title: string, list: RecipeDef[]): HTMLElement[] => (list.length ? [el('div', { className: 'recipe-group-title', text: tr('{title} · {length}', { title, length: list.length }) }), ...list.map(card)] : []);
+  const grid = el('div', {
+    className: 'recipe-grid',
+    children: shown.length ? [...group(tr('Makanan'), shown.filter((r) => !isDrink(r))), ...group(tr('Minuman'), shown.filter(isDrink))] : [el('p', { className: 'muted', text: tr('Belum ada menu yang terbuka.') })],
+  });
+  priceSearch.apply(grid);
   return [
-    el('div', { className: 'menu-head', children: [el('h3', { className: 'section-title', text: tr('Harga menu online') }), filter] }),
+    el('div', { className: 'menu-head', children: [el('h3', { className: 'section-title', text: tr('Harga menu online') }), priceSearch.root, filter] }),
     el('p', {
       className: 'panel-note',
       text: tr('Harga online bisa berbeda dari harga di tempat, misalnya untuk menutup komisi ojol. Harga lebih mahal dari wajar membuat pesanan online lebih jarang masuk.'),
     }),
-    el('div', {
-      className: 'recipe-grid',
-      children: shown.length ? [...group(tr('Makanan'), shown.filter((r) => !isDrink(r))), ...group(tr('Minuman'), shown.filter(isDrink))] : [el('p', { className: 'muted', text: tr('Belum ada menu yang terbuka.') })],
-    }),
+    grid,
   ];
 }

@@ -1,0 +1,60 @@
+{
+ "name": "stadium",
+ "group": "buildings",
+ "frameWidth": 496,
+ "frameHeight": 408,
+ "columns": 1,
+ "density": 2,
+ "frames": [
+  "stadium_default"
+ ],
+ "usage": "Tribun stadion (Dekat Stadion Bola).",
+ "anchors": {
+  "stadium_default": [
+   358,
+   161
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_stadium_default": "stadium_default"
+ },
+ "spriteMeta": {
+  "obj_stadium_default": {
+   "lights": [
+    {
+     "x": 64,
+     "y": 7.5,
+     "z": 96,
+     "radius": 160,
+     "color": "#fff1d6",
+     "intensity": 0.85,
+     "flicker": 0.01,
+     "glow": true,
+     "glowScale": 1
+    },
+    {
+     "x": 64,
+     "y": 167.5,
+     "z": 96,
+     "radius": 160,
+     "color": "#fff1d6",
+     "intensity": 0.85,
+     "flicker": 0.01,
+     "glow": true,
+     "glowScale": 1
+    },
+    {
+     "x": 72,
+     "y": 88.0,
+     "z": 14,
+     "radius": 90,
+     "color": "#ffd9a0",
+     "intensity": 0.7,
+     "flicker": 0.02
+    }
+   ]
+  }
+ },
+ "exportHash": "b980072b5c988129"
+}

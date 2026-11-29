@@ -1,3 +1,4 @@
+import { MOTION } from '../config/motionSettings';
 import { openBranchPanel } from '../ui/BranchPanel';
 import { LocationPanel } from '../ui/LocationPanel';
 import type { PanelId } from '../core/GameEvents';
@@ -18,6 +19,8 @@ import { FX_KEYS } from '../graphics/art/effects';
 import { DEPTH } from '../world/depth';
 import { showDayCard } from '../ui/DayCard';
 import * as Phaser from 'phaser';
+import { artSummary } from '../graphics/TextureFactory';
+import { atlasProblems } from '../graphics/assets/AtlasLoader';
 import { GAME_CONFIG, isDebugMode } from '../config/gameConfig';
 import type { GameContext } from '../core/GameContext';
 import { MAX_CLOCK_MINUTES } from '../core/GameState';
@@ -64,6 +67,7 @@ export class AngkringanScene extends Phaser.Scene {
   private sales: SalesController | null = null;
   private weather: WeatherFx | null = null;
   private bankruptShown = false;
+  private weatherDim = 1;
 
   constructor() {
     super(SCENES.angkringan);
@@ -78,7 +82,7 @@ export class AngkringanScene extends Phaser.Scene {
     const ui = getUI(this);
     const state = this.ctx.store.get();
 
-    this.world = buildWorld(this, getMap(this.ctx.store.get().mapId), getContext(this).store.get().upgrades);
+    this.world = buildWorld(this, getMap(this.ctx.store.get().mapId), getContext(this).store.get().upgrades, { liveSeller: true });
     this.lighting = new LightingSystem(this, this.world.lights, { minZoom: GAME_CONFIG.camera.minZoom });
     this.lighting.setTimeOfDay(state.calendar.clockMinutes);
     this.cameraController = new CameraController(this, { bounds: this.world.bounds, home: this.world.home, bus: this.ctx.bus });
@@ -99,7 +103,10 @@ export class AngkringanScene extends Phaser.Scene {
     const storage = new StoragePanel(this.ctx, ui);
     const bank = new BankPanel(this.ctx, ui);
     const location = new LocationPanel(this.ctx, ui);
-    this.weather = new WeatherFx(this, state.weather, (f) => this.lighting.setWeatherDim(f));
+    this.weather = new WeatherFx(this, state.weather, (f) => {
+      this.weatherDim = f;
+      this.lighting.setWeatherDim(f);
+    });
     const audio = getAudio(this);
     audio?.setAmbience('night', state.phase === 'berjualan');
     audio?.setAmbience('rain', state.weather === 'hujan');
@@ -160,6 +167,10 @@ export class AngkringanScene extends Phaser.Scene {
       }),
       bus.on('sales:ended', () => this.time.delayedCall(600, () => showDaySummary(this.ctx, ui))),
       bus.on('world:rebuild', (opts) => {
+        if (opts?.inPlace) {
+          this.time.delayedCall(0, () => this.rebuildWorldInPlace());
+          return;
+        }
         // Bangun ulang dunia (objek & varian upgrade) tanpa kehilangan posisi kamera.
         const cam = this.cameras.main;
         const rebuiltView = { scrollX: cam.scrollX, scrollY: cam.scrollY, zoom: cam.zoom };
@@ -245,7 +256,7 @@ export class AngkringanScene extends Phaser.Scene {
     if (!cart) return;
     const c = tileToWorld(cart.x + 1, cart.y + 0.5, 0);
     const colors = [0xffe2a0, 0xf6c453, 0xffffff, 0x9ff0a8];
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < Math.round(26 * MOTION.profile.particles); i++) {
       const px = this.add
         .image(c.x + (Math.random() - 0.5) * 50, c.y - Math.random() * 20, FX_KEYS.pixel)
         .setTint(colors[i % colors.length] as number)
@@ -346,8 +357,29 @@ export class AngkringanScene extends Phaser.Scene {
     return el('div', { className: 'debug-tools', children: [toggle] });
   }
 
+  /**
+   * Ganti objek peta (varian upgrade, kursi, lampu) tanpa memuat ulang adegan: panel yang terbuka,
+   * posisi gulir, dan kamera tetap di tempatnya.
+   */
+  private rebuildWorldInPlace(): void {
+    if (!this.world) return;
+    const state = this.ctx.store.get();
+    this.world.destroy();
+    this.lighting.destroy();
+    this.world = buildWorld(this, getMap(state.mapId), state.upgrades, { liveSeller: true });
+    this.sales?.refreshLife();
+    this.lighting = new LightingSystem(this, this.world.lights, { minZoom: GAME_CONFIG.camera.minZoom });
+    this.lighting.setTimeOfDay(state.calendar.clockMinutes);
+    this.lighting.setWeatherDim(this.weatherDim);
+  }
+
   private readonly onDebugKey = (event: KeyboardEvent): void => {
     if (event.repeat || isTypingTarget(event.target) || !this.scene.isActive()) return;
+    if (event.key === 'z' || event.key === 'Z') {
+      this.lifeZones = !this.lifeZones;
+      this.sales?.setLifeDebug(this.lifeZones);
+      return;
+    }
     const delta = event.key === '[' ? -30 : event.key === ']' ? 30 : 0;
     if (!delta) return;
     this.ctx.store.update('debug-jam', (draft) => {
@@ -355,6 +387,19 @@ export class AngkringanScene extends Phaser.Scene {
       draft.calendar.clockMinutes = Math.max(0, Math.min(MAX_CLOCK_MINUTES - 1, next));
     });
   };
+
+  private lifeZones = false;
+
+  /** Dihitung saat panel debug pertama kali tampil (setelah semua aset terdaftar). */
+  private artCountCache: { atlas: number; legacy: number } | null = null;
+
+  private get artCount(): { atlas: number; legacy: number } {
+    if (!this.artCountCache) {
+      const s = artSummary();
+      this.artCountCache = { atlas: s.atlas.length, legacy: s.legacy.length };
+    }
+    return this.artCountCache;
+  }
 
   private updateDebug(): void {
     if (!this.debugPanel) return;
@@ -367,6 +412,8 @@ export class AngkringanScene extends Phaser.Scene {
       `Zoom ${cam.zoom.toFixed(2)} · pusat ${cam.midPoint.x.toFixed(0)}, ${cam.midPoint.y.toFixed(0)}`,
       `Ubin ${tile ? `${tile.x}, ${tile.y}` : '-'} (${terrain})`,
       `Jam ${formatClock(state.calendar.clockMinutes)} · [ / ] ubah jam`,
+      this.sales ? lifeLine(this.sales.lifeState) : '',
+      `Art atlas ${this.artCount.atlas} · legacy ${this.artCount.legacy}${atlasProblems().length ? ` · atlas errors ${atlasProblems().length}` : ''}`,
     ].join('\n');
   }
 
@@ -392,4 +439,9 @@ export class AngkringanScene extends Phaser.Scene {
     this.lighting.destroy();
     this.world.destroy();
   }
+}
+
+/** Baris debug penjual & kucing (Z = tampilkan zona). */
+function lifeLine(l: { vendor: { task: string; action: string; priority: number }; pet: { activity: string; action: string } | null; staffCells: number; petCells: number }): string {
+  return `Vendor ${l.vendor.task}/${l.vendor.action} p${l.vendor.priority} · pet ${l.pet ? `${l.pet.activity}/${l.pet.action}` : '-'} · zones ${l.staffCells}/${l.petCells} (Z)`;
 }

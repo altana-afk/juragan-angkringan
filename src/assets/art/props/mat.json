@@ -1,0 +1,23 @@
+{
+ "name": "mat",
+ "group": "props",
+ "frameWidth": 110,
+ "frameHeight": 56,
+ "columns": 1,
+ "density": 2,
+ "frames": [
+  "striped"
+ ],
+ "usage": "Tikar lesehan lurik.",
+ "anchors": {
+  "striped": [
+   55,
+   1
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_mat_striped": "striped"
+ },
+ "exportHash": "8bd7bd06f51e40e5"
+}

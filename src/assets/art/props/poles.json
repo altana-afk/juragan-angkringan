@@ -1,0 +1,60 @@
+{
+ "name": "poles",
+ "group": "props",
+ "frameWidth": 44,
+ "frameHeight": 182,
+ "columns": 2,
+ "density": 2,
+ "frames": [
+  "street_lamp",
+  "power_pole"
+ ],
+ "usage": "Lampu jalan & tiang listrik (titik kabel di metadata).",
+ "anchors": {
+  "street_lamp": [
+   34,
+   142
+  ],
+  "power_pole": [
+   22,
+   174
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_street_lamp_default": "street_lamp",
+  "obj_power_pole_concrete": "power_pole"
+ },
+ "spriteMeta": {
+  "obj_street_lamp_default": {
+   "lights": [
+    {
+     "x": -14,
+     "y": 2,
+     "z": 57,
+     "radius": 130,
+     "color": "#ffe6bb",
+     "intensity": 0.9,
+     "flicker": 0.01,
+     "glow": true,
+     "glowScale": 0.8
+    }
+   ]
+  },
+  "obj_power_pole_concrete": {
+   "cableAnchors": [
+    {
+     "x": -6.4,
+     "y": 1.5,
+     "z": 82
+    },
+    {
+     "x": 9.6,
+     "y": 1.5,
+     "z": 82
+    }
+   ]
+  }
+ },
+ "exportHash": "bcb29e75f25cd448"
+}

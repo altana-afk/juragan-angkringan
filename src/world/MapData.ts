@@ -37,6 +37,14 @@ export interface CustomerAnchors {
   readonly queue: readonly Point[];
 }
 
+/** Kotak zona (ubin) untuk navigasi penjual/kucing. */
+export interface ZoneRect {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
 export interface MapData {
   readonly id: string;
   readonly name: string;
@@ -51,6 +59,8 @@ export interface MapData {
   };
   /** Titik untuk simulasi pelanggan (null jika peta tidak mendukung berjualan). */
   readonly customers: CustomerAnchors | null;
+  /** Zona jalan opsional. Tanpa ini zona diturunkan otomatis dari gerobak & penjual. */
+  readonly zones?: { readonly staff?: readonly ZoneRect[]; readonly pet?: readonly ZoneRect[] };
 }
 
 class MapDataError extends Error {
@@ -144,7 +154,8 @@ export function parseMapData(raw: unknown): MapData {
   const cameraHome = { x: readNumber(home, 'x', id, 'cameraHome'), y: readNumber(home, 'y', id, 'cameraHome') };
 
   const customers = parseCustomerAnchors(raw.anchors, id);
-  return { id, name, width, height, terrain, objects, anchors: { cameraHome }, customers };
+  const zones = parseZones(raw.zones, id);
+  return zones ? { id, name, width, height, terrain, objects, anchors: { cameraHome }, customers, zones } : { id, name, width, height, terrain, objects, anchors: { cameraHome }, customers };
 }
 
 function readPoint(v: unknown, mapId: string, where: string): Point {
@@ -155,6 +166,24 @@ function readPoint(v: unknown, mapId: string, where: string): Point {
 function readPath(v: unknown, mapId: string, where: string): Point[] {
   if (!Array.isArray(v) || v.length === 0) throw new MapDataError(mapId, `${where} harus berisi minimal satu titik`);
   return v.map((p, i) => readPoint(p, mapId, `${where}[${i}]`));
+}
+
+function parseZones(raw: unknown, mapId: string): MapData['zones'] | null {
+  if (raw === undefined) return null;
+  if (!isRecord(raw)) throw new MapDataError(mapId, '"zones" harus berupa objek');
+  const out: { staff?: ZoneRect[]; pet?: ZoneRect[] } = {};
+  for (const key of ['staff', 'pet'] as const) {
+    const list = raw[key];
+    if (list === undefined) continue;
+    if (!Array.isArray(list)) throw new MapDataError(mapId, `"zones.${key}" harus berupa array`);
+    out[key] = list.map((r: unknown, i: number) => {
+      if (!isRecord(r)) throw new MapDataError(mapId, `zones.${key}[${i}] harus berupa objek`);
+      const rect = { x: readNumber(r, 'x', mapId, `zones.${key}[${i}]`), y: readNumber(r, 'y', mapId, `zones.${key}[${i}]`), w: readNumber(r, 'w', mapId, `zones.${key}[${i}]`), h: readNumber(r, 'h', mapId, `zones.${key}[${i}]`) };
+      if (rect.w <= 0 || rect.h <= 0) throw new MapDataError(mapId, `zones.${key}[${i}] ukurannya harus positif`);
+      return rect;
+    });
+  }
+  return out;
 }
 
 function parseCustomerAnchors(anchors: Record<string, unknown>, mapId: string): CustomerAnchors | null {

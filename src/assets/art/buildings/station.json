@@ -1,0 +1,62 @@
+{
+ "name": "station",
+ "group": "buildings",
+ "frameWidth": 527,
+ "frameHeight": 356,
+ "columns": 2,
+ "density": 2,
+ "frames": [
+  "station",
+  "rail"
+ ],
+ "usage": "Stasiun & rel kereta.",
+ "anchors": {
+  "station": [
+   365,
+   97
+  ],
+  "rail": [
+   127,
+   0
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_station_default": "station",
+  "obj_rail_default": "rail"
+ },
+ "spriteMeta": {
+  "obj_station_default": {
+   "lights": [
+    {
+     "x": 67,
+     "y": 145.0,
+     "z": 17.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 19.0,
+     "z": 17.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 78,
+     "y": 88.0,
+     "z": 18,
+     "radius": 110,
+     "color": "#fff1d6",
+     "intensity": 0.95,
+     "flicker": 0.01
+    }
+   ]
+  }
+ },
+ "exportHash": "6a737d54091bef8c"
+}

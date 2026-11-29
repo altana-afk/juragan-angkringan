@@ -2,6 +2,7 @@ import './styles/main.css';
 import * as Phaser from 'phaser';
 import { GAME_CONFIG, isDebugMode } from './config/gameConfig';
 import { GRAPHICS } from './config/graphicsSettings';
+import { MOTION } from './config/motionSettings';
 import { CONTEXT_REGISTRY_KEY, GameContext } from './core/GameContext';
 import { AngkringanScene } from './scenes/AngkringanScene';
 import { BootScene } from './scenes/BootScene';
@@ -33,6 +34,7 @@ function bootstrap(): Phaser.Game {
   // Bahasa halaman mengikuti pilihan bahasa game (pembaca layar & terjemahan otomatis browser).
   document.documentElement.lang = lang();
   GRAPHICS.init();
+  MOTION.init();
   const ctx = new GameContext();
   // PWA: offline + tombol "Pasang game". Dipanggil sedini mungkin agar prompt install tidak terlewat.
   initPwa((message, kind, durationMs) => ctx.notify(message, kind, durationMs));

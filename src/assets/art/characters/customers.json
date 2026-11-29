@@ -1,0 +1,1245 @@
+{
+ "name": "customers",
+ "group": "characters",
+ "frameWidth": 32,
+ "frameHeight": 56,
+ "columns": 12,
+ "density": 2,
+ "frames": [
+  "mahasiswa_0/idle_se_0",
+  "mahasiswa_0/idle_se_1",
+  "mahasiswa_0/walk_se_0",
+  "mahasiswa_0/walk_se_1",
+  "mahasiswa_0/walk_se_2",
+  "mahasiswa_0/sit_se",
+  "mahasiswa_0/idle_ne_0",
+  "mahasiswa_0/idle_ne_1",
+  "mahasiswa_0/walk_ne_0",
+  "mahasiswa_0/walk_ne_1",
+  "mahasiswa_0/walk_ne_2",
+  "mahasiswa_0/sit_ne",
+  "mahasiswa_1/idle_se_0",
+  "mahasiswa_1/idle_se_1",
+  "mahasiswa_1/walk_se_0",
+  "mahasiswa_1/walk_se_1",
+  "mahasiswa_1/walk_se_2",
+  "mahasiswa_1/sit_se",
+  "mahasiswa_1/idle_ne_0",
+  "mahasiswa_1/idle_ne_1",
+  "mahasiswa_1/walk_ne_0",
+  "mahasiswa_1/walk_ne_1",
+  "mahasiswa_1/walk_ne_2",
+  "mahasiswa_1/sit_ne",
+  "mahasiswa_2/idle_se_0",
+  "mahasiswa_2/idle_se_1",
+  "mahasiswa_2/walk_se_0",
+  "mahasiswa_2/walk_se_1",
+  "mahasiswa_2/walk_se_2",
+  "mahasiswa_2/sit_se",
+  "mahasiswa_2/idle_ne_0",
+  "mahasiswa_2/idle_ne_1",
+  "mahasiswa_2/walk_ne_0",
+  "mahasiswa_2/walk_ne_1",
+  "mahasiswa_2/walk_ne_2",
+  "mahasiswa_2/sit_ne",
+  "pekerja_0/idle_se_0",
+  "pekerja_0/idle_se_1",
+  "pekerja_0/walk_se_0",
+  "pekerja_0/walk_se_1",
+  "pekerja_0/walk_se_2",
+  "pekerja_0/sit_se",
+  "pekerja_0/idle_ne_0",
+  "pekerja_0/idle_ne_1",
+  "pekerja_0/walk_ne_0",
+  "pekerja_0/walk_ne_1",
+  "pekerja_0/walk_ne_2",
+  "pekerja_0/sit_ne",
+  "pekerja_1/idle_se_0",
+  "pekerja_1/idle_se_1",
+  "pekerja_1/walk_se_0",
+  "pekerja_1/walk_se_1",
+  "pekerja_1/walk_se_2",
+  "pekerja_1/sit_se",
+  "pekerja_1/idle_ne_0",
+  "pekerja_1/idle_ne_1",
+  "pekerja_1/walk_ne_0",
+  "pekerja_1/walk_ne_1",
+  "pekerja_1/walk_ne_2",
+  "pekerja_1/sit_ne",
+  "pekerja_2/idle_se_0",
+  "pekerja_2/idle_se_1",
+  "pekerja_2/walk_se_0",
+  "pekerja_2/walk_se_1",
+  "pekerja_2/walk_se_2",
+  "pekerja_2/sit_se",
+  "pekerja_2/idle_ne_0",
+  "pekerja_2/idle_ne_1",
+  "pekerja_2/walk_ne_0",
+  "pekerja_2/walk_ne_1",
+  "pekerja_2/walk_ne_2",
+  "pekerja_2/sit_ne",
+  "ojol_0/idle_se_0",
+  "ojol_0/idle_se_1",
+  "ojol_0/walk_se_0",
+  "ojol_0/walk_se_1",
+  "ojol_0/walk_se_2",
+  "ojol_0/sit_se",
+  "ojol_0/idle_ne_0",
+  "ojol_0/idle_ne_1",
+  "ojol_0/walk_ne_0",
+  "ojol_0/walk_ne_1",
+  "ojol_0/walk_ne_2",
+  "ojol_0/sit_ne",
+  "ojol_1/idle_se_0",
+  "ojol_1/idle_se_1",
+  "ojol_1/walk_se_0",
+  "ojol_1/walk_se_1",
+  "ojol_1/walk_se_2",
+  "ojol_1/sit_se",
+  "ojol_1/idle_ne_0",
+  "ojol_1/idle_ne_1",
+  "ojol_1/walk_ne_0",
+  "ojol_1/walk_ne_1",
+  "ojol_1/walk_ne_2",
+  "ojol_1/sit_ne",
+  "keluarga_0/idle_se_0",
+  "keluarga_0/idle_se_1",
+  "keluarga_0/walk_se_0",
+  "keluarga_0/walk_se_1",
+  "keluarga_0/walk_se_2",
+  "keluarga_0/sit_se",
+  "keluarga_0/idle_ne_0",
+  "keluarga_0/idle_ne_1",
+  "keluarga_0/walk_ne_0",
+  "keluarga_0/walk_ne_1",
+  "keluarga_0/walk_ne_2",
+  "keluarga_0/sit_ne",
+  "keluarga_1/idle_se_0",
+  "keluarga_1/idle_se_1",
+  "keluarga_1/walk_se_0",
+  "keluarga_1/walk_se_1",
+  "keluarga_1/walk_se_2",
+  "keluarga_1/sit_se",
+  "keluarga_1/idle_ne_0",
+  "keluarga_1/idle_ne_1",
+  "keluarga_1/walk_ne_0",
+  "keluarga_1/walk_ne_1",
+  "keluarga_1/walk_ne_2",
+  "keluarga_1/sit_ne",
+  "keluarga_2/idle_se_0",
+  "keluarga_2/idle_se_1",
+  "keluarga_2/walk_se_0",
+  "keluarga_2/walk_se_1",
+  "keluarga_2/walk_se_2",
+  "keluarga_2/sit_se",
+  "keluarga_2/idle_ne_0",
+  "keluarga_2/idle_ne_1",
+  "keluarga_2/walk_ne_0",
+  "keluarga_2/walk_ne_1",
+  "keluarga_2/walk_ne_2",
+  "keluarga_2/sit_ne",
+  "tetap_0/idle_se_0",
+  "tetap_0/idle_se_1",
+  "tetap_0/walk_se_0",
+  "tetap_0/walk_se_1",
+  "tetap_0/walk_se_2",
+  "tetap_0/sit_se",
+  "tetap_0/idle_ne_0",
+  "tetap_0/idle_ne_1",
+  "tetap_0/walk_ne_0",
+  "tetap_0/walk_ne_1",
+  "tetap_0/walk_ne_2",
+  "tetap_0/sit_ne",
+  "tetap_1/idle_se_0",
+  "tetap_1/idle_se_1",
+  "tetap_1/walk_se_0",
+  "tetap_1/walk_se_1",
+  "tetap_1/walk_se_2",
+  "tetap_1/sit_se",
+  "tetap_1/idle_ne_0",
+  "tetap_1/idle_ne_1",
+  "tetap_1/walk_ne_0",
+  "tetap_1/walk_ne_1",
+  "tetap_1/walk_ne_2",
+  "tetap_1/sit_ne",
+  "penasaran_0/idle_se_0",
+  "penasaran_0/idle_se_1",
+  "penasaran_0/walk_se_0",
+  "penasaran_0/walk_se_1",
+  "penasaran_0/walk_se_2",
+  "penasaran_0/sit_se",
+  "penasaran_0/idle_ne_0",
+  "penasaran_0/idle_ne_1",
+  "penasaran_0/walk_ne_0",
+  "penasaran_0/walk_ne_1",
+  "penasaran_0/walk_ne_2",
+  "penasaran_0/sit_ne",
+  "penasaran_1/idle_se_0",
+  "penasaran_1/idle_se_1",
+  "penasaran_1/walk_se_0",
+  "penasaran_1/walk_se_1",
+  "penasaran_1/walk_se_2",
+  "penasaran_1/sit_se",
+  "penasaran_1/idle_ne_0",
+  "penasaran_1/idle_ne_1",
+  "penasaran_1/walk_ne_0",
+  "penasaran_1/walk_ne_1",
+  "penasaran_1/walk_ne_2",
+  "penasaran_1/sit_ne",
+  "royal_0/idle_se_0",
+  "royal_0/idle_se_1",
+  "royal_0/walk_se_0",
+  "royal_0/walk_se_1",
+  "royal_0/walk_se_2",
+  "royal_0/sit_se",
+  "royal_0/idle_ne_0",
+  "royal_0/idle_ne_1",
+  "royal_0/walk_ne_0",
+  "royal_0/walk_ne_1",
+  "royal_0/walk_ne_2",
+  "royal_0/sit_ne",
+  "royal_1/idle_se_0",
+  "royal_1/idle_se_1",
+  "royal_1/walk_se_0",
+  "royal_1/walk_se_1",
+  "royal_1/walk_se_2",
+  "royal_1/sit_se",
+  "royal_1/idle_ne_0",
+  "royal_1/idle_ne_1",
+  "royal_1/walk_ne_0",
+  "royal_1/walk_ne_1",
+  "royal_1/walk_ne_2",
+  "royal_1/sit_ne"
+ ],
+ "usage": "Pelanggan acak. Baris = <tipe>_<indeks palet> (urutan sama dengan src/data/customers.json).",
+ "anchor": [
+  16,
+  55
+ ],
+ "palette": "cozy-night",
+ "sprites": {
+  "cust_mahasiswa_0_0": "mahasiswa_0/idle_se_0",
+  "cust_mahasiswa_0_1": "mahasiswa_0/walk_se_0",
+  "cust_mahasiswa_0_2": "mahasiswa_0/walk_se_2",
+  "cust_mahasiswa_0_3": "mahasiswa_0/sit_se",
+  "cust_mahasiswa_1_0": "mahasiswa_1/idle_se_0",
+  "cust_mahasiswa_1_1": "mahasiswa_1/walk_se_0",
+  "cust_mahasiswa_1_2": "mahasiswa_1/walk_se_2",
+  "cust_mahasiswa_1_3": "mahasiswa_1/sit_se",
+  "cust_mahasiswa_2_0": "mahasiswa_2/idle_se_0",
+  "cust_mahasiswa_2_1": "mahasiswa_2/walk_se_0",
+  "cust_mahasiswa_2_2": "mahasiswa_2/walk_se_2",
+  "cust_mahasiswa_2_3": "mahasiswa_2/sit_se",
+  "cust_pekerja_0_0": "pekerja_0/idle_se_0",
+  "cust_pekerja_0_1": "pekerja_0/walk_se_0",
+  "cust_pekerja_0_2": "pekerja_0/walk_se_2",
+  "cust_pekerja_0_3": "pekerja_0/sit_se",
+  "cust_pekerja_1_0": "pekerja_1/idle_se_0",
+  "cust_pekerja_1_1": "pekerja_1/walk_se_0",
+  "cust_pekerja_1_2": "pekerja_1/walk_se_2",
+  "cust_pekerja_1_3": "pekerja_1/sit_se",
+  "cust_pekerja_2_0": "pekerja_2/idle_se_0",
+  "cust_pekerja_2_1": "pekerja_2/walk_se_0",
+  "cust_pekerja_2_2": "pekerja_2/walk_se_2",
+  "cust_pekerja_2_3": "pekerja_2/sit_se",
+  "cust_ojol_0_0": "ojol_0/idle_se_0",
+  "cust_ojol_0_1": "ojol_0/walk_se_0",
+  "cust_ojol_0_2": "ojol_0/walk_se_2",
+  "cust_ojol_0_3": "ojol_0/sit_se",
+  "cust_ojol_1_0": "ojol_1/idle_se_0",
+  "cust_ojol_1_1": "ojol_1/walk_se_0",
+  "cust_ojol_1_2": "ojol_1/walk_se_2",
+  "cust_ojol_1_3": "ojol_1/sit_se",
+  "cust_keluarga_0_0": "keluarga_0/idle_se_0",
+  "cust_keluarga_0_1": "keluarga_0/walk_se_0",
+  "cust_keluarga_0_2": "keluarga_0/walk_se_2",
+  "cust_keluarga_0_3": "keluarga_0/sit_se",
+  "cust_keluarga_1_0": "keluarga_1/idle_se_0",
+  "cust_keluarga_1_1": "keluarga_1/walk_se_0",
+  "cust_keluarga_1_2": "keluarga_1/walk_se_2",
+  "cust_keluarga_1_3": "keluarga_1/sit_se",
+  "cust_keluarga_2_0": "keluarga_2/idle_se_0",
+  "cust_keluarga_2_1": "keluarga_2/walk_se_0",
+  "cust_keluarga_2_2": "keluarga_2/walk_se_2",
+  "cust_keluarga_2_3": "keluarga_2/sit_se",
+  "cust_tetap_0_0": "tetap_0/idle_se_0",
+  "cust_tetap_0_1": "tetap_0/walk_se_0",
+  "cust_tetap_0_2": "tetap_0/walk_se_2",
+  "cust_tetap_0_3": "tetap_0/sit_se",
+  "cust_tetap_1_0": "tetap_1/idle_se_0",
+  "cust_tetap_1_1": "tetap_1/walk_se_0",
+  "cust_tetap_1_2": "tetap_1/walk_se_2",
+  "cust_tetap_1_3": "tetap_1/sit_se",
+  "cust_penasaran_0_0": "penasaran_0/idle_se_0",
+  "cust_penasaran_0_1": "penasaran_0/walk_se_0",
+  "cust_penasaran_0_2": "penasaran_0/walk_se_2",
+  "cust_penasaran_0_3": "penasaran_0/sit_se",
+  "cust_penasaran_1_0": "penasaran_1/idle_se_0",
+  "cust_penasaran_1_1": "penasaran_1/walk_se_0",
+  "cust_penasaran_1_2": "penasaran_1/walk_se_2",
+  "cust_penasaran_1_3": "penasaran_1/sit_se",
+  "cust_royal_0_0": "royal_0/idle_se_0",
+  "cust_royal_0_1": "royal_0/walk_se_0",
+  "cust_royal_0_2": "royal_0/walk_se_2",
+  "cust_royal_0_3": "royal_0/sit_se",
+  "cust_royal_1_0": "royal_1/idle_se_0",
+  "cust_royal_1_1": "royal_1/walk_se_0",
+  "cust_royal_1_2": "royal_1/walk_se_2",
+  "cust_royal_1_3": "royal_1/sit_se"
+ },
+ "animations": {
+  "mahasiswa_0/idle_se": {
+   "frames": [
+    "mahasiswa_0/idle_se_0",
+    "mahasiswa_0/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "mahasiswa_0/walk_se": {
+   "frames": [
+    "mahasiswa_0/walk_se_0",
+    "mahasiswa_0/walk_se_1",
+    "mahasiswa_0/walk_se_2",
+    "mahasiswa_0/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "mahasiswa_0/sit_se": {
+   "frames": [
+    "mahasiswa_0/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "mahasiswa_0/idle_ne": {
+   "frames": [
+    "mahasiswa_0/idle_ne_0",
+    "mahasiswa_0/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "mahasiswa_0/walk_ne": {
+   "frames": [
+    "mahasiswa_0/walk_ne_0",
+    "mahasiswa_0/walk_ne_1",
+    "mahasiswa_0/walk_ne_2",
+    "mahasiswa_0/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "mahasiswa_0/sit_ne": {
+   "frames": [
+    "mahasiswa_0/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "mahasiswa_1/idle_se": {
+   "frames": [
+    "mahasiswa_1/idle_se_0",
+    "mahasiswa_1/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "mahasiswa_1/walk_se": {
+   "frames": [
+    "mahasiswa_1/walk_se_0",
+    "mahasiswa_1/walk_se_1",
+    "mahasiswa_1/walk_se_2",
+    "mahasiswa_1/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "mahasiswa_1/sit_se": {
+   "frames": [
+    "mahasiswa_1/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "mahasiswa_1/idle_ne": {
+   "frames": [
+    "mahasiswa_1/idle_ne_0",
+    "mahasiswa_1/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "mahasiswa_1/walk_ne": {
+   "frames": [
+    "mahasiswa_1/walk_ne_0",
+    "mahasiswa_1/walk_ne_1",
+    "mahasiswa_1/walk_ne_2",
+    "mahasiswa_1/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "mahasiswa_1/sit_ne": {
+   "frames": [
+    "mahasiswa_1/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "mahasiswa_2/idle_se": {
+   "frames": [
+    "mahasiswa_2/idle_se_0",
+    "mahasiswa_2/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "mahasiswa_2/walk_se": {
+   "frames": [
+    "mahasiswa_2/walk_se_0",
+    "mahasiswa_2/walk_se_1",
+    "mahasiswa_2/walk_se_2",
+    "mahasiswa_2/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "mahasiswa_2/sit_se": {
+   "frames": [
+    "mahasiswa_2/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "mahasiswa_2/idle_ne": {
+   "frames": [
+    "mahasiswa_2/idle_ne_0",
+    "mahasiswa_2/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "mahasiswa_2/walk_ne": {
+   "frames": [
+    "mahasiswa_2/walk_ne_0",
+    "mahasiswa_2/walk_ne_1",
+    "mahasiswa_2/walk_ne_2",
+    "mahasiswa_2/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "mahasiswa_2/sit_ne": {
+   "frames": [
+    "mahasiswa_2/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "pekerja_0/idle_se": {
+   "frames": [
+    "pekerja_0/idle_se_0",
+    "pekerja_0/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "pekerja_0/walk_se": {
+   "frames": [
+    "pekerja_0/walk_se_0",
+    "pekerja_0/walk_se_1",
+    "pekerja_0/walk_se_2",
+    "pekerja_0/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "pekerja_0/sit_se": {
+   "frames": [
+    "pekerja_0/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "pekerja_0/idle_ne": {
+   "frames": [
+    "pekerja_0/idle_ne_0",
+    "pekerja_0/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "pekerja_0/walk_ne": {
+   "frames": [
+    "pekerja_0/walk_ne_0",
+    "pekerja_0/walk_ne_1",
+    "pekerja_0/walk_ne_2",
+    "pekerja_0/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "pekerja_0/sit_ne": {
+   "frames": [
+    "pekerja_0/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "pekerja_1/idle_se": {
+   "frames": [
+    "pekerja_1/idle_se_0",
+    "pekerja_1/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "pekerja_1/walk_se": {
+   "frames": [
+    "pekerja_1/walk_se_0",
+    "pekerja_1/walk_se_1",
+    "pekerja_1/walk_se_2",
+    "pekerja_1/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "pekerja_1/sit_se": {
+   "frames": [
+    "pekerja_1/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "pekerja_1/idle_ne": {
+   "frames": [
+    "pekerja_1/idle_ne_0",
+    "pekerja_1/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "pekerja_1/walk_ne": {
+   "frames": [
+    "pekerja_1/walk_ne_0",
+    "pekerja_1/walk_ne_1",
+    "pekerja_1/walk_ne_2",
+    "pekerja_1/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "pekerja_1/sit_ne": {
+   "frames": [
+    "pekerja_1/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "pekerja_2/idle_se": {
+   "frames": [
+    "pekerja_2/idle_se_0",
+    "pekerja_2/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "pekerja_2/walk_se": {
+   "frames": [
+    "pekerja_2/walk_se_0",
+    "pekerja_2/walk_se_1",
+    "pekerja_2/walk_se_2",
+    "pekerja_2/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "pekerja_2/sit_se": {
+   "frames": [
+    "pekerja_2/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "pekerja_2/idle_ne": {
+   "frames": [
+    "pekerja_2/idle_ne_0",
+    "pekerja_2/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "pekerja_2/walk_ne": {
+   "frames": [
+    "pekerja_2/walk_ne_0",
+    "pekerja_2/walk_ne_1",
+    "pekerja_2/walk_ne_2",
+    "pekerja_2/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "pekerja_2/sit_ne": {
+   "frames": [
+    "pekerja_2/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "ojol_0/idle_se": {
+   "frames": [
+    "ojol_0/idle_se_0",
+    "ojol_0/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "ojol_0/walk_se": {
+   "frames": [
+    "ojol_0/walk_se_0",
+    "ojol_0/walk_se_1",
+    "ojol_0/walk_se_2",
+    "ojol_0/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "ojol_0/sit_se": {
+   "frames": [
+    "ojol_0/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "ojol_0/idle_ne": {
+   "frames": [
+    "ojol_0/idle_ne_0",
+    "ojol_0/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "ojol_0/walk_ne": {
+   "frames": [
+    "ojol_0/walk_ne_0",
+    "ojol_0/walk_ne_1",
+    "ojol_0/walk_ne_2",
+    "ojol_0/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "ojol_0/sit_ne": {
+   "frames": [
+    "ojol_0/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "ojol_1/idle_se": {
+   "frames": [
+    "ojol_1/idle_se_0",
+    "ojol_1/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "ojol_1/walk_se": {
+   "frames": [
+    "ojol_1/walk_se_0",
+    "ojol_1/walk_se_1",
+    "ojol_1/walk_se_2",
+    "ojol_1/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "ojol_1/sit_se": {
+   "frames": [
+    "ojol_1/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "ojol_1/idle_ne": {
+   "frames": [
+    "ojol_1/idle_ne_0",
+    "ojol_1/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "ojol_1/walk_ne": {
+   "frames": [
+    "ojol_1/walk_ne_0",
+    "ojol_1/walk_ne_1",
+    "ojol_1/walk_ne_2",
+    "ojol_1/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "ojol_1/sit_ne": {
+   "frames": [
+    "ojol_1/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "keluarga_0/idle_se": {
+   "frames": [
+    "keluarga_0/idle_se_0",
+    "keluarga_0/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "keluarga_0/walk_se": {
+   "frames": [
+    "keluarga_0/walk_se_0",
+    "keluarga_0/walk_se_1",
+    "keluarga_0/walk_se_2",
+    "keluarga_0/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "keluarga_0/sit_se": {
+   "frames": [
+    "keluarga_0/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "keluarga_0/idle_ne": {
+   "frames": [
+    "keluarga_0/idle_ne_0",
+    "keluarga_0/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "keluarga_0/walk_ne": {
+   "frames": [
+    "keluarga_0/walk_ne_0",
+    "keluarga_0/walk_ne_1",
+    "keluarga_0/walk_ne_2",
+    "keluarga_0/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "keluarga_0/sit_ne": {
+   "frames": [
+    "keluarga_0/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "keluarga_1/idle_se": {
+   "frames": [
+    "keluarga_1/idle_se_0",
+    "keluarga_1/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "keluarga_1/walk_se": {
+   "frames": [
+    "keluarga_1/walk_se_0",
+    "keluarga_1/walk_se_1",
+    "keluarga_1/walk_se_2",
+    "keluarga_1/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "keluarga_1/sit_se": {
+   "frames": [
+    "keluarga_1/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "keluarga_1/idle_ne": {
+   "frames": [
+    "keluarga_1/idle_ne_0",
+    "keluarga_1/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "keluarga_1/walk_ne": {
+   "frames": [
+    "keluarga_1/walk_ne_0",
+    "keluarga_1/walk_ne_1",
+    "keluarga_1/walk_ne_2",
+    "keluarga_1/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "keluarga_1/sit_ne": {
+   "frames": [
+    "keluarga_1/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "keluarga_2/idle_se": {
+   "frames": [
+    "keluarga_2/idle_se_0",
+    "keluarga_2/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "keluarga_2/walk_se": {
+   "frames": [
+    "keluarga_2/walk_se_0",
+    "keluarga_2/walk_se_1",
+    "keluarga_2/walk_se_2",
+    "keluarga_2/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "keluarga_2/sit_se": {
+   "frames": [
+    "keluarga_2/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "keluarga_2/idle_ne": {
+   "frames": [
+    "keluarga_2/idle_ne_0",
+    "keluarga_2/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "keluarga_2/walk_ne": {
+   "frames": [
+    "keluarga_2/walk_ne_0",
+    "keluarga_2/walk_ne_1",
+    "keluarga_2/walk_ne_2",
+    "keluarga_2/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "keluarga_2/sit_ne": {
+   "frames": [
+    "keluarga_2/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "tetap_0/idle_se": {
+   "frames": [
+    "tetap_0/idle_se_0",
+    "tetap_0/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "tetap_0/walk_se": {
+   "frames": [
+    "tetap_0/walk_se_0",
+    "tetap_0/walk_se_1",
+    "tetap_0/walk_se_2",
+    "tetap_0/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "tetap_0/sit_se": {
+   "frames": [
+    "tetap_0/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "tetap_0/idle_ne": {
+   "frames": [
+    "tetap_0/idle_ne_0",
+    "tetap_0/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "tetap_0/walk_ne": {
+   "frames": [
+    "tetap_0/walk_ne_0",
+    "tetap_0/walk_ne_1",
+    "tetap_0/walk_ne_2",
+    "tetap_0/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "tetap_0/sit_ne": {
+   "frames": [
+    "tetap_0/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "tetap_1/idle_se": {
+   "frames": [
+    "tetap_1/idle_se_0",
+    "tetap_1/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "tetap_1/walk_se": {
+   "frames": [
+    "tetap_1/walk_se_0",
+    "tetap_1/walk_se_1",
+    "tetap_1/walk_se_2",
+    "tetap_1/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "tetap_1/sit_se": {
+   "frames": [
+    "tetap_1/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "tetap_1/idle_ne": {
+   "frames": [
+    "tetap_1/idle_ne_0",
+    "tetap_1/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "tetap_1/walk_ne": {
+   "frames": [
+    "tetap_1/walk_ne_0",
+    "tetap_1/walk_ne_1",
+    "tetap_1/walk_ne_2",
+    "tetap_1/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "tetap_1/sit_ne": {
+   "frames": [
+    "tetap_1/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "penasaran_0/idle_se": {
+   "frames": [
+    "penasaran_0/idle_se_0",
+    "penasaran_0/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "penasaran_0/walk_se": {
+   "frames": [
+    "penasaran_0/walk_se_0",
+    "penasaran_0/walk_se_1",
+    "penasaran_0/walk_se_2",
+    "penasaran_0/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "penasaran_0/sit_se": {
+   "frames": [
+    "penasaran_0/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "penasaran_0/idle_ne": {
+   "frames": [
+    "penasaran_0/idle_ne_0",
+    "penasaran_0/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "penasaran_0/walk_ne": {
+   "frames": [
+    "penasaran_0/walk_ne_0",
+    "penasaran_0/walk_ne_1",
+    "penasaran_0/walk_ne_2",
+    "penasaran_0/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "penasaran_0/sit_ne": {
+   "frames": [
+    "penasaran_0/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "penasaran_1/idle_se": {
+   "frames": [
+    "penasaran_1/idle_se_0",
+    "penasaran_1/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "penasaran_1/walk_se": {
+   "frames": [
+    "penasaran_1/walk_se_0",
+    "penasaran_1/walk_se_1",
+    "penasaran_1/walk_se_2",
+    "penasaran_1/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "penasaran_1/sit_se": {
+   "frames": [
+    "penasaran_1/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "penasaran_1/idle_ne": {
+   "frames": [
+    "penasaran_1/idle_ne_0",
+    "penasaran_1/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "penasaran_1/walk_ne": {
+   "frames": [
+    "penasaran_1/walk_ne_0",
+    "penasaran_1/walk_ne_1",
+    "penasaran_1/walk_ne_2",
+    "penasaran_1/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "penasaran_1/sit_ne": {
+   "frames": [
+    "penasaran_1/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "royal_0/idle_se": {
+   "frames": [
+    "royal_0/idle_se_0",
+    "royal_0/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "royal_0/walk_se": {
+   "frames": [
+    "royal_0/walk_se_0",
+    "royal_0/walk_se_1",
+    "royal_0/walk_se_2",
+    "royal_0/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "royal_0/sit_se": {
+   "frames": [
+    "royal_0/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "royal_0/idle_ne": {
+   "frames": [
+    "royal_0/idle_ne_0",
+    "royal_0/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "royal_0/walk_ne": {
+   "frames": [
+    "royal_0/walk_ne_0",
+    "royal_0/walk_ne_1",
+    "royal_0/walk_ne_2",
+    "royal_0/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "royal_0/sit_ne": {
+   "frames": [
+    "royal_0/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "royal_1/idle_se": {
+   "frames": [
+    "royal_1/idle_se_0",
+    "royal_1/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "royal_1/walk_se": {
+   "frames": [
+    "royal_1/walk_se_0",
+    "royal_1/walk_se_1",
+    "royal_1/walk_se_2",
+    "royal_1/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "royal_1/sit_se": {
+   "frames": [
+    "royal_1/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "royal_1/idle_ne": {
+   "frames": [
+    "royal_1/idle_ne_0",
+    "royal_1/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "royal_1/walk_ne": {
+   "frames": [
+    "royal_1/walk_ne_0",
+    "royal_1/walk_ne_1",
+    "royal_1/walk_ne_2",
+    "royal_1/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "royal_1/sit_ne": {
+   "frames": [
+    "royal_1/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  }
+ },
+ "exportHash": "168304b5b99a0f68"
+}

@@ -1,10 +1,12 @@
+import { MOTION } from '../config/motionSettings';
 import * as Phaser from 'phaser';
+import { isTypingTarget } from '../core/keys';
 import { GAME_CONFIG } from '../config/gameConfig';
 import type { EventBus } from '../core/EventBus';
 import type { GameEvents } from '../core/GameEvents';
 import type { Point, Rect } from '../iso/IsoMath';
 import { clamp } from '../utils/formatting';
-import { computeDefaultZoom, nextZoomStep } from './cameraMath';
+import { computeDefaultZoom, nextZoomStep, snapZoom } from './cameraMath';
 
 export interface CameraControllerOptions {
   readonly bounds: Rect;
@@ -24,7 +26,8 @@ export class CameraController {
   private readonly cam: Phaser.Cameras.Scene2D.Camera;
   private readonly unsubscribers: (() => void)[] = [];
   private drag: { pointerId: number; startX: number; startY: number; lastX: number; lastY: number; active: boolean } | null = null;
-  private pinch: { startDistance: number; startZoom: number; worldMid: Point } | null = null;
+  private pinch: { startDistance: number; startZoom: number; worldMid: Point; lastMid: Point } | null = null;
+  private wheelAccum = 0;
   private zoomTween: Phaser.Tweens.Tween | null = null;
   private keys: Record<string, Phaser.Input.Keyboard.Key> | null = null;
   private readonly interactive: boolean;
@@ -67,6 +70,8 @@ export class CameraController {
     const kb = input.keyboard;
     if (kb) this.keys = kb.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT', false) as Record<string, Phaser.Input.Keyboard.Key>;
     window.addEventListener('keydown', this.onKeyDown);
+    // Klik/sentuh peta melepas fokus kotak teks, supaya WASD kembali menggerakkan kamera.
+    this.scene.game.canvas.addEventListener('pointerdown', this.onCanvasPointer);
 
     const bus = this.options.bus;
     if (bus) {
@@ -78,8 +83,13 @@ export class CameraController {
     }
   }
 
+  private readonly onCanvasPointer = (): void => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && isTypingTarget(active)) active.blur();
+  };
+
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (event.repeat || event.defaultPrevented || isTypingTarget(event.target) || !this.scene.scene.isActive()) return;
+    if (event.repeat || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target) || !this.scene.scene.isActive()) return;
     switch (event.key.toLowerCase()) {
       case 'q':
       case '-':
@@ -104,6 +114,12 @@ export class CameraController {
     this.lastCenter = { x: this.cam.scrollX + this.cam.width / 2, y: this.cam.scrollY + this.cam.height / 2 };
     if (!this.keys) return;
     const k = this.keys;
+    // Saat mengetik, atau fokus ada di panel (mis. ↑/↓ di daftar Riwayat), WASD/panah bukan milik kamera.
+    const active = document.activeElement;
+    if (isTypingTarget(active) || (active instanceof HTMLElement && active.closest('[role="dialog"]'))) {
+      for (const key of Object.values(k)) key.reset();
+      return;
+    }
     let dx = 0;
     let dy = 0;
     if (k.A?.isDown || k.LEFT?.isDown) dx -= 1;
@@ -156,7 +172,10 @@ export class CameraController {
 
   private onPointerUp(pointer: Phaser.Input.Pointer): void {
     if (this.pinch && this.activeTouches().length < 2) {
+      const mid = this.pinch.lastMid;
       this.pinch = null;
+      // Kunci ke tingkat zoom bilangan bulat terdekat supaya piksel tetap rata.
+      this.animateZoom(snapZoom(this.cam.zoom), mid);
       // Sisa satu jari: lanjutkan sebagai seret tanpa lompatan.
       const remaining = this.activeTouches()[0];
       this.drag = remaining
@@ -174,10 +193,15 @@ export class CameraController {
   }
 
   private onWheel(pointer: Phaser.Input.Pointer, _objects: unknown, _dx: number, dy: number): void {
-    this.stopZoomTween();
-    const factor = Math.exp(-dy * 0.0015);
-    this.setZoomAround(this.cam.zoom * factor, { x: pointer.x, y: pointer.y });
-    this.emitZoom();
+    // Roda/trackpad dikumpulkan dulu, lalu naik/turun satu tingkat (tidak berhenti di zoom pecahan).
+    this.wheelAccum += dy;
+    if (Math.abs(this.wheelAccum) < CFG.wheelStep) return;
+    const direction: 1 | -1 = this.wheelAccum < 0 ? 1 : -1;
+    this.wheelAccum = 0;
+    const current = this.zoomTween ? (this.zoomTween.getValue() ?? this.cam.zoom) : this.cam.zoom;
+    const target = nextZoomStep(snapZoom(current), direction);
+    if (Math.abs(target - this.cam.zoom) < 0.01) return;
+    this.animateZoom(target, { x: pointer.x, y: pointer.y });
   }
 
   private startPinch(a: Phaser.Input.Pointer, b: Phaser.Input.Pointer): void {
@@ -187,6 +211,7 @@ export class CameraController {
       startDistance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
       startZoom: this.cam.zoom,
       worldMid: this.screenToWorld(mid, this.cam.zoom),
+      lastMid: mid,
     };
   }
 
@@ -196,6 +221,7 @@ export class CameraController {
     const distance = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
     const zoom = clamp((pinch.startZoom * distance) / pinch.startDistance, CFG.minZoom, CFG.maxZoom);
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    pinch.lastMid = mid;
     // Titik dunia di tengah dua jari tetap di bawah jari (zoom + geser sekaligus).
     this.cam.setZoom(zoom);
     this.placeWorldAtScreen(pinch.worldMid, mid, zoom);
@@ -236,13 +262,6 @@ export class CameraController {
     }
   }
 
-  private setZoomAround(zoom: number, screenPoint: Point): void {
-    const z = clamp(zoom, CFG.minZoom, CFG.maxZoom);
-    const world = this.screenToWorld(screenPoint, this.cam.zoom);
-    this.cam.setZoom(z);
-    this.placeWorldAtScreen(world, screenPoint, z);
-  }
-
   /** Konversi titik layar → dunia untuk zoom tertentu (kamera Phaser zoom di sekitar titik tengahnya). */
   screenToWorld(screen: Point, zoom: number): Point {
     const midX = this.cam.scrollX + this.cam.width / 2;
@@ -257,7 +276,7 @@ export class CameraController {
 
   focusHome(animate = true): void {
     const { home } = this.options;
-    if (!animate) {
+    if (!animate || !MOTION.profile.cameraTween) {
       this.cam.centerOn(home.x, home.y);
       return;
     }
@@ -291,13 +310,11 @@ export class CameraController {
     input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPointerUp, this);
     input.off(Phaser.Input.Events.POINTER_WHEEL, this.onWheel, this);
     window.removeEventListener('keydown', this.onKeyDown);
+    this.scene.game.canvas.removeEventListener('pointerdown', this.onCanvasPointer);
     for (const off of this.unsubscribers) off();
     this.unsubscribers.length = 0;
   }
 }
 
 /** True jika fokus sedang di kolom teks (tombol pintas tidak boleh aktif). */
-export function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-}
+export { isTypingTarget };

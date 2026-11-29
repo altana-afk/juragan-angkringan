@@ -1,0 +1,150 @@
+{
+ "name": "houses",
+ "group": "buildings",
+ "frameWidth": 256,
+ "frameHeight": 193,
+ "columns": 3,
+ "density": 2,
+ "frames": [
+  "house_x_cream",
+  "house_x_mint",
+  "house_x_peach",
+  "house_y_blue",
+  "house_y_cream"
+ ],
+ "usage": "Rumah warga (menghadap x / y).",
+ "anchors": {
+  "house_x_cream": [
+   144,
+   74
+  ],
+  "house_x_mint": [
+   144,
+   74
+  ],
+  "house_x_peach": [
+   144,
+   74
+  ],
+  "house_y_blue": [
+   112,
+   74
+  ],
+  "house_y_cream": [
+   112,
+   74
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_house_x_cream": "house_x_cream",
+  "obj_house_x_mint": "house_x_mint",
+  "obj_house_x_peach": "house_x_peach",
+  "obj_house_y_blue": "house_y_blue",
+  "obj_house_y_cream": "house_y_cream"
+ },
+ "spriteMeta": {
+  "obj_house_x_cream": {
+   "lights": [
+    {
+     "x": 51,
+     "y": 49.92,
+     "z": 13.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 24.0,
+     "y": 67,
+     "z": 13.5,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    }
+   ]
+  },
+  "obj_house_x_mint": {
+   "lights": [
+    {
+     "x": 51,
+     "y": 14.079999999999998,
+     "z": 13.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 24.0,
+     "y": 67,
+     "z": 13.5,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    }
+   ]
+  },
+  "obj_house_x_peach": {
+   "lights": [
+    {
+     "x": 51,
+     "y": 49.92,
+     "z": 13.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 51,
+     "y": 14.079999999999998,
+     "z": 13.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    }
+   ]
+  },
+  "obj_house_y_blue": {
+   "lights": [
+    {
+     "x": 14.08,
+     "y": 51,
+     "z": 13.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 24.0,
+     "z": 13.5,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    }
+   ]
+  },
+  "obj_house_y_cream": {
+   "lights": [
+    {
+     "x": 49.92,
+     "y": 51,
+     "z": 13.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    }
+   ]
+  }
+ },
+ "exportHash": "75d1bc1357bbccbe"
+}

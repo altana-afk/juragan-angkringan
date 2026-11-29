@@ -1,3 +1,4 @@
+import { recordTalk } from './NpcSocialSystem';
 import { moveLocation } from './LocationSystem';
 import type { LocationDef } from '../data/locations';
 import { openDeposit, repayLoan, takeLoan, withdrawDeposit } from './BankSystem';
@@ -446,6 +447,11 @@ export class GameActions {
     const res = this.run('cerita-obrol', (draft) => applyTalk(draft, who, newsId), () => '');
     if (res.ok && res.value.stageUp !== null) this.onStory({ stageUp: { who, stage: res.value.stageUp } });
     return res;
+  }
+
+  /** Obrolan dengan warga acak selesai: catat untuk cooldown & ingatan warga. Tanpa efek ekonomi. */
+  npcTalk(residentId: string, dialogueId: string): ActionResult<void> {
+    return this.run('obrolan-warga', (draft) => recordTalk(draft, residentId, dialogueId), () => '');
   }
 
   /** Baca kabar dari log. Mengembalikan true jika kabar membuka keputusan. */

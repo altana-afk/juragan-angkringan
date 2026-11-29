@@ -1,0 +1,103 @@
+{
+ "name": "cart",
+ "group": "props",
+ "frameWidth": 112,
+ "frameHeight": 159,
+ "columns": 4,
+ "density": 2,
+ "frames": [
+  "basic",
+  "standar",
+  "modern",
+  "premium"
+ ],
+ "usage": "Gerobak angkringan 4 tingkat (upgrade gerobak). Alas 32x14 unit.",
+ "anchors": {
+  "basic": [
+   42,
+   107
+  ],
+  "standar": [
+   42,
+   107
+  ],
+  "modern": [
+   42,
+   107
+  ],
+  "premium": [
+   42,
+   107
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_cart_basic": "basic",
+  "obj_cart_standar": "standar",
+  "obj_cart_modern": "modern",
+  "obj_cart_premium": "premium"
+ },
+ "spriteMeta": {
+  "obj_cart_basic": {
+   "lights": [
+    {
+     "x": 16,
+     "y": 13.5,
+     "z": 33,
+     "radius": 112,
+     "color": "#ffcf7a",
+     "intensity": 1,
+     "flicker": 0.05,
+     "glow": true,
+     "glowScale": 1
+    }
+   ]
+  },
+  "obj_cart_standar": {
+   "lights": [
+    {
+     "x": 16,
+     "y": 13.5,
+     "z": 33,
+     "radius": 120,
+     "color": "#ffcf7a",
+     "intensity": 1,
+     "flicker": 0.05,
+     "glow": true,
+     "glowScale": 1
+    }
+   ]
+  },
+  "obj_cart_modern": {
+   "lights": [
+    {
+     "x": 16,
+     "y": 13.5,
+     "z": 33,
+     "radius": 136,
+     "color": "#ffe9bf",
+     "intensity": 1,
+     "flicker": 0.05,
+     "glow": true,
+     "glowScale": 1
+    }
+   ]
+  },
+  "obj_cart_premium": {
+   "lights": [
+    {
+     "x": 16,
+     "y": 13.5,
+     "z": 33,
+     "radius": 136,
+     "color": "#ffcf7a",
+     "intensity": 1,
+     "flicker": 0.05,
+     "glow": true,
+     "glowScale": 1
+    }
+   ]
+  }
+ },
+ "exportHash": "ce92297e5f434255"
+}

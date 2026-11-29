@@ -1,4 +1,5 @@
 import type { GameContext } from '../core/GameContext';
+import { overlayActive } from '../core/keys';
 import type { PanelId, SimSpeed } from '../core/GameEvents';
 import type { GamePhase } from '../core/GameState';
 import { el, setText, type UIComponent } from './dom';
@@ -11,7 +12,7 @@ import { tr } from '../i18n/i18n';
  * Panel tombol bawah (0.13.0: maksimal 4 tombol + tombol utama, di semua ukuran layar):
  * - persiapan: Belanja, Masak, Usaha (lembar berisi Upgrade, Promosi, Pengantaran, Statistik, Bank), Mulai Berjualan
  * - berjualan: Masak (jam berhenti saat panel terbuka), Pesanan (+ jumlah menunggu), jeda / 1× / 2× / 3×
- * Info kursi pindah ke HUD. Pintasan keyboard lama tetap: B, P, I, U, K, S, H, N; baru: O (Pesanan).
+ * Info kursi pindah ke HUD. Pintasan keyboard: B, P, I, U, K, T (Statistik; S dipakai kamera), H, N, O (Pesanan).
  */
 export class ActionBar implements UIComponent {
   readonly root: HTMLElement;
@@ -124,7 +125,7 @@ export class ActionBar implements UIComponent {
 
   private readonly onKey = (event: KeyboardEvent): void => {
     const target = event.target as HTMLElement | null;
-    if (event.repeat || event.defaultPrevented || target?.closest('input, textarea, select, [role="dialog"]')) return;
+    if (event.repeat || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || target?.closest('input, textarea, select, [role="dialog"]') || overlayActive()) return;
     const key = event.key.toLowerCase();
     if (key === 'b' && this.phase === 'persiapan') this.ctx.bus.emit('ui:open-panel', { panel: 'shop' });
     else if (key === 'p' && this.phase !== 'evaluasi') this.ctx.bus.emit('ui:open-panel', { panel: 'kitchen' });
@@ -132,7 +133,7 @@ export class ActionBar implements UIComponent {
     else if (key === 'k' && this.phase === 'persiapan') this.ctx.bus.emit('ui:open-panel', { panel: 'bank' });
     else if (key === 'o' && this.phase === 'berjualan') this.ctx.bus.emit('ui:open-panel', { panel: 'orders' });
     else if (key === 'u' && this.phase === 'persiapan') this.ctx.bus.emit('ui:open-panel', { panel: 'upgrade' });
-    else if (key === 's' && this.phase === 'persiapan') this.ctx.bus.emit('ui:open-panel', { panel: 'stats' });
+    else if (key === 't' && this.phase === 'persiapan') this.ctx.bus.emit('ui:open-panel', { panel: 'stats' });
     else if (key === 'h' && !this.ctx.store.get().bankrupt) this.ctx.bus.emit('ui:open-panel', { panel: 'guide' });
     else if (key === 'n' && !this.ctx.store.get().bankrupt) this.ctx.bus.emit('ui:open-panel', { panel: 'story' });
     else if (key === 'enter' && this.phase === 'persiapan' && target?.tagName !== 'BUTTON') this.ctx.bus.emit('sales:start-request');

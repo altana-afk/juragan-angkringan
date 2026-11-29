@@ -1,0 +1,166 @@
+{
+  "personalities": [
+    {
+      "id": "ramah",
+      "label": "Friendly"
+    },
+    {
+      "id": "pendiam",
+      "label": "Quiet"
+    },
+    {
+      "id": "penggosip",
+      "label": "Gossip"
+    },
+    {
+      "id": "pengeluh",
+      "label": "Complainer"
+    },
+    {
+      "id": "humoris",
+      "label": "Joker"
+    },
+    {
+      "id": "filsuf",
+      "label": "Stall philosopher"
+    },
+    {
+      "id": "penganut_teori",
+      "label": "Theory believer"
+    },
+    {
+      "id": "skeptis",
+      "label": "Skeptic"
+    },
+    {
+      "id": "sok_tahu",
+      "label": "Know-it-all"
+    },
+    {
+      "id": "perantau",
+      "label": "Far from home"
+    }
+  ],
+  "residents": [
+    {
+      "id": "dimas",
+      "name": "Dimas",
+      "role": "Engineering student"
+    },
+    {
+      "id": "fajar",
+      "name": "Fajar",
+      "role": "Philosophy student"
+    },
+    {
+      "id": "nadia",
+      "name": "Nadia",
+      "role": "Law student"
+    },
+    {
+      "id": "laras",
+      "name": "Laras",
+      "role": "Literature student"
+    },
+    {
+      "id": "yohan",
+      "name": "Yohan",
+      "role": "Student from Kupang"
+    },
+    {
+      "id": "bimo",
+      "name": "Bimo",
+      "role": "Eternal student"
+    },
+    {
+      "id": "hartono",
+      "name": "Pak Hartono",
+      "role": "Bank clerk"
+    },
+    {
+      "id": "bagus",
+      "name": "Mas Bagus",
+      "role": "Minimarket cashier"
+    },
+    {
+      "id": "andre",
+      "name": "Mas Andre",
+      "role": "Programmer"
+    },
+    {
+      "id": "sari",
+      "name": "Mbak Sari",
+      "role": "Village office clerk"
+    },
+    {
+      "id": "wening",
+      "name": "Bu Wening",
+      "role": "Primary school teacher"
+    },
+    {
+      "id": "joko",
+      "name": "Mas Joko",
+      "role": "Ride-hailing driver"
+    },
+    {
+      "id": "ucok",
+      "name": "Bang Ucok",
+      "role": "Driver from Medan"
+    },
+    {
+      "id": "rian",
+      "name": "Mas Rian",
+      "role": "Ride-hailing driver"
+    },
+    {
+      "id": "ningsih",
+      "name": "Bu Ningsih",
+      "role": "Homemaker"
+    },
+    {
+      "id": "slamet",
+      "name": "Pak Slamet",
+      "role": "Minibus driver"
+    },
+    {
+      "id": "rahmat",
+      "name": "Pak Rahmat",
+      "role": "Electronics repairman"
+    },
+    {
+      "id": "dewi",
+      "name": "Mbak Dewi",
+      "role": "Seamstress"
+    },
+    {
+      "id": "darmo",
+      "name": "Pak Darmo",
+      "role": "Retired district clerk"
+    },
+    {
+      "id": "karto",
+      "name": "Mbah Karto",
+      "role": "Retired carpenter"
+    },
+    {
+      "id": "kevin",
+      "name": "Kevin",
+      "role": "Content creator"
+    },
+    {
+      "id": "rani",
+      "name": "Rani",
+      "role": "Freelance photographer"
+    },
+    {
+      "id": "gunawan",
+      "name": "Pak Gunawan",
+      "role": "Hardware store owner"
+    },
+    {
+      "id": "broto",
+      "name": "Pak Broto",
+      "role": "Retired headmaster"
+    }
+  ]
+}

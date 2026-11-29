@@ -8,8 +8,8 @@ export const GAME_CONFIG = {
   /** Nama sementara proyek — cukup ubah di sini untuk mengganti judul di seluruh game. */
   title: 'Juragan Angkringan',
   subtitle: 'Simulator',
-  version: '0.18.2',
-  stage: tr('Pilihan bahasa'),
+  version: '0.24.0',
+  stage: tr('Pemeriksaan akhir redesign'),
   backgroundColor: '#140f1f',
 
   /** Tanggal kalender untuk Hari 1 (bulan 1–12). 6 Juli 2026 jatuh pada hari Senin. */
@@ -27,17 +27,24 @@ export const GAME_CONFIG = {
   },
 
   camera: {
-    minZoom: 1,
-    maxZoom: 5,
-    /** Tingkat zoom untuk tombol +/− (pixel art paling tajam di kelipatan 0,5). */
-    zoomSteps: [1, 1.5, 2, 2.5, 3, 3.5, 4, 5],
+    /**
+     * Zoom kamera dalam unit dunia (1 ubin = 32x16). Pixel art baru digambar 2x (density 2), jadi zoom 2 =
+     * 1 piksel seni per piksel layar. Hanya kelipatan 2 yang dipakai agar setiap piksel tampil sama besar
+     * (zoom pecahan membuat lebar piksel tidak rata dan berkedip saat kamera digeser).
+     */
+    minZoom: 2,
+    maxZoom: 8,
+    /** Tingkat zoom untuk tombol +/−, roda mouse, dan akhir cubit dua jari. */
+    zoomSteps: [2, 4, 6, 8],
     /** Lebar dunia (px) yang ingin terlihat saat zoom default. */
     targetViewWidthWide: 460,
     targetViewWidthNarrow: 250,
     /** Lebar layar (px CSS) di bawah ini dianggap layar sempit / ponsel. */
     narrowBreakpoint: 700,
-    defaultZoomMin: 1.5,
+    defaultZoomMin: 2,
     defaultZoomMax: 4,
+    /** Jumlah gulir roda mouse (delta piksel) untuk naik/turun satu tingkat zoom. */
+    wheelStep: 90,
     /** Kecepatan geser kamera via keyboard (px layar per detik). */
     keyboardPanSpeed: 520,
     /** Jarak minimal (px) sebelum sentuhan dianggap menggeser kamera. */

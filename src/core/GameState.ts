@@ -522,6 +522,20 @@ export interface GameState {
   branches: BranchesState;
   /** Tantangan kampung: kucing liar, ODGJ, ormas, dan kenalan nakes/polisi (0.18.0). */
   challenges: ChallengeState;
+  /** Obrolan warga acak: riwayat untuk cooldown & ingatan warga (0.22.0). Tanpa efek ekonomi. */
+  npcSocial: NpcSocialState;
+}
+
+/** Riwayat obrolan warga (save v14). */
+export interface NpcSocialState {
+  /** Obrolan yang sudah muncul (maks. 60) untuk cooldown. */
+  recent: { id: string; day: number }[];
+  /** Ingatan per warga (maks. 24): topik terakhir, jumlah obrolan, hari terakhir. */
+  residents: Record<string, { lastTopic: string; talks: number; lastDay: number }>;
+}
+
+export function createNpcSocialState(): NpcSocialState {
+  return { recent: [], residents: {} };
 }
 
 export const HISTORY_LIMIT = 60;
@@ -638,6 +652,7 @@ export function createInitialState(catalog: Catalog = CATALOG): GameState {
     online: { ...createOnlineState(), flags: { orderHint: false, barHint: true } },
     branches: createBranchesState(),
     challenges: createChallengeState(),
+    npcSocial: createNpcSocialState(),
   };
 }
 
@@ -697,6 +712,7 @@ export function validateState(state: GameState, catalog: Catalog = CATALOG): voi
   if (!state.online || !Array.isArray(state.online.orders) || !Number.isFinite(state.online.rating)) throw new Error('Data pesanan online hilang');
   if (!state.branches || !Array.isArray(state.branches.list)) throw new Error('Data cabang hilang');
   if (!state.challenges || typeof state.challenges.allies !== 'object') throw new Error('Data tantangan hilang');
+  if (!state.npcSocial || !Array.isArray(state.npcSocial.recent) || typeof state.npcSocial.residents !== 'object') throw new Error('Data obrolan warga hilang');
   for (const [id, a] of Object.entries(state.challenges.allies)) {
     if (!Number.isInteger(a.heart) || a.heart < 0 || a.heart > 5) throw new Error(`Hati ${id} tidak valid`);
   }

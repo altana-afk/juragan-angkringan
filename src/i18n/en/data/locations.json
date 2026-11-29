@@ -37,10 +37,10 @@
     },
     {
       "id": "dekat-stadion-bola",
-      "name": "Near the Stadium",
-      "tagline": "near the stadium",
-      "description": "",
-      "perks": []
+      "name": "Near the Football Stadium",
+      "tagline": "Quiet on normal days, packed on match nights",
+      "description": "Fans, students, and workers pass by before and after the match. Very busy during match hours and on weekends, but weekdays tend to be quiet.",
+      "perks": ["Busy during match hours (19:00–21:30)", "Busiest on weekends", "Weekdays a bit quiet", "Many students & workers", "Rent Rp16,000/day"]
     },
     {"id": "dekat-rsj", "name": "Across the Hospital", "tagline": "A quiet road in front of the mental hospital", "description": "Nurses, patients' families, and workers pass by every afternoon. Customers are patient and polite, but the nights get quiet early. You can get to know Ratna, a nurse at the hospital.", "perks": ["Customers +2 min patience", "Busy with workers & patients' families", "Quiet earlier at night", "Meet Ratna (nurse)", "Rent Rp12,000/day"]},
     {"id": "dekat-mabes", "name": "Police HQ", "tagline": "The safest spot, but the rent isn't cheap", "description": "Officers on duty and office workers stop by before the night roll call. Busy until late, and customers have deeper pockets. You can get to know Officer Bram, who loves his coffee.", "perks": ["Customer budget +10%", "Busy until late (+20% after 22:00)", "Slightly quieter weekends", "Meet Officer Bram (police)", "Rent Rp18,000/day"]}

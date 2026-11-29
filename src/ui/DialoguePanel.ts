@@ -29,6 +29,12 @@ export interface DialogueOptions {
   readonly title?: string | null;
   /** Dipanggil sekali saat panel ditutup (baris habis atau dilewati). */
   readonly onDone?: () => void;
+  /** Pilihan jawaban pemain (maks. 3) yang muncul setelah baris terakhir. */
+  readonly choices?: readonly string[];
+  /** Jawaban dipilih: kembalikan balasan pembicara (ditampilkan berurutan, lalu panel ditutup). */
+  readonly onChoose?: (index: number) => readonly string[];
+  /** Label di samping nama tampil netral (mis. pekerjaan warga), bukan merah. */
+  readonly tagTone?: 'neutral';
 }
 
 let current: { close: () => void } | null = null;
@@ -47,6 +53,13 @@ export function openDialogue(ui: UIManager, options: DialogueOptions): void {
   if (!def) return;
   let index = 0;
   let lastShown = false;
+  let lines: readonly string[] = options.lines;
+  let choices: readonly string[] = (options.choices ?? []).slice(0, 3);
+  let choosing = false;
+  const said = el('p', { className: 'dialogue-said' });
+  said.hidden = true;
+  const choiceRow = el('div', { className: 'dialogue-choices', attrs: { role: 'group', 'aria-label': tr('Pilih jawaban') } });
+  choiceRow.hidden = true;
   const release = ui.holdTime();
   const text = el('p', { className: 'dialogue-text' });
   const counter = el('span', { className: 'dialogue-counter' });
@@ -68,22 +81,61 @@ export function openDialogue(ui: UIManager, options: DialogueOptions): void {
             className: 'dialogue-head',
             children: [
               el('strong', { className: 'dialogue-name', text: def.name }),
-              def.tag ? el('span', { className: 'dialogue-tag', text: def.tag }) : null,
+              def.tag ? el('span', { className: `dialogue-tag${options.tagTone === 'neutral' ? ' is-neutral' : ''}`, text: def.tag }) : null,
               options.title ? el('span', { className: 'dialogue-title', text: tr('📰 {title}', { title: options.title }) }) : null,
               options.hearts ? heartRow(options.hearts.value, options.hearts.max) : null,
             ],
           }),
+          said,
           text,
           finale,
+          choiceRow,
           el('div', { className: 'dialogue-foot', children: [counter, next] }),
         ],
       }),
     ],
   });
 
+  const showChoices = (): void => {
+    choosing = true;
+    choiceRow.replaceChildren(
+      ...choices.map((label, i) => {
+        const b = el('button', { className: 'btn dialogue-choice', attrs: { type: 'button' }, children: [el('span', { className: 'dialogue-choice-key', text: String(i + 1) }), el('span', { text: label })] });
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          choose(i);
+        });
+        return b;
+      }),
+    );
+    choiceRow.hidden = false;
+    next.hidden = true;
+    requestAnimationFrame(() => (choiceRow.querySelector('button') as HTMLButtonElement | null)?.focus({ preventScroll: true }));
+  };
+
+  const choose = (i: number): void => {
+    if (!choosing || !choices[i]) return;
+    const reply = options.onChoose?.(i) ?? [];
+    setText(said, tr('Kamu: “{text}”', { text: choices[i] }));
+    said.hidden = false;
+    choosing = false;
+    choices = [];
+    choiceRow.hidden = true;
+    next.hidden = false;
+    if (reply.length === 0) {
+      close();
+      return;
+    }
+    lines = reply;
+    index = 0;
+    lastShown = false;
+    render();
+    next.focus({ preventScroll: true });
+  };
+
   const render = (): void => {
-    setText(text, options.lines[index] ?? '');
-    const last = index >= options.lines.length - 1;
+    setText(text, lines[index] ?? '');
+    const last = index >= lines.length - 1;
     if (last && !lastShown) {
       lastShown = true;
       options.onLastLine?.();
@@ -97,7 +149,8 @@ export function openDialogue(ui: UIManager, options: DialogueOptions): void {
       }
     }
     setText(next, last ? tr('Tutup') : tr('Lanjut ▸'));
-    setText(counter, options.lines.length > 1 ? tr('{0}/{length}', { 0: index + 1, length: options.lines.length }) : '');
+    setText(counter, lines.length > 1 ? tr('{0}/{length}', { 0: index + 1, length: lines.length }) : '');
+    if (last && choices.length > 0) showChoices();
     text.classList.remove('is-in');
     void text.offsetWidth;
     text.classList.add('is-in');
@@ -114,7 +167,8 @@ export function openDialogue(ui: UIManager, options: DialogueOptions): void {
   };
 
   const advance = (): void => {
-    if (index >= options.lines.length - 1) close();
+    if (choosing) return;
+    if (index >= lines.length - 1) close();
     else {
       index++;
       render();
@@ -123,6 +177,21 @@ export function openDialogue(ui: UIManager, options: DialogueOptions): void {
 
   const onKey = (e: KeyboardEvent): void => {
     if (ui.hasOpenModal()) return;
+    if (choosing && /^[1-3]$/.test(e.key)) {
+      e.preventDefault();
+      e.stopPropagation();
+      choose(Number(e.key) - 1);
+      return;
+    }
+    if (choosing && (e.key === 'Enter' || e.key === ' ')) {
+      // Enter/Spasi memilih tombol yang sedang fokus.
+      const focused = document.activeElement;
+      const index = [...choiceRow.querySelectorAll('button')].indexOf(focused as HTMLButtonElement);
+      e.preventDefault();
+      e.stopPropagation();
+      choose(index >= 0 ? index : 0);
+      return;
+    }
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       e.stopPropagation();

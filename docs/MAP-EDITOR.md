@@ -31,6 +31,11 @@ Editor tidak ikut ke hasil build game (`npm run build`).
    - *Jalur datang*: dari tepi/luar peta menuju Pintu masuk.
    - *Antrean*: dari depan gerobak ke belakang.
    - *Pintu masuk* & *Kamera*: satu titik saja.
+   - *Zona penjual* & *Zona kucing* (0.21.0): klik dua sudut untuk menambah kotak area jalan penjual /
+     Si Belang. Arsiran hijau (penjual) dan biru (kucing) menunjukkan zona hasil hitungan game (semua upgrade
+     dianggap dimiliki, sebelum tempat yang tertutup gerobak/tenda dibuang). Tanpa kotak, game menghitung sendiri dari posisi gerobak & penjual.
+     Kursi, antrean, jalur pelanggan, aspal, dan alas objek selalu dikecualikan; tempat yang tertutup
+     gerobak/tenda dibuang supaya penjual tetap terlihat. Disimpan sebagai `zones` di JSON peta.
 6. Tab **Lokasi**: centang agar pemain bisa memilih peta ini sebagai lokasi usaha, isi nama, tagline,
    sewa, pengali hari, jam ramai/sepi, dll.
 7. Tab **Cek**: error harus beres sebelum bisa disimpan (pemeriksaan memakai `parseMapData` milik

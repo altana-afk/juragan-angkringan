@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import mainStreet from '../src/data/maps/main-street.json';
 import { ART_JOBS } from '../src/graphics/art/catalog';
@@ -9,6 +11,13 @@ import { OBJECT_TYPES, objectTextureKey, type ObjectTypeId } from '../src/world/
 
 const entries: ArtEntry[] = ART_JOBS.flatMap((job) => job.build());
 const keys = new Set(entries.map((e) => e.key));
+/** Jenis objek baru (0.20.0) hanya punya gambar di atlas pixel art, tanpa versi prosedural. */
+const ATLAS_DIR = join(__dirname, '..', 'src', 'assets', 'atlas');
+const atlasKeys = new Set(
+  readdirSync(ATLAS_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .flatMap((f) => Object.keys((JSON.parse(readFileSync(join(ATLAS_DIR, f), 'utf8')) as { sprites: Record<string, unknown> }).sprites)),
+);
 
 describe('aset prosedural', () => {
   it('semua generator berjalan dan menghasilkan gambar tidak kosong', () => {
@@ -30,7 +39,8 @@ describe('aset prosedural', () => {
           for (const f of animated.seller ?? []) expect(keys.has(objectTextureKey(def.id, variant, f))).toBe(true);
           continue;
         }
-        expect(keys.has(objectTextureKey(def.id, variant)), `${def.id}/${variant}`).toBe(true);
+        const key = objectTextureKey(def.id, variant);
+        expect(keys.has(key) || atlasKeys.has(key), `${def.id}/${variant}`).toBe(true);
       }
     }
     for (const f of animated.stove ?? []) expect(keys.has(objectTextureKey('stove', 'anglo', f))).toBe(true);

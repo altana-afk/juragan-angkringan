@@ -73,7 +73,7 @@ export class UpgradePanel {
           onClick: () => {
             const res = this.ctx.actions.buyUpgrade(u.id);
             this.ctx.notify(res.message, res.ok ? 'success' : 'error');
-            if (res.ok) this.ctx.bus.emit('world:rebuild', { reopen: 'upgrade' });
+            if (res.ok) this.ctx.bus.emit('world:rebuild', { inPlace: true });
           },
         });
         btn.disabled = owned || blockers.length > 0 || s.phase !== 'persiapan';

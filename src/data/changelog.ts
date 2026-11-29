@@ -13,6 +13,98 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.24.0',
+    title: 'Pemeriksaan akhir redesign',
+    items: [
+      'Perbaikan: malam hari di mode Canvas (perangkat tanpa WebGL) tidak lagi pucat berkabut. Gelapnya kini sama dengan mode biasa, dan cahaya lampu tidak menyilaukan.',
+      'Semua 8 lokasi diperiksa di layar komputer dan ponsel, siang dan malam, di mode WebGL dan Canvas, juga dengan mode Hemat dan Kurangi gerak.',
+    ],
+  },
+  {
+    version: '0.23.0',
+    title: 'Duduk menghadap angkringan & pengaturan Animasi',
+    items: [
+      'Perbaikan: pelanggan yang duduk kini menghadap angkringan, tidak lagi membelakanginya. Di tikar, meja payung, dan kursi plastik mereka menghadap mejanya.',
+      'Perbaikan: sandaran bangku premium selalu di belakang punggung pelanggan dan menutupi punggungnya dengan benar. Kursi plastik kini saling berhadapan dengan meja di tengah.',
+      'Ikon menu di gelembung pesanan, ikon emosi, gelembung bicara, asap anglo, dan kursor ubin digambar ulang dengan pixel art baru. Setiap menu punya gambar sendiri.',
+      'Pengaturan → Animasi: Ikuti perangkat, Normal, Minimal, atau Kurangi gerak. Kurangi gerak mengurangi asap dan hujan, mematikan kedip lampu dan gelembung naik-turun, kamera langsung pindah, penjual dan kucing lebih tenang.',
+      'Pelanggan yang makan berombongan sesekali terlihat mengobrol. Gelembung obrolan warga tidak lagi menumpuk dengan gelembung pesanan.',
+      'Panel obrolan tidak menutupi terlalu banyak layar, dan isi jendela yang panjang (mis. Pengaturan) kini bisa digulir tanpa tertutup tombol.',
+    ],
+  },
+  {
+    version: '0.22.0',
+    title: 'Ngobrol dengan warga',
+    items: [
+      'Pelanggan biasa kini punya nama dan cerita. Ada 24 warga kampung dengan pekerjaan dan watak masing-masing: ada yang ramah, pendiam, tukang gosip, filsuf warung, sampai penganut teori aneh.',
+      'Ketuk gelembung "…" di atas pelanggan yang sedang antre atau makan untuk mengobrol. Paling banyak dua gelembung tampil bersamaan supaya layar tetap rapi.',
+      'Lebih dari 100 obrolan: kehidupan sehari-hari, angkringan, gosip, lelucon, cuaca, acara, lokasi, dan teori konspirasi kampung yang sepenuhnya karangan, lengkap dengan warga yang percaya dan yang membantah.',
+      'Sebagian obrolan bisa kamu jawab (tombol 1–3 di keyboard). Warga yang datang lagi di hari lain ingat obrolan terakhir kalian.',
+      'Obrolan tidak memengaruhi uang, stok, atau popularitas. Waktu berhenti selama mengobrol, dan penjual ikut menghadap lawan bicara.',
+    ],
+  },
+  {
+    version: '0.21.0',
+    title: 'Penjual & Si Belang kini hidup',
+    items: [
+      'Penjual tidak lagi berdiri diam. Saat ada pesanan dia bergeser ke sisi gerobak yang paling dekat dengan pelanggan lalu menyodorkan piring, atau menuang teh dulu kalau ada minuman.',
+      'Setelah kamu memasak, penjual ikut bekerja di tempatnya: menggoreng di wajan atau kompor, mengipas sate di anglo, menuang minuman.',
+      'Saat sepi dia jalan-jalan di balik gerobak, mengelap gerobak, menoleh, atau meregangkan badan. Saat ada pelanggan menunggu dia kembali berjaga.',
+      'Saat kamu mengobrol dengan pelanggan bernama, penjual bergeser ke arahnya dan ikut berbicara.',
+      'Si Belang berkeliaran di sekitar lapak, mendekati penjual, duduk di dekat kursi kosong, menjilati bulu, dan tidur saat larut malam. Kucing liar datang? Dia berlari menghadang dan mendesis.',
+      'Semua gerakan ini hanya tampilan: harga, waktu layanan, kursi, dan stok tidak berubah.',
+    ],
+  },
+  {
+    version: '0.20.0',
+    title: 'Pixel art baru, tahap 2: seluruh dunia',
+    items: [
+      'Semua bangunan, tenda, anglo, lampu jalan, tiang listrik, pohon, motor, lapak pasar, stasiun, wahana pasar malam, kendaraan, dan pengantar kini digambar ulang dengan pixel art yang sama.',
+      'Upgrade yang dulu tidak terlihat kini muncul di angkringan: kompor gas, wajan besar, lemari pendingin, kulkas, rak, meja minuman, kipas angin, tirai hujan, papan Wi-Fi, radio, obat nyamuk, kursi tunggu, toilet umum, motor kurir, kotak termos, peti & karung, kotak es, gerobak barang, dan ponsel pesanan.',
+      'Setiap lokasi punya ciri sendiri: papan pengumuman & parkir sepeda di kampus, keranjang sayur di pasar, papan jadwal kereta di stasiun, penjual balon di pasar malam, taman & pagar hijau di RSJ, pos jaga & pagar di Mabes.',
+      'Lokasi baru: Dekat Stadion Bola. Sepi di hari biasa, ramai sekali di jam pertandingan dan akhir pekan.',
+      'Kabel listrik dibuat samar di dekat angkringan supaya tidak memotong gerobak dan pelanggan.',
+    ],
+  },
+  {
+    version: '0.19.0',
+    title: 'Pixel art baru, tahap 1',
+    items: [
+      'Penjual, semua pelanggan, tokoh Kabar Kampung, tamu tantangan, dan kucing digambar ulang dengan pixel art yang lebih rapi dan lebih besar.',
+      'Pelanggan kini berjalan menghadap arah geraknya (depan, belakang, kiri, kanan).',
+      'Gerobak 4 tingkat, bangku, meja lesehan, tikar, dan seluruh ubin tanah diganti. Tekstur tanah kini lebih tenang di mata.',
+      'Zoom kini bertingkat penuh (tanpa setengah langkah) supaya setiap piksel tampil sama besar dan tidak berkedip saat kamera digeser.',
+      'Bangunan, tenda, lampu, kendaraan, ikon, dan efek masih memakai gambar lama dan akan diganti di tahap berikutnya.',
+    ],
+  },
+  {
+    version: '0.18.5',
+    title: 'Pintasan keyboard tidak lagi bentrok',
+    items: [
+      'Statistik kini dibuka dengan tombol T. Tombol S hanya menggeser kamera.',
+      'Selama panel obrolan atau tantangan tampil, angka 1–3, Spasi, dan pintasan panel tidak ikut mengubah kecepatan atau membuka menu.',
+      'Panah ↑/↓ di dalam panel tidak lagi menggeser kamera, dan kombinasi Ctrl/Alt tidak memicu pintasan game.',
+    ],
+  },
+  {
+    version: '0.18.4',
+    title: 'Perbaikan kamera saat mengetik',
+    items: [
+      'Kamera tidak lagi bergerak saat mengetik huruf W, A, S, atau D di kotak cari.',
+      'Klik peta untuk keluar dari kotak cari, lalu WASD kembali menggerakkan kamera.',
+    ],
+  },
+  {
+    version: '0.18.3',
+    title: 'Pencarian menu & tampilan desktop',
+    items: [
+      'Kotak cari menu kini ada di Persiapan, papan Siap Dijual, harga menu online, dan kirim stok ke cabang.',
+      'Membeli upgrade tidak lagi memuat ulang layar. Panel tetap terbuka di posisi gulir yang sama.',
+      'Belanja di desktop: tab kategori tidak lagi terpotong, kotak cari dan tombol saring lebih ringkas.',
+      'Panel di desktop lebih lebar dengan kontrol yang pas untuk mouse; upgrade dan promosi tampil dua kolom.',
+    ],
+  },
+  {
     version: '0.18.2',
     title: 'Hati di panel obrolan',
     items: [

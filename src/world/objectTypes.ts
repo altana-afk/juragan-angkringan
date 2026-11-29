@@ -34,7 +34,38 @@ export type BuiltinObjectTypeId =
   | 'umbrella_table'
   | 'ferris_wheel'
   | 'carousel'
-  | 'string_lights';
+  | 'string_lights'
+  // 0.20.0: wujud upgrade yang sebelumnya tidak terlihat di dunia
+  | 'gas_stove'
+  | 'wok_stand'
+  | 'cooler'
+  | 'fridge'
+  | 'storage_shelf'
+  | 'drink_station'
+  | 'fan'
+  | 'rain_curtain'
+  | 'wifi_sign'
+  | 'radio'
+  | 'mosquito_coil'
+  | 'queue_bench'
+  | 'toilet'
+  | 'courier_bike'
+  | 'thermal_box'
+  | 'storage_crates'
+  | 'ice_chest'
+  | 'supply_cart'
+  | 'order_stand'
+  // 0.20.0: dekorasi khas lokasi
+  | 'notice_board'
+  | 'bike_rack'
+  | 'produce_baskets'
+  | 'timetable_board'
+  | 'balloon_cart'
+  | 'fence'
+  | 'flower_bed'
+  | 'guard_post'
+  | 'stadium'
+  | 'team_flags';
 
 /** Id objek kustom selalu diawali "c_" (mis. c_gerobak_bakso). */
 export type CustomObjectTypeId = `c_${string}`;
@@ -97,6 +128,35 @@ const BUILTIN_OBJECT_TYPES: Readonly<Record<BuiltinObjectTypeId, ObjectTypeDef>>
   string_lights: def({ id: 'string_lights', label: 'Lampu hias', footprint: { w: 4, d: 64 }, depthMode: 'front', variants: ['default'], blocking: false }),
   campus: def({ id: 'campus', label: 'Gedung kampus', footprint: { w: 64, d: 176 }, depthMode: 'center', variants: ['default', 'rsj', 'mabes'], blocking: true }),
   sign_board: def({ id: 'sign_board', label: 'Papan nama', footprint: { w: 28, d: 3 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  gas_stove: def({ id: 'gas_stove', label: 'Kompor gas tambahan', footprint: { w: 12, d: 10 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  wok_stand: def({ id: 'wok_stand', label: 'Wajan besar', footprint: { w: 10, d: 10 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  cooler: def({ id: 'cooler', label: 'Lemari pendingin', footprint: { w: 10, d: 10 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  fridge: def({ id: 'fridge', label: 'Kulkas', footprint: { w: 8, d: 8 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  storage_shelf: def({ id: 'storage_shelf', label: 'Rak penyimpanan', footprint: { w: 14, d: 5 }, depthMode: 'center', variants: ['rak', 'dinding'], blocking: true }),
+  drink_station: def({ id: 'drink_station', label: 'Meja minuman', footprint: { w: 12, d: 8 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  fan: def({ id: 'fan', label: 'Kipas angin', footprint: { w: 6, d: 6 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  rain_curtain: def({ id: 'rain_curtain', label: 'Tirai hujan', footprint: { w: 2, d: 34 }, depthMode: 'front', variants: ['default'], blocking: false }),
+  wifi_sign: def({ id: 'wifi_sign', label: 'Papan Wi-Fi', footprint: { w: 10, d: 4 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  radio: def({ id: 'radio', label: 'Radio', footprint: { w: 6, d: 5 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  mosquito_coil: def({ id: 'mosquito_coil', label: 'Obat nyamuk', footprint: { w: 4, d: 4 }, depthMode: 'ground', variants: ['default'], blocking: false }),
+  queue_bench: def({ id: 'queue_bench', label: 'Kursi tunggu', footprint: { w: 24, d: 6 }, depthMode: 'center', variants: ['default'], blocking: false }),
+  toilet: def({ id: 'toilet', label: 'Toilet umum', footprint: { w: 12, d: 12 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  courier_bike: def({ id: 'courier_bike', label: 'Motor kurir', footprint: { w: 22, d: 6 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  thermal_box: def({ id: 'thermal_box', label: 'Kotak termos', footprint: { w: 7, d: 6 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  storage_crates: def({ id: 'storage_crates', label: 'Peti & karung', footprint: { w: 14, d: 10 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  ice_chest: def({ id: 'ice_chest', label: 'Kotak es', footprint: { w: 12, d: 8 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  supply_cart: def({ id: 'supply_cart', label: 'Gerobak barang', footprint: { w: 16, d: 8 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  order_stand: def({ id: 'order_stand', label: 'Ponsel pesanan', footprint: { w: 6, d: 4 }, depthMode: 'center', variants: ['single', 'dual'], blocking: true }),
+  notice_board: def({ id: 'notice_board', label: 'Papan pengumuman', footprint: { w: 20, d: 3 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  bike_rack: def({ id: 'bike_rack', label: 'Parkir sepeda', footprint: { w: 24, d: 8 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  produce_baskets: def({ id: 'produce_baskets', label: 'Keranjang sayur', footprint: { w: 16, d: 10 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  timetable_board: def({ id: 'timetable_board', label: 'Papan jadwal kereta', footprint: { w: 12, d: 3 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  balloon_cart: def({ id: 'balloon_cart', label: 'Penjual balon', footprint: { w: 10, d: 6 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  fence: def({ id: 'fence', label: 'Pagar besi', footprint: { w: 4, d: 64 }, depthMode: 'center', variants: ['hijau', 'hitam'], blocking: true }),
+  flower_bed: def({ id: 'flower_bed', label: 'Taman bunga', footprint: { w: 32, d: 12 }, depthMode: 'ground', variants: ['default'], blocking: false }),
+  guard_post: def({ id: 'guard_post', label: 'Pos jaga', footprint: { w: 20, d: 20 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  stadium: def({ id: 'stadium', label: 'Stadion', footprint: { w: 64, d: 176 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  team_flags: def({ id: 'team_flags', label: 'Umbul-umbul suporter', footprint: { w: 4, d: 48 }, depthMode: 'center', variants: ['default'], blocking: true }),
   seller: def({ id: 'seller', label: 'Penjual', footprint: { w: 0, d: 0 }, depthMode: 'center', variants: ['default'], blocking: false, fx: ['idle'] }),
 };
 

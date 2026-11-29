@@ -1,0 +1,83 @@
+{
+ "name": "street",
+ "group": "props",
+ "frameWidth": 88,
+ "frameHeight": 98,
+ "columns": 4,
+ "density": 2,
+ "frames": [
+  "trash_bin",
+  "plant_pot",
+  "sign_board",
+  "motor_red",
+  "motor_blue",
+  "plastic_chairs",
+  "plastic_chairs_front",
+  "umbrella_table"
+ ],
+ "usage": "Perabot jalan & tempat duduk tambahan. Motor, tong, pot, papan, meja payung: disunting tangan oleh Altana (0.20.x).",
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_trash_bin_green": "trash_bin",
+  "obj_plant_pot_default": "plant_pot",
+  "obj_sign_board_default": "sign_board",
+  "obj_motorbike_red": "motor_red",
+  "obj_motorbike_blue": "motor_blue",
+  "obj_plastic_chairs_red": "plastic_chairs",
+  "obj_plastic_chairs_red_front": "plastic_chairs_front",
+  "obj_umbrella_table_green": "umbrella_table"
+ },
+ "spriteMeta": {
+  "obj_sign_board_default": {
+   "lights": [
+    {
+     "x": 14,
+     "y": 3.5,
+     "z": 28,
+     "radius": 48,
+     "color": "#ffe6bb",
+     "intensity": 0.7,
+     "flicker": 0.02,
+     "glow": true,
+     "glowScale": 0.3
+    }
+   ]
+  }
+ },
+ "anchors": {
+  "trash_bin": [
+   16,
+   25
+  ],
+  "plant_pot": [
+   14,
+   22
+  ],
+  "sign_board": [
+   8,
+   47
+  ],
+  "motor_red": [
+   16,
+   16
+  ],
+  "motor_blue": [
+   16,
+   16
+  ],
+  "plastic_chairs": [
+   18,
+   24
+  ],
+  "plastic_chairs_front": [
+   -34,
+   -2
+  ],
+  "umbrella_table": [
+   44,
+   57
+  ]
+ },
+ "handEdited": true,
+ "exportHash": "9628c46323e61e8a"
+}

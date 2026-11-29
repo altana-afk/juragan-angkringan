@@ -1,3 +1,4 @@
+import { MOTION } from '../config/motionSettings';
 import { GRAPHICS } from '../config/graphicsSettings';
 import * as Phaser from 'phaser';
 import type { WeatherKind } from '../core/GameState';
@@ -56,7 +57,7 @@ export class WeatherFx {
     const dt = Math.min(0.05, deltaMs / 1000);
     g.lineStyle(1 / z, 0xcfe0ff, 0.45);
     g.beginPath();
-    const active = GRAPHICS.lowPower ? 50 : this.drops.length;
+    const active = Math.max(12, Math.round((GRAPHICS.lowPower ? 50 : this.drops.length) * MOTION.profile.particles));
     for (let i = 0; i < active; i++) {
       const d = this.drops[i] as Drop;
       d.v += d.speed * dt;

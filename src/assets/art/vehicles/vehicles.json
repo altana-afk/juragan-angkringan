@@ -1,0 +1,41 @@
+{
+ "name": "vehicles",
+ "group": "vehicles",
+ "frameWidth": 96,
+ "frameHeight": 89,
+ "columns": 4,
+ "density": 2,
+ "frames": [
+  "ojol",
+  "kurir",
+  "ambulans",
+  "polisi"
+ ],
+ "usage": "Pengantar pesanan online & kendaraan penolong.",
+ "anchors": {
+  "ojol": [
+   16,
+   33
+  ],
+  "kurir": [
+   16,
+   33
+  ],
+  "ambulans": [
+   28,
+   40
+  ],
+  "polisi": [
+   28,
+   40
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "rider-ojol": "ojol",
+  "rider-kurir": "kurir",
+  "vehicle-ambulans": "ambulans",
+  "vehicle-polisi": "polisi"
+ },
+ "exportHash": "5d12d9af05af8f1f"
+}

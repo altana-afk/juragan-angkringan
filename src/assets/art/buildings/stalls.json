@@ -1,0 +1,95 @@
+{
+ "name": "stalls",
+ "group": "buildings",
+ "frameWidth": 133,
+ "frameHeight": 123,
+ "columns": 4,
+ "density": 2,
+ "frames": [
+  "merah",
+  "biru",
+  "hijau",
+  "kuning"
+ ],
+ "usage": "Lapak pasar 4 warna terpal.",
+ "anchors": {
+  "merah": [
+   60,
+   60
+  ],
+  "biru": [
+   60,
+   60
+  ],
+  "hijau": [
+   60,
+   60
+  ],
+  "kuning": [
+   60,
+   60
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_market_stall_merah": "merah",
+  "obj_market_stall_biru": "biru",
+  "obj_market_stall_hijau": "hijau",
+  "obj_market_stall_kuning": "kuning"
+ },
+ "spriteMeta": {
+  "obj_market_stall_merah": {
+   "lights": [
+    {
+     "x": 16.0,
+     "y": 12.0,
+     "z": 20,
+     "radius": 40,
+     "color": "#ffd28a",
+     "intensity": 0.55,
+     "flicker": 0.05
+    }
+   ]
+  },
+  "obj_market_stall_biru": {
+   "lights": [
+    {
+     "x": 16.0,
+     "y": 12.0,
+     "z": 20,
+     "radius": 40,
+     "color": "#ffd28a",
+     "intensity": 0.55,
+     "flicker": 0.05
+    }
+   ]
+  },
+  "obj_market_stall_hijau": {
+   "lights": [
+    {
+     "x": 16.0,
+     "y": 12.0,
+     "z": 20,
+     "radius": 40,
+     "color": "#ffd28a",
+     "intensity": 0.55,
+     "flicker": 0.05
+    }
+   ]
+  },
+  "obj_market_stall_kuning": {
+   "lights": [
+    {
+     "x": 16.0,
+     "y": 12.0,
+     "z": 20,
+     "radius": 40,
+     "color": "#ffd28a",
+     "intensity": 0.55,
+     "flicker": 0.05
+    }
+   ]
+  }
+ },
+ "exportHash": "1a2bb0f801f27573"
+}

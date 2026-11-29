@@ -1,5 +1,5 @@
 import { quickSeal } from './saveSeal';
-import { createEmptyBank, createEmptyLedger, createInitialState, createOnlineState, createChallengeState, createBranchesState, createStoryState, validateState, type GameState } from '../core/GameState';
+import { createEmptyBank, createEmptyLedger, createInitialState, createOnlineState, createChallengeState, createNpcSocialState, createBranchesState, createStoryState, validateState, type GameState } from '../core/GameState';
 import { CATALOG, type Catalog } from '../data/catalog';
 import { tr } from '../i18n/i18n';
 
@@ -9,7 +9,7 @@ import { tr } from '../i18n/i18n';
  * sehingga save lama tetap bisa dimuat setelah game diperbarui.
  */
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 export const SAVE_KEY = 'juragan-angkringan:save';
 
 export interface StorageLike {
@@ -119,6 +119,8 @@ const MIGRATIONS: Record<number, Migration> = {
   11: (s) => ({ ...s, branches: createBranchesState() }),
   // v12 → v13 (0.18.0): tantangan kampung (kucing liar, ODGJ, ormas) & kenalan nakes/polisi.
   12: (s) => ({ ...s, challenges: createChallengeState() }),
+  // v13 → v14 (0.22.0): obrolan warga acak (riwayat & ingatan, tanpa efek ekonomi).
+  13: (s) => ({ ...s, npcSocial: createNpcSocialState() }),
   // v8 → v9 (0.12.0): cerita kampung. Save lama memulai cerita dari hari saat ini (tanpa banjir kabar lama).
   8: (s) => {
     const calendar = (s.calendar ?? { day: 1 }) as GameState['calendar'];

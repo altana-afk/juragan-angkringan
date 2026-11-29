@@ -1,0 +1,23 @@
+{
+ "name": "low_table",
+ "group": "props",
+ "frameWidth": 52,
+ "frameHeight": 37,
+ "columns": 1,
+ "density": 2,
+ "frames": [
+  "wood"
+ ],
+ "usage": "Meja lesehan dengan gelas & piring.",
+ "anchors": {
+  "wood": [
+   22,
+   13
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_low_table_wood": "wood"
+ },
+ "exportHash": "f43fa4ba91d77dcf"
+}

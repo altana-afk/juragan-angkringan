@@ -4,6 +4,7 @@ import { ART_JOBS } from '../graphics/art/catalog';
 import { FX_KEYS } from '../graphics/art/effects';
 import { queueCustomImages, registerCustomArt } from '../graphics/customArt';
 import { registerArt } from '../graphics/TextureFactory';
+import { queueAtlases, registerAtlases } from '../graphics/assets/AtlasLoader';
 import { getMap } from '../world/maps';
 import { ensureGroundTexture, ensureWorldAnimations } from '../world/WorldBuilder';
 import { SCENES } from './sceneKeys';
@@ -23,13 +24,16 @@ export class LoadingScene extends Phaser.Scene {
     super(SCENES.loading);
   }
 
-  /** PNG objek kustom buatan editor peta (aset lain dibuat prosedural). */
+  /** Atlas pixel art + PNG objek kustom buatan editor peta. Aset yang belum digambar ulang dibuat prosedural. */
   preload(): void {
+    queueAtlases(this.load);
     queueCustomImages(this.load);
   }
 
   create(): void {
     this.cameras.main.setBackgroundColor(GAME_CONFIG.backgroundColor);
+    // Pixel art baru didaftarkan lebih dulu: generator lama melewati kunci yang sudah punya sprite atlas.
+    registerAtlases(this.textures, this.anims);
     this.bar = this.add.graphics();
     this.label = this.add
       .text(0, 0, tr('Menyiapkan angkringan…'), { fontFamily: 'system-ui, sans-serif', fontSize: '14px', color: '#f3e3c3' })

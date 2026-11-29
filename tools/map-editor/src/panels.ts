@@ -55,6 +55,18 @@ const ANCHOR_MODES: { mode: AnchorMode; label: string; color: string; help: stri
   { mode: 'queue', label: 'Antrean', color: COLORS.queue, help: 'Klik titik antre berurutan, dari depan gerobak ke belakang.' },
   { mode: 'lot', label: 'Pintu masuk', color: COLORS.lot, help: 'Titik di trotoar depan angkringan, tempat pelanggan masuk area.' },
   { mode: 'camera', label: 'Kamera', color: COLORS.camera, help: 'Titik fokus kamera saat game dibuka (biasanya gerobak).' },
+  {
+    mode: 'zoneStaff',
+    label: 'Zona penjual',
+    color: COLORS.zoneStaff,
+    help: 'Klik dua sudut untuk kotak area kerja penjual. Tanpa kotak, game menghitung sendiri dari gerobak (arsiran hijau). Kursi, antrean, jalur pelanggan, dan aspal selalu dikecualikan; di game, tempat yang tertutup gerobak/tenda juga dibuang.',
+  },
+  {
+    mode: 'zonePet',
+    label: 'Zona kucing',
+    color: COLORS.zonePet,
+    help: 'Klik dua sudut untuk kotak area main Si Belang. Tanpa kotak, game memakai radius ±3,5 ubin dari gerobak (arsiran biru).',
+  },
 ];
 
 export function anchorHelp(mode: AnchorMode): string {
@@ -246,7 +258,9 @@ function anchorPanel(state: EditorState, hooks: PanelHooks): Out {
           { style: 'margin:0 0 6px' },
           state.draft.kind === 'spawn'
             ? `Sedang menggambar jalur "${c.spawns[state.draft.s]?.id ?? ''}". Klik titik berikutnya.`
-            : `Sedang menggambar jalur kursi "${c.seats[state.draft.s]?.id ?? ''}". Klik dari Pintu masuk menuju kursi.`,
+            : state.draft.kind === 'zone'
+              ? 'Sedang menggambar kotak zona. Klik sudut seberangnya.'
+              : `Sedang menggambar jalur kursi "${c.seats[state.draft.s]?.id ?? ''}". Klik dari Pintu masuk menuju kursi.`,
         ),
         h('button', { type: 'button', class: 'btn btn-small', onclick: () => hooks.status(finishDraft(state)) }, 'Selesai menggambar (Enter)'),
       )
@@ -344,7 +358,33 @@ function anchorPanel(state: EditorState, hooks: PanelHooks): Out {
           'Hapus semua titik antrean',
         )
       : h('p', { class: 'empty' }, 'Belum ada titik antrean.'),
+    zoneSection(state, hooks),
   ];
+}
+
+function zoneSection(state: EditorState, hooks: PanelHooks): HTMLElement {
+  const z = state.map.zones;
+  const clear = (zone: 'staff' | 'pet'): void => {
+    state.checkpoint();
+    z[zone] = [];
+    state.touched();
+    hooks.status(`Kotak zona ${zone === 'staff' ? 'penjual' : 'kucing'} dihapus; game kembali menghitung otomatis.`);
+  };
+  const line = (zone: 'staff' | 'pet', label: string, color: string): HTMLElement =>
+    h(
+      'li',
+      { class: 'list-item' },
+      h('span', { class: 'dot', style: `background:${color}`, 'aria-hidden': 'true' }),
+      label,
+      h('span', { class: 'meta' }, z[zone].length ? `${z[zone].length} kotak` : 'otomatis'),
+      z[zone].length ? h('button', { type: 'button', class: 'btn btn-small btn-danger', onclick: () => clear(zone) }, 'Hapus') : null,
+    );
+  return h(
+    'div',
+    {},
+    h('h3', {}, 'Zona penjual & kucing'),
+    h('ul', { class: 'list' }, line('staff', 'Zona penjual', COLORS.zoneStaff), line('pet', 'Zona kucing', COLORS.zonePet)),
+  );
 }
 
 function seatCard(state: EditorState, i: number, hooks: PanelHooks): HTMLElement {

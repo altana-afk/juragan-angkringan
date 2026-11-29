@@ -833,6 +833,9 @@ body {
 
 .modal-content {
   min-height: 0;
+  /* Isi panjang (mis. Pengaturan di layar pendek) digulir di sini; tombol bawah tidak menimpa isi. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .modal-close {
@@ -1559,7 +1562,9 @@ body {
 }
 .settings-heading { margin: 4px 0 -4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #f6c453; }
 .quality-row { display: grid; gap: 8px; }
-.quality-row .check-row small { margin-left: auto; font-size: 0.75rem; }
+.quality-row .check-row small { margin-left: auto; font-size: 0.75rem; text-align: right; }
+.quality-row .check-row input { flex: none; }
+.quality-row .check-row span { white-space: nowrap; }
 
 /* ---------- Papan "Siap Dijual" ---------- */
 .stock-board {
@@ -1868,6 +1873,9 @@ button.hud-pill { font: inherit; color: inherit; cursor: pointer; text-align: le
   z-index: 30;
 }
 .dialogue-panel.is-visible { opacity: 1; transform: translate(-50%, 0); }
+/* Panel tidak menutupi adegan: maks ±260 px di desktop, 34% tinggi layar di ponsel (isi bisa digulir). */
+.dialogue-panel { max-height: min(260px, 45vh); }
+.dialogue-body { overflow-y: auto; overscroll-behavior: contain; }
 .dialogue-portrait {
   flex: none;
   width: 78px;
@@ -1889,8 +1897,45 @@ button.hud-pill { font: inherit; color: inherit; cursor: pointer; text-align: le
 .dialogue-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: auto; }
 .dialogue-counter { color: var(--c-muted); font-size: 12px; margin-right: auto; }
 .dialogue-next { min-height: 36px; padding: 6px 16px; }
+.dialogue-next[hidden] { display: none; }
+/* Obrolan warga (0.22.0): jawaban pemain & pilihan. */
+.dialogue-said { margin: 0; color: #9fdcec; font-size: 13px; font-style: italic; }
+.dialogue-said[hidden] { display: none; }
+.dialogue-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.dialogue-choices[hidden] { display: none; }
+.dialogue-choice {
+  min-height: 40px;
+  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  background: rgba(95, 212, 240, 0.1);
+  border: 1px solid rgba(95, 212, 240, 0.45);
+  color: #fff;
+}
+.dialogue-choice:hover, .dialogue-choice:focus-visible { background: rgba(95, 212, 240, 0.22); border-color: #5fd4f0; }
+.dialogue-choice-key {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0e0a14;
+  background: #5fd4f0;
+}
+.dialogue-tag.is-neutral { color: #cfe9f2; background: rgba(95, 212, 240, 0.14); }
+@media (hover: none), (max-width: 640px) {
+  /* Layar sentuh: pilihan bertumpuk selebar panel, tinggi ≥ 44 px; angka pintasan disembunyikan. */
+  .dialogue-choices { flex-direction: column; gap: 6px; }
+  .dialogue-choice { min-height: 44px; width: 100%; }
+  .dialogue-choice-key { display: none; }
+}
 @media (max-width: 640px), (max-height: 480px) {
-  .dialogue-panel { bottom: calc(var(--safe-bottom) + 84px); padding: 10px; gap: 10px; }
+  .dialogue-panel { bottom: calc(var(--safe-bottom) + 84px); padding: 10px; gap: 10px; max-height: 34vh; }
   .dialogue-portrait { width: 56px; height: 72px; }
   .dialogue-portrait img { width: 39px; height: 63px; }
   .dialogue-text { font-size: 14px; min-height: 2.6em; }
@@ -2734,4 +2779,65 @@ button.hud-pill { font: inherit; color: inherit; cursor: pointer; text-align: le
 .dialogue-take[hidden] { display: none; }
 @media (max-width: 640px), (max-height: 480px) {
   .dialogue-heart { width: 15px; height: 13px; }
+}
+
+/* ---------- Pencarian produk matang & tata letak desktop (0.18.3) ---------- */
+.is-search-hidden { display: none !important; }
+.search-empty { grid-column: 1 / -1; margin: 8px 0; }
+.menu-head .product-search { flex: 1 1 200px; max-width: 320px; }
+.product-search.is-compact { min-height: 32px; margin: 4px 0 2px; border-radius: 8px; }
+.product-search.is-compact .shop-search-icon { width: 26px; font-size: 14px; }
+.product-search.is-compact .shop-search-input { height: 30px; font-size: 13px; }
+.product-search.is-compact .shop-search-clear { width: 30px; height: 30px; font-size: 18px; }
+.stock-board.is-collapsed .product-search { display: none; }
+@media (max-width: 640px) {
+  .menu-head .product-search { order: 3; flex-basis: 100%; max-width: none; }
+}
+
+/*
+ * Desktop: layar lebar dengan penunjuk presisi (mouse). Panel dibuat lebih lebar, kontrol lebih ringkas
+ * (target 32–36 px, bukan 44 px untuk jari), daftar berkolom, dan baris filter tidak lagi digulir menyamping.
+ */
+@media (min-width: 900px) and (min-height: 520px) and (hover: hover) and (pointer: fine) {
+  .modal.sheet { width: min(940px, 100%); padding: 18px 20px 16px; }
+  .modal.sheet .modal-title { font-size: 1.15rem; }
+
+  /* Belanja: cari + chip di baris atas, tab kategori membungkus di baris kedua (perbaikan tab terpotong). */
+  .shop-filters { grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); grid-template-areas: 'search chips' 'tabs tabs'; row-gap: 8px; }
+  .shop-filters .shop-tabs { flex-wrap: wrap; overflow: visible; scroll-snap-type: none; }
+  .shop-tab { flex: 0 0 auto; min-height: 32px; padding: 0 14px; font-size: 12.5px; }
+  .shop-chips { flex-wrap: wrap; overflow: visible; justify-content: flex-end; }
+  .shop-chip { min-height: 30px; padding: 0 11px; font-size: 12px; }
+  .shop-search { min-height: 36px; }
+  .shop-search-input { height: 34px; }
+  .shop-search-clear { width: 34px; height: 34px; font-size: 18px; }
+
+  .filter-btn { min-height: 32px; min-width: 64px; font-size: 12.5px; }
+  .tab-row { flex-wrap: wrap; overflow: visible; }
+  .menu-head { flex-wrap: nowrap; }
+  .menu-head .section-title { margin-right: auto; }
+
+  /* Kartu menu tiga kolom; daftar upgrade/promo/gudang dua kolom. */
+  .recipe-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  .sheet-upgrade .item-list,
+  .sheet-promo .item-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .sheet-upgrade .item-row,
+  .sheet-promo .item-row { margin: 0; height: 100%; }
+
+  .btn { min-height: 38px; }
+  .btn-sm { min-height: 32px; }
+  .step-btn { width: 30px; height: 30px; }
+}
+@media (min-width: 1400px) and (hover: hover) and (pointer: fine) {
+  .modal.sheet { width: min(1040px, 100%); }
+}
+
+/* Pengaturan Animasi → Kurangi gerak (0.23.0): sama seperti prefers-reduced-motion perangkat. */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }

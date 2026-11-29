@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_CONFIG } from '../src/config/gameConfig';
 import { divide, mix } from '../src/graphics/color';
-import { computeDefaultZoom, nextZoomStep } from '../src/world/cameraMath';
+import { computeDefaultZoom, nextZoomStep, snapZoom } from '../src/world/cameraMath';
 import { objectDepth, entityDepth } from '../src/world/depth';
 import { OBJECT_TYPES } from '../src/world/objectTypes';
 import { AMBIENT_KEYFRAMES, getAmbientAt } from '../src/world/timeOfDay';
@@ -45,17 +45,30 @@ describe('kamera', () => {
     for (const z of [desktop, phone, computeDefaultZoom(4000, 3000), computeDefaultZoom(200, 200)]) {
       expect(z).toBeGreaterThanOrEqual(GAME_CONFIG.camera.defaultZoomMin);
       expect(z).toBeLessThanOrEqual(GAME_CONFIG.camera.defaultZoomMax);
-      expect((z * 2) % 1).toBe(0);
+      // Zoom selalu kelipatan 2 (density 2): setiap piksel seni tampil sama besar di layar.
+      expect(z % 2).toBe(0);
     }
-    expect(desktop).toBeGreaterThan(phone);
+    expect(desktop).toBeGreaterThanOrEqual(phone);
+    // Layar besar mendapat zoom lebih tinggi; ponsel tidak sekadar melihat versi kecil tampilan desktop.
+    expect(computeDefaultZoom(1920, 1080)).toBeGreaterThan(phone);
+    expect(390 / phone).toBeLessThanOrEqual(260);
   });
 
   it('langkah zoom naik/turun mengikuti daftar dan berhenti di batas', () => {
-    expect(nextZoomStep(2, 1)).toBe(2.5);
-    expect(nextZoomStep(2.2, 1)).toBe(2.5);
-    expect(nextZoomStep(2.2, -1)).toBe(2);
-    expect(nextZoomStep(5, 1)).toBe(GAME_CONFIG.camera.maxZoom);
-    expect(nextZoomStep(1, -1)).toBe(GAME_CONFIG.camera.minZoom);
+    expect(nextZoomStep(2, 1)).toBe(4);
+    expect(nextZoomStep(4.4, 1)).toBe(6);
+    expect(nextZoomStep(4.4, -1)).toBe(4);
+    expect(nextZoomStep(8, 1)).toBe(GAME_CONFIG.camera.maxZoom);
+    expect(nextZoomStep(2, -1)).toBe(GAME_CONFIG.camera.minZoom);
+    for (const s of GAME_CONFIG.camera.zoomSteps) expect(s % 2).toBe(0);
+  });
+
+  it('akhir cubit dua jari dikunci ke tingkat zoom terdekat', () => {
+    expect(snapZoom(2.7)).toBe(2);
+    expect(snapZoom(3.1)).toBe(4);
+    expect(snapZoom(5.2)).toBe(6);
+    expect(snapZoom(0.5)).toBe(GAME_CONFIG.camera.minZoom);
+    expect(snapZoom(20)).toBe(GAME_CONFIG.camera.maxZoom);
   });
 });
 

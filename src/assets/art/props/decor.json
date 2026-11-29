@@ -1,0 +1,77 @@
+{
+ "name": "decor",
+ "group": "props",
+ "frameWidth": 140,
+ "frameHeight": 124,
+ "columns": 6,
+ "density": 2,
+ "frames": [
+  "notice_board_default",
+  "bike_rack_default",
+  "produce_baskets_default",
+  "timetable_board_default",
+  "balloon_cart_default",
+  "fence_hijau",
+  "fence_hitam",
+  "flower_bed_default",
+  "guard_post_default",
+  "team_flags_default"
+ ],
+ "usage": "Dekorasi khas lokasi (kampus, pasar, stasiun, pasar malam, RSJ, Mabes, stadion).",
+ "anchors": {
+  "notice_board_default": [
+   9,
+   57
+  ],
+  "bike_rack_default": [
+   16,
+   12
+  ],
+  "produce_baskets_default": [
+   20,
+   8
+  ],
+  "timetable_board_default": [
+   13,
+   54
+  ],
+  "balloon_cart_default": [
+   14,
+   68
+  ],
+  "fence_hijau": [
+   130,
+   41
+  ],
+  "fence_hitam": [
+   130,
+   41
+  ],
+  "flower_bed_default": [
+   26,
+   8
+  ],
+  "guard_post_default": [
+   40,
+   52
+  ],
+  "team_flags_default": [
+   88,
+   78
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_notice_board_default": "notice_board_default",
+  "obj_bike_rack_default": "bike_rack_default",
+  "obj_produce_baskets_default": "produce_baskets_default",
+  "obj_timetable_board_default": "timetable_board_default",
+  "obj_balloon_cart_default": "balloon_cart_default",
+  "obj_fence_hijau": "fence_hijau",
+  "obj_fence_hitam": "fence_hitam",
+  "obj_flower_bed_default": "flower_bed_default",
+  "obj_guard_post_default": "guard_post_default",
+  "obj_team_flags_default": "team_flags_default"
+ },
+ "exportHash": "1ae34d8fc3510bda"
+}

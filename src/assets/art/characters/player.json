@@ -1,0 +1,319 @@
+{
+ "name": "player",
+ "group": "characters",
+ "frameWidth": 32,
+ "frameHeight": 56,
+ "columns": 12,
+ "density": 2,
+ "frames": [
+  "idle_se_0",
+  "idle_se_1",
+  "walk_se_0",
+  "walk_se_1",
+  "walk_se_2",
+  "sit_se",
+  "idle_ne_0",
+  "idle_ne_1",
+  "walk_ne_0",
+  "walk_ne_1",
+  "walk_ne_2",
+  "sit_ne",
+  "serve_se_0",
+  "serve_se_1",
+  "serve_se_2",
+  "serve_ne_0",
+  "serve_ne_1",
+  "serve_ne_2",
+  "pour_se_0",
+  "pour_se_1",
+  "pour_se_2",
+  "pour_ne_0",
+  "pour_ne_1",
+  "pour_ne_2",
+  "fry_se_0",
+  "fry_se_1",
+  "fry_se_2",
+  "fry_ne_0",
+  "fry_ne_1",
+  "fry_ne_2",
+  "grill_se_0",
+  "grill_se_1",
+  "grill_se_2",
+  "grill_ne_0",
+  "grill_ne_1",
+  "grill_ne_2",
+  "wipe_se_0",
+  "wipe_se_1",
+  "wipe_se_2",
+  "wipe_ne_0",
+  "wipe_ne_1",
+  "wipe_ne_2",
+  "stretch_se_0",
+  "stretch_se_1",
+  "stretch_ne_0",
+  "stretch_ne_1",
+  "talk_se_0",
+  "talk_se_1",
+  "talk_ne_0",
+  "talk_ne_1"
+ ],
+ "usage": "Penjual (player). Arah sw/nw = cermin se/ne.",
+ "anchor": [
+  16,
+  55
+ ],
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_seller_default_0": "idle_se_0",
+  "obj_seller_default_1": "idle_se_1"
+ },
+ "animations": {
+  "idle_se": {
+   "frames": [
+    "idle_se_0",
+    "idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "walk_se": {
+   "frames": [
+    "walk_se_0",
+    "walk_se_1",
+    "walk_se_2",
+    "walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "sit_se": {
+   "frames": [
+    "sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "idle_ne": {
+   "frames": [
+    "idle_ne_0",
+    "idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "walk_ne": {
+   "frames": [
+    "walk_ne_0",
+    "walk_ne_1",
+    "walk_ne_2",
+    "walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "sit_ne": {
+   "frames": [
+    "sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "serve_se": {
+   "frames": [
+    "serve_se_0",
+    "serve_se_1",
+    "serve_se_2",
+    "serve_se_1"
+   ],
+   "durations": [
+    140,
+    120,
+    220,
+    160
+   ],
+   "loop": false
+  },
+  "serve_ne": {
+   "frames": [
+    "serve_ne_0",
+    "serve_ne_1",
+    "serve_ne_2",
+    "serve_ne_1"
+   ],
+   "durations": [
+    140,
+    120,
+    220,
+    160
+   ],
+   "loop": false
+  },
+  "pour_se": {
+   "frames": [
+    "pour_se_0",
+    "pour_se_1",
+    "pour_se_2"
+   ],
+   "durations": [
+    220,
+    180,
+    180
+   ],
+   "loop": true
+  },
+  "pour_ne": {
+   "frames": [
+    "pour_ne_0",
+    "pour_ne_1",
+    "pour_ne_2"
+   ],
+   "durations": [
+    220,
+    180,
+    180
+   ],
+   "loop": true
+  },
+  "fry_se": {
+   "frames": [
+    "fry_se_0",
+    "fry_se_1",
+    "fry_se_2",
+    "fry_se_1"
+   ],
+   "durations": [
+    120,
+    120,
+    120,
+    120
+   ],
+   "loop": true
+  },
+  "fry_ne": {
+   "frames": [
+    "fry_ne_0",
+    "fry_ne_1",
+    "fry_ne_2",
+    "fry_ne_1"
+   ],
+   "durations": [
+    120,
+    120,
+    120,
+    120
+   ],
+   "loop": true
+  },
+  "grill_se": {
+   "frames": [
+    "grill_se_0",
+    "grill_se_1",
+    "grill_se_2",
+    "grill_se_1"
+   ],
+   "durations": [
+    110,
+    110,
+    110,
+    110
+   ],
+   "loop": true
+  },
+  "grill_ne": {
+   "frames": [
+    "grill_ne_0",
+    "grill_ne_1",
+    "grill_ne_2",
+    "grill_ne_1"
+   ],
+   "durations": [
+    110,
+    110,
+    110,
+    110
+   ],
+   "loop": true
+  },
+  "wipe_se": {
+   "frames": [
+    "wipe_se_0",
+    "wipe_se_1",
+    "wipe_se_2",
+    "wipe_se_1"
+   ],
+   "durations": [
+    160,
+    160,
+    160,
+    160
+   ],
+   "loop": true
+  },
+  "wipe_ne": {
+   "frames": [
+    "wipe_ne_0",
+    "wipe_ne_1",
+    "wipe_ne_2",
+    "wipe_ne_1"
+   ],
+   "durations": [
+    160,
+    160,
+    160,
+    160
+   ],
+   "loop": true
+  },
+  "stretch_se": {
+   "frames": [
+    "stretch_se_0",
+    "stretch_se_1"
+   ],
+   "durations": [
+    300,
+    700
+   ],
+   "loop": false
+  },
+  "stretch_ne": {
+   "frames": [
+    "stretch_ne_0",
+    "stretch_ne_1"
+   ],
+   "durations": [
+    300,
+    700
+   ],
+   "loop": false
+  },
+  "talk_se": {
+   "frames": [
+    "talk_se_0",
+    "talk_se_1"
+   ],
+   "durations": [
+    260,
+    260
+   ],
+   "loop": true
+  },
+  "talk_ne": {
+   "frames": [
+    "talk_ne_0",
+    "talk_ne_1"
+   ],
+   "durations": [
+    260,
+    260
+   ],
+   "loop": true
+  }
+ },
+ "exportHash": "ddbd55ccf71901e8"
+}

@@ -3,6 +3,89 @@
  * `src/data/changelog.ts` (dicek oleh tests/i18n.test.ts). Tambah entri di sini setiap naik versi.
  */
 export const CHANGELOG_EN: Readonly<Record<string, { title: string; items: readonly string[] }>> = {
+  '0.24.0': {
+    title: 'Redesign final check',
+    items: [
+      'Fix: nights in Canvas mode (devices without WebGL) no longer look pale and hazy. The darkness now matches the normal mode, and lamp light is no longer glaring.',
+      'All 8 locations were checked on desktop and phone screens, by day and by night, in WebGL and Canvas modes, and with Battery saver and Reduce motion.',
+    ],
+  },
+  '0.23.0': {
+    title: 'Seats face the stall & Animation settings',
+    items: [
+      'Fix: seated customers now face the angkringan instead of sitting with their backs to it. On mats, at umbrella tables, and on plastic chairs they face their table.',
+      'Fix: premium bench backrests are always behind the customer and cover their back correctly. Plastic chairs now face each other across the small table.',
+      'Menu icons in order bubbles, emotion icons, speech bubbles, stove smoke, and the tile cursor are redrawn in the new pixel art. Every menu item has its own picture.',
+      'Settings → Animation: Follow device, Normal, Minimal, or Reduce motion. Reduce motion cuts smoke and rain, turns off lamp flicker and bobbing bubbles, moves the camera instantly, and calms the seller and the cat.',
+      'Customers eating in groups sometimes chat with each other. Resident chat bubbles no longer overlap order bubbles.',
+      'The chat panel covers less of the screen, and long windows (such as Settings) now scroll without the button covering the content.',
+    ],
+  },
+  '0.22.0': {
+    title: 'Chat with the locals',
+    items: [
+      'Regular customers now have names and stories. Meet 24 village residents, each with a job and a personality: friendly, quiet, gossipy, stall philosophers, and believers in very odd theories.',
+      'Tap the "…" bubble above a customer who is queueing or eating to chat. At most two bubbles show at once to keep the screen tidy.',
+      'Over 100 conversations: daily life, the angkringan, gossip, jokes, weather, events, locations, and completely made-up village conspiracy theories, with believers and skeptics alike.',
+      'Some conversations let you reply (keys 1 to 3 on a keyboard). Residents who come back on another day remember what you last talked about.',
+      'Chatting never affects money, stock, or popularity. Time stops while you talk, and the seller turns to face whoever is speaking.',
+    ],
+  },
+  '0.21.0': {
+    title: 'The seller and Si Belang come to life',
+    items: [
+      'The seller no longer stands still. When someone orders, he moves to the side of the cart closest to them and hands over the plate, or pours the tea first if there is a drink.',
+      'After you cook, the seller works at the right spot: frying at the wok or stove, fanning satay over the charcoal stove, pouring drinks.',
+      'When it is quiet he strolls behind the cart, wipes the counter, looks around, or stretches. When customers are waiting he goes back to his post.',
+      'When you chat with a named customer, the seller moves toward them and joins the conversation.',
+      'Si Belang roams around the stall, follows the seller, sits near empty seats, grooms, and sleeps late at night. A stray cat shows up? Si Belang runs to block it and hisses.',
+      'All of this is cosmetic: prices, service time, seats, and stock are unchanged.',
+    ],
+  },
+  '0.20.0': {
+    title: 'New pixel art, part 2: the whole world',
+    items: [
+      'Every building, the canopy, the charcoal stove, street lamps, power poles, trees, motorbikes, market stalls, the station, night market rides, vehicles, and delivery riders are redrawn in the same pixel art.',
+      'Upgrades that used to be invisible now show up at the stall: gas stove, big wok, display cooler, fridge, shelves, drinks table, standing fan, rain curtain, Wi-Fi sign, radio, mosquito coil, waiting bench, public toilet, courier motorbike, thermal box, crates & sacks, ice chest, supply cart, and order phone.',
+      'Every location has its own look: a notice board & bike rack at the campus, vegetable baskets at the market, a train timetable at the station, a balloon seller at the night market, a garden & green fence at the hospital, a guard post & fence at the police HQ.',
+      'New location: Near the Football Stadium. Quiet on normal days, packed during match hours and on weekends.',
+      'Power cables fade near the stall so they no longer cut across the cart and customers.',
+    ],
+  },
+  '0.19.0': {
+    title: 'New pixel art, part 1',
+    items: [
+      'The vendor, every customer, the Village News characters, challenge visitors, and the cats are redrawn in cleaner, larger pixel art.',
+      'Customers now face the way they walk (front, back, left, right).',
+      'The 4 cart tiers, benches, low table, mat, and every ground tile are replaced. Ground textures are now easier on the eyes.',
+      'Zoom now moves in whole steps (no half steps), so every pixel shows at the same size and no longer flickers while panning.',
+      'Buildings, the canopy, lights, vehicles, icons, and effects still use the old art and will be replaced in the next part.',
+    ],
+  },
+  '0.18.5': {
+    title: 'Keyboard shortcuts no longer clash',
+    items: [
+      'Statistics now opens with T. The S key only moves the camera.',
+      'While a conversation or challenge panel is showing, 1–3, Space, and panel shortcuts no longer change the speed or open menus.',
+      'The ↑/↓ arrows inside a panel no longer move the camera, and Ctrl/Alt combinations no longer trigger game shortcuts.',
+    ],
+  },
+  '0.18.4': {
+    title: 'Camera fix while typing',
+    items: [
+      'The camera no longer moves when you type W, A, S, or D in a search box.',
+      'Click the map to leave the search box, and WASD moves the camera again.',
+    ],
+  },
+  '0.18.3': {
+    title: 'Menu search & desktop layout',
+    items: [
+      'A menu search box now appears in Prep, the Ready to Sell board, online menu prices, and shipping stock to branches.',
+      'Buying an upgrade no longer reloads the screen. The panel stays open at the same scroll position.',
+      'Shop on desktop: category tabs are no longer cut off, and the search box and filter buttons are more compact.',
+      'Panels on desktop are wider with mouse-sized controls; upgrades and promotions show in two columns.',
+    ],
+  },
   '0.18.2': {
     title: 'Hearts in the chat panel',
     items: [

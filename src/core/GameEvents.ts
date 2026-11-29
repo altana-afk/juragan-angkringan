@@ -39,7 +39,8 @@ export interface GameEvents {
   /** Kabar dari sistem cerita (bab baru, tahap hubungan, akhir). */
   'story:notice': import('../systems/GameActions').StoryNotice;
   /** Upgrade dibeli: dunia dibangun ulang agar objek/varian baru tampil. */
-  'world:rebuild': { reopen?: PanelId } | undefined;
+  /** Bangun ulang dunia. `inPlace`: ganti objek peta tanpa memuat ulang adegan & tanpa menutup panel (upgrade). */
+  'world:rebuild': { reopen?: PanelId; inPlace?: boolean } | undefined;
   /** Pencapaian baru didapat. */
   'achievement:unlocked': { id: string };
   /** Kualitas grafis diubah dari pengaturan. */

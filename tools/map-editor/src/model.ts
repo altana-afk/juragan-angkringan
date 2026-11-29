@@ -49,6 +49,20 @@ export interface EditorMap {
   objects: EObject[];
   cameraHome: Point;
   customers: ECustomers;
+  /** Zona jalan penjual & kucing (kosong = diturunkan otomatis oleh game). */
+  zones: EZones;
+}
+
+export interface EZoneRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface EZones {
+  staff: EZoneRect[];
+  pet: EZoneRect[];
 }
 
 /** Simbol tetap per terrain, sama dengan legend peta yang sudah ada. */
@@ -88,6 +102,7 @@ export function blankMap(id: string, name: string, width: number, height: number
     objects: [],
     cameraHome: { x: width / 2, y: height / 2 },
     customers: { lotEntry: null, spawns: [], seats: [], queue: [] },
+    zones: { staff: [], pet: [] },
   };
 }
 
@@ -144,10 +159,16 @@ export function fromRaw(raw: unknown): EditorMap {
     objects,
     cameraHome: point(anchors.cameraHome),
     customers,
+    zones: { staff: zoneRects(raw.zones, 'staff'), pet: zoneRects(raw.zones, 'pet') },
   };
 }
 
 const pt = (p: Point): Point => ({ x: round(p.x), y: round(p.y) });
+
+function zoneRects(raw: unknown, key: 'staff' | 'pet'): EZoneRect[] {
+  const list = isRecord(raw) ? raw[key] : undefined;
+  return (Array.isArray(list) ? list : []).filter(isRecord).map((r) => ({ x: num(r.x), y: num(r.y), w: num(r.w, 1), h: num(r.h, 1) })).filter((r) => r.w > 0 && r.h > 0);
+}
 
 /** True jika peta punya data pelanggan (dipakai untuk berjualan). */
 export function hasCustomerData(c: ECustomers): boolean {
@@ -182,7 +203,13 @@ export function toRaw(map: EditorMap): Record<string, unknown> {
     anchors.queue = c.queue.map(pt);
   }
 
-  return { id: map.id, name: map.name, width: map.width, height: map.height, legend, tiles, objects, anchors };
+  const out: Record<string, unknown> = { id: map.id, name: map.name, width: map.width, height: map.height, legend, tiles, objects, anchors };
+  const zones: Record<string, unknown> = {};
+  for (const key of ['staff', 'pet'] as const) {
+    if (map.zones[key].length) zones[key] = map.zones[key].map((r) => ({ x: round(r.x), y: round(r.y), w: round(r.w), h: round(r.h) }));
+  }
+  if (Object.keys(zones).length) out.zones = zones;
+  return out;
 }
 
 /** Geser seluruh isi peta (objek & titik) sejauh (dx, dy) ubin. */
@@ -201,6 +228,7 @@ export function shiftContent(map: EditorMap, dx: number, dy: number): void {
     s.approach.forEach(mv);
   }
   c.queue.forEach(mv);
+  for (const r of [...map.zones.staff, ...map.zones.pet]) mv(r);
 }
 
 /**

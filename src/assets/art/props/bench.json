@@ -1,0 +1,65 @@
+{
+ "name": "bench",
+ "group": "props",
+ "frameWidth": 81,
+ "frameHeight": 68,
+ "columns": 4,
+ "density": 2,
+ "frames": [
+  "x_wood",
+  "y_wood",
+  "x_premium",
+  "y_premium",
+  "x_premium_s",
+  "x_premium_s_front",
+  "y_premium_e",
+  "y_premium_e_front"
+ ],
+ "usage": "Bangku panjang (x / y), kayu & premium berbantal. Dudukan setinggi 7,8 px dunia. Premium: sandaran di sisi jauh (bawaan) atau sisi dekat kamera (_s / _e + _front di depan pelanggan).",
+ "anchors": {
+  "x_wood": [
+   14,
+   17
+  ],
+  "y_wood": [
+   66,
+   17
+  ],
+  "x_premium": [
+   14,
+   30
+  ],
+  "y_premium": [
+   67,
+   30
+  ],
+  "x_premium_s": [
+   14,
+   18
+  ],
+  "x_premium_s_front": [
+   15,
+   24
+  ],
+  "y_premium_e": [
+   66,
+   18
+  ],
+  "y_premium_e_front": [
+   55,
+   24
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_bench_x_wood": "x_wood",
+  "obj_bench_y_wood": "y_wood",
+  "obj_bench_x_premium": "x_premium",
+  "obj_bench_y_premium": "y_premium",
+  "obj_bench_x_premium_s": "x_premium_s",
+  "obj_bench_x_premium_s_front": "x_premium_s_front",
+  "obj_bench_y_premium_e": "y_premium_e",
+  "obj_bench_y_premium_e_front": "y_premium_e_front"
+ },
+ "exportHash": "dd5547483522519d"
+}

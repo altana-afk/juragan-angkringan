@@ -1,4 +1,5 @@
 import { GRAPHICS, type GraphicsQuality } from '../config/graphicsSettings';
+import { MOTION, type MotionMode } from '../config/motionSettings';
 import type { AudioSystem } from '../audio/AudioSystem';
 import type { AudioSettings } from '../audio/AudioSettings';
 import { el } from './dom';
@@ -111,6 +112,22 @@ export function openAudioSettings(ui: UIManager, audio: AudioSystem, onGraphics?
       return el('label', { className: 'check-row', children: [input, el('span', { text: q.label }), el('small', { className: 'muted', text: q.hint })] });
     }),
   });
+  const motions: readonly { id: MotionMode; label: string; hint: string }[] = [
+    { id: 'auto', label: tr('Ikuti perangkat'), hint: tr('sesuai setelan perangkat') },
+    { id: 'normal', label: tr('Normal'), hint: tr('semua animasi') },
+    { id: 'minimal', label: tr('Minimal'), hint: tr('efek hiasan dikurangi') },
+    { id: 'kurangi', label: tr('Kurangi gerak'), hint: tr('hampir tanpa efek gerak') },
+  ];
+  const motionRow = el('div', {
+    className: 'quality-row',
+    attrs: { role: 'radiogroup', 'aria-label': tr('Animasi') },
+    children: motions.map((m) => {
+      const input = el('input', { attrs: { type: 'radio', name: 'motion', value: m.id } }) as HTMLInputElement;
+      input.checked = MOTION.mode === m.id;
+      input.addEventListener('change', () => MOTION.set(m.id));
+      return el('label', { className: 'check-row', children: [input, el('span', { text: m.label }), el('small', { className: 'muted', text: m.hint })] });
+    }),
+  });
   const auto = el('input', { attrs: { type: 'checkbox', role: 'switch', 'aria-label': tr('Gulir otomatis ke daftar persiapan') } }) as HTMLInputElement;
   auto.checked = UI_SETTINGS.autoScroll;
   auto.addEventListener('change', () => UI_SETTINGS.setAutoScroll(auto.checked));
@@ -131,6 +148,8 @@ export function openAudioSettings(ui: UIManager, audio: AudioSystem, onGraphics?
         el('label', { className: 'check-row', children: [mute, el('span', { text: tr('Bisukan semua suara') })] }),
         el('h3', { className: 'settings-heading', text: tr('Grafis') }),
         qualityRow,
+        el('h3', { className: 'settings-heading', text: tr('Animasi') }),
+        motionRow,
         el('h3', { className: 'settings-heading', text: tr('Tampilan') }),
         el('label', {
           className: 'check-row',

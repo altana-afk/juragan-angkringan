@@ -1,0 +1,308 @@
+{
+  "personalities": [
+    {
+      "id": "ramah",
+      "label": "Ramah"
+    },
+    {
+      "id": "pendiam",
+      "label": "Pendiam"
+    },
+    {
+      "id": "penggosip",
+      "label": "Tukang gosip"
+    },
+    {
+      "id": "pengeluh",
+      "label": "Tukang mengeluh"
+    },
+    {
+      "id": "humoris",
+      "label": "Humoris"
+    },
+    {
+      "id": "filsuf",
+      "label": "Filsuf warung"
+    },
+    {
+      "id": "penganut_teori",
+      "label": "Penganut teori"
+    },
+    {
+      "id": "skeptis",
+      "label": "Skeptis"
+    },
+    {
+      "id": "sok_tahu",
+      "label": "Sok tahu"
+    },
+    {
+      "id": "perantau",
+      "label": "Perantau"
+    }
+  ],
+  "residents": [
+    {
+      "id": "dimas",
+      "name": "Dimas",
+      "role": "Mahasiswa teknik",
+      "look": "mahasiswa_0",
+      "personality": "sok_tahu",
+      "topics": [
+        "daily",
+        "conspiracy"
+      ]
+    },
+    {
+      "id": "fajar",
+      "name": "Fajar",
+      "role": "Mahasiswa filsafat",
+      "look": "mahasiswa_0",
+      "personality": "filsuf",
+      "topics": [
+        "daily",
+        "angkringan"
+      ]
+    },
+    {
+      "id": "nadia",
+      "name": "Nadia",
+      "role": "Mahasiswi hukum",
+      "look": "mahasiswa_1",
+      "personality": "skeptis",
+      "topics": [
+        "conspiracy",
+        "daily"
+      ]
+    },
+    {
+      "id": "laras",
+      "name": "Laras",
+      "role": "Mahasiswi sastra",
+      "look": "mahasiswa_1",
+      "personality": "ramah",
+      "topics": [
+        "daily",
+        "angkringan"
+      ]
+    },
+    {
+      "id": "yohan",
+      "name": "Yohan",
+      "role": "Mahasiswa rantau dari Kupang",
+      "look": "mahasiswa_2",
+      "personality": "perantau",
+      "topics": [
+        "daily",
+        "angkringan"
+      ]
+    },
+    {
+      "id": "bimo",
+      "name": "Bimo",
+      "role": "Mahasiswa abadi",
+      "look": "mahasiswa_2",
+      "personality": "humoris",
+      "topics": [
+        "humor",
+        "daily"
+      ]
+    },
+    {
+      "id": "hartono",
+      "name": "Pak Hartono",
+      "role": "Pegawai bank",
+      "look": "pekerja_0",
+      "personality": "pengeluh",
+      "topics": [
+        "daily",
+        "weather"
+      ]
+    },
+    {
+      "id": "bagus",
+      "name": "Mas Bagus",
+      "role": "Kasir minimarket",
+      "look": "pekerja_0",
+      "personality": "humoris",
+      "topics": [
+        "humor",
+        "gossip"
+      ]
+    },
+    {
+      "id": "andre",
+      "name": "Mas Andre",
+      "role": "Programmer",
+      "look": "pekerja_1",
+      "personality": "penganut_teori",
+      "topics": [
+        "conspiracy"
+      ]
+    },
+    {
+      "id": "sari",
+      "name": "Mbak Sari",
+      "role": "Staf kelurahan",
+      "look": "pekerja_2",
+      "personality": "penggosip",
+      "topics": [
+        "gossip"
+      ]
+    },
+    {
+      "id": "wening",
+      "name": "Bu Wening",
+      "role": "Guru SD",
+      "look": "pekerja_2",
+      "personality": "ramah",
+      "topics": [
+        "daily",
+        "angkringan"
+      ]
+    },
+    {
+      "id": "joko",
+      "name": "Mas Joko",
+      "role": "Pengemudi ojol",
+      "look": "ojol_0",
+      "personality": "humoris",
+      "topics": [
+        "humor",
+        "daily"
+      ]
+    },
+    {
+      "id": "ucok",
+      "name": "Bang Ucok",
+      "role": "Pengemudi ojol dari Medan",
+      "look": "ojol_1",
+      "personality": "perantau",
+      "topics": [
+        "daily",
+        "angkringan"
+      ]
+    },
+    {
+      "id": "rian",
+      "name": "Mas Rian",
+      "role": "Pengemudi ojol",
+      "look": "ojol_1",
+      "personality": "penganut_teori",
+      "topics": [
+        "conspiracy",
+        "weather"
+      ]
+    },
+    {
+      "id": "ningsih",
+      "name": "Bu Ningsih",
+      "role": "Ibu rumah tangga",
+      "look": "keluarga_0",
+      "personality": "penggosip",
+      "topics": [
+        "gossip",
+        "daily"
+      ]
+    },
+    {
+      "id": "slamet",
+      "name": "Pak Slamet",
+      "role": "Sopir angkot",
+      "look": "keluarga_1",
+      "personality": "pengeluh",
+      "topics": [
+        "daily",
+        "weather"
+      ]
+    },
+    {
+      "id": "rahmat",
+      "name": "Pak Rahmat",
+      "role": "Tukang servis elektronik",
+      "look": "keluarga_1",
+      "personality": "skeptis",
+      "topics": [
+        "conspiracy",
+        "daily"
+      ]
+    },
+    {
+      "id": "dewi",
+      "name": "Mbak Dewi",
+      "role": "Penjahit",
+      "look": "keluarga_2",
+      "personality": "ramah",
+      "topics": [
+        "gossip",
+        "daily"
+      ]
+    },
+    {
+      "id": "darmo",
+      "name": "Pak Darmo",
+      "role": "Pensiunan pegawai kecamatan",
+      "look": "tetap_0",
+      "personality": "filsuf",
+      "topics": [
+        "angkringan",
+        "daily"
+      ]
+    },
+    {
+      "id": "karto",
+      "name": "Mbah Karto",
+      "role": "Pensiunan tukang kayu",
+      "look": "tetap_1",
+      "personality": "pendiam",
+      "topics": [
+        "angkringan",
+        "weather"
+      ]
+    },
+    {
+      "id": "kevin",
+      "name": "Kevin",
+      "role": "Konten kreator",
+      "look": "penasaran_0",
+      "personality": "penganut_teori",
+      "topics": [
+        "conspiracy",
+        "humor"
+      ]
+    },
+    {
+      "id": "rani",
+      "name": "Rani",
+      "role": "Fotografer lepas",
+      "look": "penasaran_1",
+      "personality": "skeptis",
+      "topics": [
+        "conspiracy",
+        "daily"
+      ]
+    },
+    {
+      "id": "gunawan",
+      "name": "Pak Gunawan",
+      "role": "Juragan toko bangunan",
+      "look": "royal_0",
+      "personality": "sok_tahu",
+      "topics": [
+        "daily",
+        "gossip"
+      ]
+    },
+    {
+      "id": "broto",
+      "name": "Pak Broto",
+      "role": "Pensiunan kepala sekolah",
+      "look": "royal_1",
+      "personality": "pendiam",
+      "topics": [
+        "angkringan",
+        "daily"
+      ]
+    }
+  ]
+}

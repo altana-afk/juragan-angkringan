@@ -11,7 +11,15 @@ export function computeDefaultZoom(viewWidth: number, viewHeight: number): numbe
   // Pada layar pendek (landscape ponsel) batasi juga berdasarkan tinggi.
   const byHeight = viewHeight / (target * 0.62);
   const raw = Math.min(byWidth, byHeight);
-  return clamp(Math.round(raw * 2) / 2, CFG.defaultZoomMin, CFG.defaultZoomMax);
+  return snapZoom(raw, CFG.zoomSteps.filter((s) => s >= CFG.defaultZoomMin && s <= CFG.defaultZoomMax));
+}
+
+/** Tingkat zoom terdekat (skala logaritmik) dari daftar langkah. */
+export function snapZoom(zoom: number, steps: readonly number[] = CFG.zoomSteps): number {
+  const z = clamp(zoom, CFG.minZoom, CFG.maxZoom);
+  let best = steps[0] ?? CFG.minZoom;
+  for (const s of steps) if (Math.abs(Math.log(s / z)) < Math.abs(Math.log(best / z))) best = s;
+  return best;
 }
 
 /** Tingkat zoom berikutnya dari daftar zoomSteps (untuk tombol +/− dan keyboard). */

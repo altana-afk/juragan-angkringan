@@ -1,0 +1,29 @@
+{
+ "name": "trees",
+ "group": "props",
+ "frameWidth": 71,
+ "frameHeight": 160,
+ "columns": 2,
+ "density": 2,
+ "frames": [
+  "round",
+  "tall"
+ ],
+ "usage": "Pohon bulat & tinggi.",
+ "anchors": {
+  "round": [
+   35,
+   95
+  ],
+  "tall": [
+   26,
+   131
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_tree_round": "round",
+  "obj_tree_tall": "tall"
+ },
+ "exportHash": "16d712342a5c544d"
+}

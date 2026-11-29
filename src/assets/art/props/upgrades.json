@@ -1,0 +1,143 @@
+{
+ "name": "upgrades",
+ "group": "props",
+ "frameWidth": 74,
+ "frameHeight": 100,
+ "columns": 7,
+ "density": 2,
+ "frames": [
+  "gas_stove_default",
+  "wok_stand_default",
+  "cooler_default",
+  "fridge_default",
+  "storage_shelf_rak",
+  "storage_shelf_dinding",
+  "drink_station_default",
+  "fan_default",
+  "rain_curtain_default",
+  "wifi_sign_default",
+  "radio_default",
+  "mosquito_coil_default",
+  "queue_bench_default",
+  "toilet_default",
+  "courier_bike_default",
+  "thermal_box_default",
+  "storage_crates_default",
+  "ice_chest_default",
+  "supply_cart_default",
+  "order_stand_single",
+  "order_stand_dual"
+ ],
+ "usage": "Wujud upgrade di angkringan (kompor gas, kulkas, kipas, toilet, dll.).",
+ "anchors": {
+  "gas_stove_default": [
+   22,
+   30
+  ],
+  "wok_stand_default": [
+   20,
+   14
+  ],
+  "cooler_default": [
+   22,
+   78
+  ],
+  "fridge_default": [
+   18,
+   54
+  ],
+  "storage_shelf_rak": [
+   12,
+   64
+  ],
+  "storage_shelf_dinding": [
+   10,
+   53
+  ],
+  "drink_station_default": [
+   18,
+   49
+  ],
+  "fan_default": [
+   14,
+   50
+  ],
+  "rain_curtain_default": [
+   70,
+   96
+  ],
+  "wifi_sign_default": [
+   13,
+   40
+  ],
+  "radio_default": [
+   12,
+   24
+  ],
+  "mosquito_coil_default": [
+   6,
+   7
+  ],
+  "queue_bench_default": [
+   12,
+   27
+  ],
+  "toilet_default": [
+   27,
+   67
+  ],
+  "courier_bike_default": [
+   16,
+   32
+  ],
+  "thermal_box_default": [
+   15,
+   16
+  ],
+  "storage_crates_default": [
+   20,
+   24
+  ],
+  "ice_chest_default": [
+   19,
+   19
+  ],
+  "supply_cart_default": [
+   16,
+   19
+  ],
+  "order_stand_single": [
+   10,
+   12
+  ],
+  "order_stand_dual": [
+   10,
+   13
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_gas_stove_default": "gas_stove_default",
+  "obj_wok_stand_default": "wok_stand_default",
+  "obj_cooler_default": "cooler_default",
+  "obj_fridge_default": "fridge_default",
+  "obj_storage_shelf_rak": "storage_shelf_rak",
+  "obj_storage_shelf_dinding": "storage_shelf_dinding",
+  "obj_drink_station_default": "drink_station_default",
+  "obj_fan_default": "fan_default",
+  "obj_rain_curtain_default": "rain_curtain_default",
+  "obj_wifi_sign_default": "wifi_sign_default",
+  "obj_radio_default": "radio_default",
+  "obj_mosquito_coil_default": "mosquito_coil_default",
+  "obj_queue_bench_default": "queue_bench_default",
+  "obj_toilet_default": "toilet_default",
+  "obj_courier_bike_default": "courier_bike_default",
+  "obj_thermal_box_default": "thermal_box_default",
+  "obj_storage_crates_default": "storage_crates_default",
+  "obj_ice_chest_default": "ice_chest_default",
+  "obj_supply_cart_default": "supply_cart_default",
+  "obj_order_stand_single": "order_stand_single",
+  "obj_order_stand_dual": "order_stand_dual"
+ },
+ "exportHash": "87f7dfdaebb5d7cf"
+}

@@ -7,6 +7,7 @@ import { totalQty } from '../systems/InventorySystem';
 import { el, setText, type UIComponent } from './dom';
 import { itemIcon } from './itemIcon';
 import { tr } from '../i18n/i18n';
+import { ProductSearch } from './ProductSearch';
 
 const COLLAPSE_KEY = 'juragan-angkringan:stockboard-collapsed';
 
@@ -37,6 +38,7 @@ export class StockBoard implements UIComponent {
   readonly root: HTMLElement;
   private readonly body = el('div', { className: 'board-body' });
   private readonly bulk = el('div', { className: 'board-bulk' });
+  private readonly search = new ProductSearch({ compact: true });
   private readonly summary = el('span', { className: 'board-summary' });
   private readonly storageText = el('span');
   private readonly toggle: HTMLButtonElement;
@@ -61,7 +63,7 @@ export class StockBoard implements UIComponent {
     this.root = el('aside', {
       className: 'stock-board panel',
       attrs: { 'aria-label': tr('Menu siap dijual') },
-      children: [this.toggle, this.bulk, this.body, storageBtn],
+      children: [this.toggle, this.bulk, this.search.root, this.body, storageBtn],
     });
     parent.append(this.root);
     this.setCollapsed(this.collapsed);
@@ -125,6 +127,7 @@ export class StockBoard implements UIComponent {
         (x): x is HTMLElement => x !== null,
       ),
     );
+    this.search.apply(this.body);
   }
 
   destroy(): void {

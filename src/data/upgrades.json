@@ -468,7 +468,10 @@
         "popularity": 30
       },
       "effects": {
-        "onlineLimit": 3
+        "onlineLimit": 3,
+        "variants": {
+          "order_stand": "dual"
+        }
       },
       "description": "Notifikasi otomatis dan cetak struk. Batas pesanan online harian +3 lagi."
     },

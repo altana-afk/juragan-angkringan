@@ -1,4 +1,5 @@
 import { activeAnchors } from './MapData';
+import { overlayActive } from '../core/keys';
 import type * as Phaser from 'phaser';
 import type { GameContext } from '../core/GameContext';
 import type { SimSpeed } from '../core/GameEvents';
@@ -22,6 +23,14 @@ import { contactOnlineChance, favoriteRound, type PhoneContact } from '../system
 import { openFavoriteQuiz } from '../ui/FavoriteQuiz';
 import { formatRupiah } from '../utils/formatting';
 import { ChallengeLayer } from './ChallengeLayer';
+import { LifeLayer } from './LifeLayer';
+import { canChatState, fillLines, hasNewTopic, pickDialogue, residentFor, type NpcContext } from '../systems/NpcSocialSystem';
+import { dialogueDef, type ResidentDef } from '../data/npc';
+import { getCalendarDate } from '../utils/calendar';
+import { locationById } from '../data/locations';
+import { getArtInfo, hasArt } from '../graphics/TextureFactory';
+import { cookStyle, type CookStyle } from '../systems/life/VendorBrain';
+import { totalEffects } from '../systems/UpgradeSystem';
 import { closeChallenge, isChallengeOpen, openChallenge, type ChallengeResult } from '../ui/ChallengePanel';
 import {
   allyReady,
@@ -61,6 +70,8 @@ export class SalesController {
   private readonly offs: (() => void)[] = [];
   private statusTimer = 0;
   private petTimer = 0;
+  private readonly life: LifeLayer;
+  private lifeTalking = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -71,12 +82,28 @@ export class SalesController {
     this.layer = new CustomerLayer(scene, map, {
       mark: (group) => this.talkMark(group),
       onTap: (group) => this.talk(group),
-    });
+      label: (group) => (group.named ? group.plan.name : (this.residentOf(group)?.name ?? null)),
+    }, () => this.ctx.store.get().upgrades);
     this.riders = new RiderLayer(scene, map);
-    this.challenges = new ChallengeLayer(scene, map, { onTapGuest: (kind) => this.openChallengePanel(kind) });
-    this.challenges.syncPet(hasPetCat(ctx.store.get()));
+    const state0 = ctx.store.get();
+    this.life = new LifeLayer(scene, map, state0.upgrades, totalEffects(state0.upgrades).variants, `${state0.calendar.day}-${map.id}`);
+    this.life.syncPet(hasPetCat(state0));
+    this.challenges = new ChallengeLayer(scene, map, { onTapGuest: (kind) => this.openChallengePanel(kind), petAlert: (at) => this.life.petAlert(at) });
     this.offs.push(
       ctx.bus.on('sales:set-speed', ({ speed }) => this.setSpeed(speed)),
+      ctx.bus.on('state:changed', ({ state, prev, reason }) => {
+        if (reason !== 'masak') return;
+        // Penjual memutar animasi memasak sesuai kategori menu yang baru dimasak.
+        const styles: CookStyle[] = [];
+        let portions = 0;
+        for (const [id, batches] of Object.entries(state.inventory.products)) {
+          const added = totalQty(batches) - totalQty(prev.inventory.products[id] ?? []);
+          if (added <= 0 || !ctx.catalog.hasRecipe(id)) continue;
+          styles.push(cookStyle(ctx.catalog.recipe(id).category));
+          portions += added;
+        }
+        this.life.onCook(styles, portions);
+      }),
       ctx.bus.on('sales:start-request', () => this.requestStart()),
     );
     window.addEventListener('keydown', this.onKey);
@@ -121,6 +148,9 @@ export class SalesController {
     const day = this.ctx.store.get().calendar.day;
     this.ctx.actions.challengeStart();
     const visits = [...planVisits(this.ctx.store.get()), ...planAllyVisits(this.ctx.store.get())].sort((a, b) => a.minute - b.minute);
+    this.residentCache.clear();
+    this.residentMarks.clear();
+    this.topicCache = new Map();
     this.sim = new SalesSimulation(
       activeAnchors(anchors, this.ctx.store.get().upgrades),
       this.ctx.catalog,
@@ -146,7 +176,7 @@ export class SalesController {
   private readonly onKey = (event: KeyboardEvent): void => {
     if (!this.sim || event.repeat || event.defaultPrevented) return;
     const target = event.target as HTMLElement | null;
-    if (target?.closest('input, textarea, select, [role="dialog"]') || !this.scene.scene.isActive()) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || target?.closest('input, textarea, select, [role="dialog"]') || overlayActive() || !this.scene.scene.isActive()) return;
     if (event.key === ' ') this.setSpeed(this.speed === 0 ? 1 : 0);
     else if (event.key === '1' || event.key === '2' || event.key === '3') this.setSpeed(Number(event.key) as SimSpeed);
     else return;
@@ -158,10 +188,13 @@ export class SalesController {
     this.petTimer -= deltaMs;
     if (this.petTimer <= 0) {
       this.petTimer = 500;
-      this.challenges.syncPet(hasPetCat(this.ctx.store.get()));
+      this.life.syncPet(hasPetCat(this.ctx.store.get()));
     }
     const sim = this.sim;
-    if (!sim) return;
+    if (!sim) {
+      this.updateLife(deltaMs, 0);
+      return;
+    }
     // Waktu berhenti saat jeda atau saat panel/menu terbuka.
     if (this.speed > 0 && !this.ui.isTimeHeld()) {
       const minutes = (Math.min(deltaMs, 100) / 1000) * SIM_CONFIG.minutesPerSecond * this.speed;
@@ -170,12 +203,14 @@ export class SalesController {
       this.tickChallenges();
       this.layer.handleEvents(events);
       for (const e of events) {
+        this.lifeEvent(e);
         if (e.type === 'named-arrive') this.namedArrived(e.visit);
         if (e.type === 'closed') this.ctx.notify(tr('Sudah jam tutup — pelanggan terakhir sedang dilayani.'), 'info');
         if (e.type === 'ended') this.end();
       }
     }
     const visibleDelta = this.speed > 0 && !this.ui.isTimeHeld() ? deltaMs : 0;
+    this.updateLife(deltaMs, visibleDelta);
     this.layer.sync(this.sim?.groups ?? [], visibleDelta);
     // Motor ikut kecepatan permainan agar datang/pergi selaras dengan jadwal pesanan.
     this.riders.sync(this.ctx.store.get(), visibleDelta * Math.min(this.speed, 2));
@@ -211,8 +246,107 @@ export class SalesController {
     this.onlineMinute = now;
   }
 
+  // ---------- Obrolan warga acak (0.22.0) ----------
+
+  /** Maksimal gelembung "…" warga yang tampil bersamaan, supaya layar tidak ramai. */
+  private static readonly MAX_RESIDENT_MARKS = 2;
+  private readonly residentMarks = new Set<number>();
+  private readonly residentCache = new Map<number, ResidentDef | null>();
+  private topicCache = new Map<number, { key: string; value: boolean }>();
+
+  private residentOf(group: Group): ResidentDef | null {
+    if (group.named) return null;
+    if (!this.residentCache.has(group.id)) {
+      this.residentCache.set(group.id, residentFor(group.plan.typeId, group.plan.paletteIndex, this.ctx.store.get().calendar.day, group.id));
+    }
+    return this.residentCache.get(group.id) ?? null;
+  }
+
+  private npcContext(): NpcContext {
+    const state = this.ctx.store.get();
+    const date = getCalendarDate(state.calendar.day);
+    return {
+      day: state.calendar.day,
+      clock: state.calendar.clockMinutes,
+      weather: state.weather,
+      mapId: state.mapId,
+      eventId: state.event?.id ?? null,
+      weekend: date.weekday === 0 || date.weekday === 6,
+      monthEnd: date.dayOfMonth >= 25,
+      busy: (this.sim?.groups.length ?? 0) >= 4,
+      pet: hasPetCat(state),
+      upgrades: state.upgrades,
+      branches: state.branches.list.length > 0,
+    };
+  }
+
+  private residentMark(group: Group): TalkMark {
+    const resident = this.residentOf(group);
+    const ok = !!resident && canChatState(group.state) && !isDialogueOpen() && this.residentHasTopic(group, resident);
+    if (!ok) {
+      this.residentMarks.delete(group.id);
+      return null;
+    }
+    if (!this.residentMarks.has(group.id)) {
+      if (this.residentMarks.size >= SalesController.MAX_RESIDENT_MARKS) return null;
+      this.residentMarks.add(group.id);
+    }
+    return 'chat';
+  }
+
+  /** Hasil dihitung ulang hanya saat jam (per 10 menit) atau riwayat obrolan berubah. */
+  private residentHasTopic(group: Group, resident: ResidentDef): boolean {
+    const state = this.ctx.store.get();
+    const key = `${Math.floor(state.calendar.clockMinutes / 10)}-${state.npcSocial.recent.length}-${state.npcSocial.residents[resident.id]?.lastDay ?? 0}`;
+    const hit = this.topicCache.get(group.id);
+    if (hit?.key === key) return hit.value;
+    const value = hasNewTopic(resident, this.npcContext(), state.npcSocial);
+    this.topicCache.set(group.id, { key, value });
+    return value;
+  }
+
+  /** Potret warga dari frame sprite-nya (tampilan sama dengan di dunia). */
+  private residentPortrait(group: Group): string {
+    const key = `cust_${group.plan.typeId}_${group.plan.paletteIndex}_0`;
+    if (!hasArt(key)) return '';
+    const info = getArtInfo(key);
+    try {
+      return this.scene.textures.getBase64(info.texture, info.frame) as string;
+    } catch {
+      return '';
+    }
+  }
+
+  private talkResident(group: Group): void {
+    const resident = this.residentOf(group);
+    if (!resident || !canChatState(group.state)) return;
+    const state = this.ctx.store.get();
+    const entry = pickDialogue(resident, this.npcContext(), state.npcSocial, new SeededRandom(`obrolan-${state.calendar.day}-${resident.id}-${state.npcSocial.recent.length}`));
+    if (!entry) return;
+    const memory = state.npcSocial.residents[resident.id];
+    const vars = { lastTopic: memory ? (dialogueDef(memory.lastTopic)?.label ?? '') : '', place: locationById(state.mapId).name };
+    const m = group.members?.[0];
+    if (m) {
+      this.life.talk(m.seat ?? m);
+      this.lifeTalking = true;
+    }
+    this.residentMarks.delete(group.id);
+    getAudio(this.scene)?.play('click');
+    openDialogue(this.ui, {
+      speaker: { name: resident.name, portrait: this.residentPortrait(group), tag: resident.role },
+      tagTone: 'neutral',
+      lines: fillLines(entry.lines, vars),
+      choices: entry.responses?.map((r) => r.text),
+      onChoose: (i) => fillLines(entry.responses?.[i]?.lines ?? [], vars),
+      onDone: () => {
+        this.ctx.actions.npcTalk(resident.id, entry.id);
+      },
+    });
+  }
+
   private talkMark(group: Group): TalkMark {
-    if (!group.named || isDialogueOpen()) return null;
+    if (!group.named) return this.residentMark(group);
+    if (isDialogueOpen()) return null;
     const state = this.ctx.store.get();
     if (allyById(group.named.who)) return canTalkAlly(state, group.named.who) ? 'chat' : null;
     if (!canTalkToday(state, group.named.who)) return null;
@@ -226,9 +360,19 @@ export class SalesController {
 
   /** Pemain mengetuk gelembung "...": buka panel dialog, lalu catat obrolannya. */
   private talk(group: Group): void {
-    if (!group.named || isDialogueOpen() || this.ui.hasOpenModal() || isChallengeOpen()) return;
+    if (isDialogueOpen() || this.ui.hasOpenModal() || isChallengeOpen()) return;
+    if (!group.named) {
+      this.talkResident(group);
+      return;
+    }
     const who = group.named.who;
     const ally = allyById(who);
+    // Grup tiruan (debug/test) bisa tanpa anggota.
+    const m = group.members?.[0];
+    if (m) {
+      this.life.talk(m.seat ?? m);
+      this.lifeTalking = true;
+    }
     if (ally) {
       if (!canTalkAlly(this.ctx.store.get(), who)) return;
       getAudio(this.scene)?.play('click');
@@ -583,7 +727,55 @@ export class SalesController {
     this.ctx.bus.emit('sales:ended');
   }
 
+  /** Penjual & kucing tetap hidup saat persiapan; saat berjualan ikut jeda & kecepatan permainan. */
+  private updateLife(deltaMs: number, visibleDelta: number): void {
+    const state = this.ctx.store.get();
+    const sim = this.sim;
+    const selling = sim !== null;
+    const groups = sim?.groups ?? [];
+    const busy = groups.some((g) => g.state === 'queueing' || g.state === 'seating' || g.state === 'ordering');
+    const taken = new Set(groups.flatMap((g) => g.members.map((m) => m.seat?.id).filter(Boolean)));
+    const emptySeats = (this.map.customers ? activeAnchors(this.map.customers, state.upgrades).seats : []).filter((s) => !taken.has(s.id));
+    // Saat mengobrol jam berhenti, tetapi penjual tetap bergerak (menghadap & berbicara).
+    const talking = this.lifeTalking && isDialogueOpen();
+    if (this.lifeTalking && !talking) {
+      this.lifeTalking = false;
+      this.life.endTalk();
+    }
+    const delta = talking ? deltaMs : selling ? visibleDelta * Math.min(this.speed, 2) : deltaMs;
+    this.life.update(delta, { busy, clock: state.calendar.clockMinutes, emptySeats }, selling ? Math.min(this.speed, 2) || 1 : 1);
+  }
+
+  private lifeEvent(e: import('../systems/SalesSimulation').SimEvent): void {
+    if (e.type === 'arrive' || e.type === 'named-arrive') {
+      const m = e.group.members[0];
+      if (m) this.life.onArrival({ x: m.x, y: m.y });
+    } else if (e.type === 'order' && e.outcome.kind !== 'left-empty') {
+      const m = e.group.members[0];
+      const at = m?.seat ?? m ?? null;
+      if (!at) return;
+      const drink = e.outcome.sold.some((l) => this.ctx.catalog.hasRecipe(l.recipeId) && this.ctx.catalog.recipe(l.recipeId).category === 'minuman');
+      this.life.onOrder({ x: at.x, y: at.y }, drink);
+    }
+  }
+
+  /** Dipanggil setelah dunia dibangun ulang di tempat (upgrade baru). */
+  refreshLife(): void {
+    const state = this.ctx.store.get();
+    this.life.refresh(state.upgrades, totalEffects(state.upgrades).variants);
+  }
+
+  /** Debug: tampilkan zona penjual & kucing. */
+  setLifeDebug(on: boolean): void {
+    this.life.setDebug(on);
+  }
+
+  get lifeState(): { vendor: LifeLayer['vendorView']; pet: LifeLayer['petView']; staffCells: number; petCells: number } {
+    return { vendor: this.life.vendorView, pet: this.life.petView, staffCells: this.life.navGrid.zoneSize('staff'), petCells: this.life.navGrid.zoneSize('pet') };
+  }
+
   destroy(): void {
+    this.life.destroy();
     for (const off of this.offs) off();
     window.removeEventListener('keydown', this.onKey);
     closeDialogue();

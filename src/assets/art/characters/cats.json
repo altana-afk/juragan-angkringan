@@ -1,0 +1,211 @@
+{
+ "name": "cats",
+ "group": "characters",
+ "frameWidth": 24,
+ "frameHeight": 18,
+ "columns": 9,
+ "density": 2,
+ "frames": [
+  "belang/sit_0",
+  "belang/sit_1",
+  "belang/blink",
+  "belang/walk_0",
+  "belang/walk_1",
+  "belang/walk_2",
+  "belang/walk_3",
+  "belang/sleep_0",
+  "belang/sleep_1",
+  "belang/groom_0",
+  "belang/hiss_0",
+  "belang/hiss_1",
+  "belang/stretch_0",
+  "liar/sit_0",
+  "liar/sit_1",
+  "liar/blink",
+  "liar/walk_0",
+  "liar/walk_1",
+  "liar/walk_2",
+  "liar/walk_3",
+  "liar/sleep_0",
+  "liar/sleep_1",
+  "liar/groom_0",
+  "liar/hiss_0",
+  "liar/hiss_1",
+  "liar/stretch_0"
+ ],
+ "usage": "Si Belang (peliharaan) & kucing liar. Jalan = tampak samping menghadap kanan; kiri = cermin.",
+ "anchor": [
+  12,
+  16
+ ],
+ "palette": "cozy-night",
+ "sprites": {
+  "cat_belang_0": "belang/sit_0",
+  "cat_belang_1": "belang/walk_0",
+  "cat_belang_2": "belang/walk_2",
+  "cat_liar_0": "liar/sit_0",
+  "cat_liar_1": "liar/walk_0",
+  "cat_liar_2": "liar/walk_2"
+ },
+ "animations": {
+  "belang/sit": {
+   "frames": [
+    "belang/sit_0",
+    "belang/sit_1",
+    "belang/sit_0",
+    "belang/blink"
+   ],
+   "durations": [
+    1400,
+    600,
+    1800,
+    160
+   ],
+   "loop": true
+  },
+  "belang/walk": {
+   "frames": [
+    "belang/walk_0",
+    "belang/walk_1",
+    "belang/walk_2",
+    "belang/walk_3"
+   ],
+   "frameMs": 120,
+   "loop": true
+  },
+  "belang/run": {
+   "frames": [
+    "belang/walk_0",
+    "belang/walk_1",
+    "belang/walk_2",
+    "belang/walk_3"
+   ],
+   "frameMs": 70,
+   "loop": true
+  },
+  "belang/sleep": {
+   "frames": [
+    "belang/sleep_0",
+    "belang/sleep_1"
+   ],
+   "durations": [
+    1100,
+    1100
+   ],
+   "loop": true
+  },
+  "belang/hiss": {
+   "frames": [
+    "belang/hiss_0",
+    "belang/hiss_1"
+   ],
+   "frameMs": 120,
+   "loop": true
+  },
+  "belang/stretch": {
+   "frames": [
+    "belang/sit_0",
+    "belang/stretch_0",
+    "belang/stretch_0",
+    "belang/sit_0"
+   ],
+   "durations": [
+    200,
+    900,
+    500,
+    300
+   ],
+   "loop": false
+  },
+  "belang/groom": {
+   "frames": [
+    "belang/groom_0",
+    "belang/sit_0",
+    "belang/groom_0",
+    "belang/sit_0"
+   ],
+   "frameMs": 260,
+   "loop": true
+  },
+  "liar/sit": {
+   "frames": [
+    "liar/sit_0",
+    "liar/sit_1",
+    "liar/sit_0",
+    "liar/blink"
+   ],
+   "durations": [
+    1400,
+    600,
+    1800,
+    160
+   ],
+   "loop": true
+  },
+  "liar/walk": {
+   "frames": [
+    "liar/walk_0",
+    "liar/walk_1",
+    "liar/walk_2",
+    "liar/walk_3"
+   ],
+   "frameMs": 120,
+   "loop": true
+  },
+  "liar/run": {
+   "frames": [
+    "liar/walk_0",
+    "liar/walk_1",
+    "liar/walk_2",
+    "liar/walk_3"
+   ],
+   "frameMs": 70,
+   "loop": true
+  },
+  "liar/sleep": {
+   "frames": [
+    "liar/sleep_0",
+    "liar/sleep_1"
+   ],
+   "durations": [
+    1100,
+    1100
+   ],
+   "loop": true
+  },
+  "liar/hiss": {
+   "frames": [
+    "liar/hiss_0",
+    "liar/hiss_1"
+   ],
+   "frameMs": 120,
+   "loop": true
+  },
+  "liar/stretch": {
+   "frames": [
+    "liar/sit_0",
+    "liar/stretch_0",
+    "liar/stretch_0",
+    "liar/sit_0"
+   ],
+   "durations": [
+    200,
+    900,
+    500,
+    300
+   ],
+   "loop": false
+  },
+  "liar/groom": {
+   "frames": [
+    "liar/groom_0",
+    "liar/sit_0",
+    "liar/groom_0",
+    "liar/sit_0"
+   ],
+   "frameMs": 260,
+   "loop": true
+  }
+ },
+ "exportHash": "e6376a604caafc6f"
+}

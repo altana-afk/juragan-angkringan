@@ -1,0 +1,152 @@
+{
+ "name": "shops",
+ "group": "buildings",
+ "frameWidth": 272,
+ "frameHeight": 245,
+ "columns": 3,
+ "density": 2,
+ "frames": [
+  "warung",
+  "laundry",
+  "pulsa",
+  "fotokopi",
+  "pos_ronda"
+ ],
+ "usage": "Ruko & pos ronda.",
+ "anchors": {
+  "warung": [
+   136,
+   110
+  ],
+  "laundry": [
+   136,
+   110
+  ],
+  "pulsa": [
+   136,
+   110
+  ],
+  "fotokopi": [
+   136,
+   110
+  ],
+  "pos_ronda": [
+   62,
+   69
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_shop_warung": "warung",
+  "obj_shop_laundry": "laundry",
+  "obj_shop_pulsa": "pulsa",
+  "obj_shop_fotokopi": "fotokopi",
+  "obj_pos_ronda_default": "pos_ronda"
+ },
+ "spriteMeta": {
+  "obj_shop_warung": {
+   "lights": [
+    {
+     "x": 70,
+     "y": 32.0,
+     "z": 8,
+     "radius": 70,
+     "color": "#ffd9a0",
+     "intensity": 0.75,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 51.2,
+     "z": 40.5,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 12.799999999999997,
+     "z": 40.5,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    }
+   ]
+  },
+  "obj_shop_laundry": {
+   "lights": [
+    {
+     "x": 70,
+     "y": 32.0,
+     "z": 8,
+     "radius": 70,
+     "color": "#ffd9a0",
+     "intensity": 0.75,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 51.2,
+     "z": 40.5,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    }
+   ]
+  },
+  "obj_shop_pulsa": {
+   "lights": [
+    {
+     "x": 70,
+     "y": 32.0,
+     "z": 8,
+     "radius": 70,
+     "color": "#ffd9a0",
+     "intensity": 0.75,
+     "flicker": 0.02
+    }
+   ]
+  },
+  "obj_shop_fotokopi": {
+   "lights": [
+    {
+     "x": 70,
+     "y": 32.0,
+     "z": 8,
+     "radius": 70,
+     "color": "#ffd9a0",
+     "intensity": 0.75,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 12.799999999999997,
+     "z": 40.5,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    }
+   ]
+  },
+  "obj_pos_ronda_default": {
+   "lights": [
+    {
+     "x": 20.0,
+     "y": 12.0,
+     "z": 26,
+     "radius": 70,
+     "color": "#fff0c0",
+     "intensity": 0.8,
+     "flicker": 0.04,
+     "glow": true,
+     "glowScale": 0.6
+    }
+   ]
+  }
+ },
+ "exportHash": "0b1d296be01d749d"
+}

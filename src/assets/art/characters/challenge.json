@@ -1,0 +1,376 @@
+{
+ "name": "challenge",
+ "group": "characters",
+ "frameWidth": 32,
+ "frameHeight": 56,
+ "columns": 12,
+ "density": 2,
+ "frames": [
+  "odgj_0/idle_se_0",
+  "odgj_0/idle_se_1",
+  "odgj_0/walk_se_0",
+  "odgj_0/walk_se_1",
+  "odgj_0/walk_se_2",
+  "odgj_0/sit_se",
+  "odgj_0/idle_ne_0",
+  "odgj_0/idle_ne_1",
+  "odgj_0/walk_ne_0",
+  "odgj_0/walk_ne_1",
+  "odgj_0/walk_ne_2",
+  "odgj_0/sit_ne",
+  "ormas_0/idle_se_0",
+  "ormas_0/idle_se_1",
+  "ormas_0/walk_se_0",
+  "ormas_0/walk_se_1",
+  "ormas_0/walk_se_2",
+  "ormas_0/sit_se",
+  "ormas_0/idle_ne_0",
+  "ormas_0/idle_ne_1",
+  "ormas_0/walk_ne_0",
+  "ormas_0/walk_ne_1",
+  "ormas_0/walk_ne_2",
+  "ormas_0/sit_ne",
+  "ormas_1/idle_se_0",
+  "ormas_1/idle_se_1",
+  "ormas_1/walk_se_0",
+  "ormas_1/walk_se_1",
+  "ormas_1/walk_se_2",
+  "ormas_1/sit_se",
+  "ormas_1/idle_ne_0",
+  "ormas_1/idle_ne_1",
+  "ormas_1/walk_ne_0",
+  "ormas_1/walk_ne_1",
+  "ormas_1/walk_ne_2",
+  "ormas_1/sit_ne",
+  "nakes_0/idle_se_0",
+  "nakes_0/idle_se_1",
+  "nakes_0/walk_se_0",
+  "nakes_0/walk_se_1",
+  "nakes_0/walk_se_2",
+  "nakes_0/sit_se",
+  "nakes_0/idle_ne_0",
+  "nakes_0/idle_ne_1",
+  "nakes_0/walk_ne_0",
+  "nakes_0/walk_ne_1",
+  "nakes_0/walk_ne_2",
+  "nakes_0/sit_ne",
+  "polisi_0/idle_se_0",
+  "polisi_0/idle_se_1",
+  "polisi_0/walk_se_0",
+  "polisi_0/walk_se_1",
+  "polisi_0/walk_se_2",
+  "polisi_0/sit_se",
+  "polisi_0/idle_ne_0",
+  "polisi_0/idle_ne_1",
+  "polisi_0/walk_ne_0",
+  "polisi_0/walk_ne_1",
+  "polisi_0/walk_ne_2",
+  "polisi_0/sit_ne"
+ ],
+ "usage": "Tamu tantangan kampung: ODGJ, ormas, nakes, polisi.",
+ "anchor": [
+  16,
+  55
+ ],
+ "palette": "cozy-night",
+ "sprites": {
+  "cust_odgj_0_0": "odgj_0/idle_se_0",
+  "cust_odgj_0_1": "odgj_0/walk_se_0",
+  "cust_odgj_0_2": "odgj_0/walk_se_2",
+  "cust_ormas_0_0": "ormas_0/idle_se_0",
+  "cust_ormas_0_1": "ormas_0/walk_se_0",
+  "cust_ormas_0_2": "ormas_0/walk_se_2",
+  "cust_ormas_1_0": "ormas_1/idle_se_0",
+  "cust_ormas_1_1": "ormas_1/walk_se_0",
+  "cust_ormas_1_2": "ormas_1/walk_se_2",
+  "cust_nakes_0_0": "nakes_0/idle_se_0",
+  "cust_nakes_0_1": "nakes_0/walk_se_0",
+  "cust_nakes_0_2": "nakes_0/walk_se_2",
+  "cust_polisi_0_0": "polisi_0/idle_se_0",
+  "cust_polisi_0_1": "polisi_0/walk_se_0",
+  "cust_polisi_0_2": "polisi_0/walk_se_2"
+ },
+ "animations": {
+  "odgj_0/idle_se": {
+   "frames": [
+    "odgj_0/idle_se_0",
+    "odgj_0/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "odgj_0/walk_se": {
+   "frames": [
+    "odgj_0/walk_se_0",
+    "odgj_0/walk_se_1",
+    "odgj_0/walk_se_2",
+    "odgj_0/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "odgj_0/sit_se": {
+   "frames": [
+    "odgj_0/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "odgj_0/idle_ne": {
+   "frames": [
+    "odgj_0/idle_ne_0",
+    "odgj_0/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "odgj_0/walk_ne": {
+   "frames": [
+    "odgj_0/walk_ne_0",
+    "odgj_0/walk_ne_1",
+    "odgj_0/walk_ne_2",
+    "odgj_0/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "odgj_0/sit_ne": {
+   "frames": [
+    "odgj_0/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "ormas_0/idle_se": {
+   "frames": [
+    "ormas_0/idle_se_0",
+    "ormas_0/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "ormas_0/walk_se": {
+   "frames": [
+    "ormas_0/walk_se_0",
+    "ormas_0/walk_se_1",
+    "ormas_0/walk_se_2",
+    "ormas_0/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "ormas_0/sit_se": {
+   "frames": [
+    "ormas_0/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "ormas_0/idle_ne": {
+   "frames": [
+    "ormas_0/idle_ne_0",
+    "ormas_0/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "ormas_0/walk_ne": {
+   "frames": [
+    "ormas_0/walk_ne_0",
+    "ormas_0/walk_ne_1",
+    "ormas_0/walk_ne_2",
+    "ormas_0/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "ormas_0/sit_ne": {
+   "frames": [
+    "ormas_0/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "ormas_1/idle_se": {
+   "frames": [
+    "ormas_1/idle_se_0",
+    "ormas_1/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "ormas_1/walk_se": {
+   "frames": [
+    "ormas_1/walk_se_0",
+    "ormas_1/walk_se_1",
+    "ormas_1/walk_se_2",
+    "ormas_1/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "ormas_1/sit_se": {
+   "frames": [
+    "ormas_1/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "ormas_1/idle_ne": {
+   "frames": [
+    "ormas_1/idle_ne_0",
+    "ormas_1/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "ormas_1/walk_ne": {
+   "frames": [
+    "ormas_1/walk_ne_0",
+    "ormas_1/walk_ne_1",
+    "ormas_1/walk_ne_2",
+    "ormas_1/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "ormas_1/sit_ne": {
+   "frames": [
+    "ormas_1/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "nakes_0/idle_se": {
+   "frames": [
+    "nakes_0/idle_se_0",
+    "nakes_0/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "nakes_0/walk_se": {
+   "frames": [
+    "nakes_0/walk_se_0",
+    "nakes_0/walk_se_1",
+    "nakes_0/walk_se_2",
+    "nakes_0/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "nakes_0/sit_se": {
+   "frames": [
+    "nakes_0/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "nakes_0/idle_ne": {
+   "frames": [
+    "nakes_0/idle_ne_0",
+    "nakes_0/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "nakes_0/walk_ne": {
+   "frames": [
+    "nakes_0/walk_ne_0",
+    "nakes_0/walk_ne_1",
+    "nakes_0/walk_ne_2",
+    "nakes_0/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "nakes_0/sit_ne": {
+   "frames": [
+    "nakes_0/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "polisi_0/idle_se": {
+   "frames": [
+    "polisi_0/idle_se_0",
+    "polisi_0/idle_se_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "polisi_0/walk_se": {
+   "frames": [
+    "polisi_0/walk_se_0",
+    "polisi_0/walk_se_1",
+    "polisi_0/walk_se_2",
+    "polisi_0/walk_se_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "polisi_0/sit_se": {
+   "frames": [
+    "polisi_0/sit_se"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  },
+  "polisi_0/idle_ne": {
+   "frames": [
+    "polisi_0/idle_ne_0",
+    "polisi_0/idle_ne_1"
+   ],
+   "durations": [
+    900,
+    700
+   ],
+   "loop": true
+  },
+  "polisi_0/walk_ne": {
+   "frames": [
+    "polisi_0/walk_ne_0",
+    "polisi_0/walk_ne_1",
+    "polisi_0/walk_ne_2",
+    "polisi_0/walk_ne_1"
+   ],
+   "frameMs": 140,
+   "loop": true
+  },
+  "polisi_0/sit_ne": {
+   "frames": [
+    "polisi_0/sit_ne"
+   ],
+   "frameMs": 1000,
+   "loop": true
+  }
+ },
+ "exportHash": "5e3fe52c5ca7d717"
+}

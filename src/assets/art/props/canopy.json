@@ -1,0 +1,79 @@
+{
+ "name": "canopy",
+ "group": "props",
+ "frameWidth": 176,
+ "frameHeight": 126,
+ "columns": 2,
+ "density": 2,
+ "frames": [
+  "orange",
+  "lights"
+ ],
+ "usage": "Tenda terpal & tenda lampu warna-warni (lampu_dekorasi).",
+ "anchors": {
+  "orange": [
+   70,
+   110
+  ],
+  "lights": [
+   70,
+   110
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_canopy_orange": "orange",
+  "obj_canopy_lights": "lights"
+ },
+ "spriteMeta": {
+  "obj_canopy_lights": {
+   "lights": [
+    {
+     "x": 6,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#d8584a",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 20,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#e9c25a",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 34,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#9cc3d3",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 48,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#5ea35e",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    }
+   ]
+  }
+ },
+ "exportHash": "71664299711f8998"
+}

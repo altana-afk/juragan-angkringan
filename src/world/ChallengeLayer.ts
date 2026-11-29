@@ -1,7 +1,12 @@
+import { MOTION } from '../config/motionSettings';
+import { popIn } from './popIn';
 import * as Phaser from 'phaser';
 import { BUBBLE_KEY, catKey, customerTextureKey, emoteKey } from '../graphics/art/customers';
 import { VEHICLE_KEYS } from '../graphics/art/props';
-import { applyAnchor } from '../graphics/TextureFactory';
+import { addArtImage, addArtSprite, setArt } from '../graphics/TextureFactory';
+import { animKey } from '../graphics/assets/AtlasLoader';
+import { CharacterAnimator, characterPrefix } from './CharacterAnimator';
+import { facingFromDelta } from './facing';
 import { tileToWorld, type Point } from '../iso/IsoMath';
 import { DEPTH, entityDepth } from './depth';
 import { terrainAt, type MapData } from './MapData';
@@ -31,6 +36,9 @@ interface Actor {
   done: (() => void) | null;
   elapsed: number;
   facingLeft: boolean;
+  frameKey?: string;
+  /** Animasi pixel art baru (null = frame lama). */
+  animator: CharacterAnimator | null;
 }
 
 export interface Guest {
@@ -44,6 +52,8 @@ export interface Guest {
 
 export interface ChallengeHooks {
   onTapGuest(kind: 'odgj' | 'ormas'): void;
+  /** Si Belang (LifeLayer) berlari ke titik ini & mendesis. false = tidak punya kucing. */
+  petAlert?(at: Point): boolean;
 }
 
 const human = (id: string, palette = 0): Look => ({ tex: `${id}|${palette}`, frames: 3 });
@@ -56,7 +66,6 @@ const textureOf = (look: Look, frame: number): string => {
 export class ChallengeLayer {
   private readonly actors = new Set<Actor>();
   private readonly guests = new Map<'odgj' | 'ormas', Guest>();
-  private pet: Phaser.GameObjects.Sprite | null = null;
   private vehicles: { sprite: Phaser.GameObjects.Image; t: number; target: number; dir: 1 | -1; phase: 'arrive' | 'wait' | 'leave'; onPark: () => void; released: boolean }[] = [];
   private readonly cart: Point;
   private readonly entry: Point;
@@ -88,30 +97,55 @@ export class ChallengeLayer {
 
   private spawnActor(look: Look, at: Point, path: Point[], speed: number, done: (() => void) | null = null): Actor {
     const key = textureOf(look, 0);
-    const sprite = this.scene.add.sprite(0, 0, key);
-    applyAnchor(sprite, key);
+    const sprite = addArtSprite(this.scene, 0, 0, key);
     sprite.setAlpha(0);
     this.scene.tweens.add({ targets: sprite, alpha: 1, duration: 300 });
-    const a: Actor = { sprite, look, x: at.x, y: at.y, path, speed, done, elapsed: 0, facingLeft: false };
+    const a: Actor = { sprite, look, x: at.x, y: at.y, path, speed, done, elapsed: 0, facingLeft: false, animator: this.animatorFor(sprite, look) };
     this.actors.add(a);
     this.place(a, false);
     return a;
   }
 
-  private place(a: Actor, moving: boolean): void {
+  private animatorFor(sprite: Phaser.GameObjects.Sprite, look: Look): CharacterAnimator | null {
+    if (look.tex.startsWith('cat:')) return null;
+    const [id, p] = look.tex.split('|');
+    const prefix = characterPrefix(this.scene.anims, id as string, Number(p));
+    return prefix ? new CharacterAnimator(sprite, prefix, Math.floor(Math.random() * 4)) : null;
+  }
+
+  private place(a: Actor, moving: boolean, dx = 0, dy = 0): void {
     const p = this.worldPos(a.x, a.y);
-    const frame = moving ? (Math.floor(a.elapsed / (a.look.tex.startsWith('cat:') ? 90 : 170)) % 2 === 0 ? 1 : 2) : 0;
-    const key = textureOf(a.look, frame);
-    if (a.sprite.texture.key !== key) a.sprite.setTexture(key);
-    a.sprite.setPosition(p.x, p.y - (frame === 1 && !a.look.tex.startsWith('cat:') ? 1 : 0)).setFlipX(a.facingLeft);
     const depth = entityDepth(a.x, a.y);
     if (a.sprite.depth !== depth) a.sprite.setDepth(depth);
+    if (a.animator) {
+      a.animator.set(moving ? 'walk' : 'idle', facingFromDelta(dx, dy, a.animator.dir));
+      a.sprite.setPosition(p.x, p.y);
+      return;
+    }
+    if (a.look.tex.startsWith('cat:')) {
+      const cat = a.look.tex.slice(4);
+      const anim = animKey(`cats/${cat}/${moving ? 'run' : 'sit'}`);
+      if (this.scene.anims.exists(anim)) {
+        if (a.sprite.anims.currentAnim?.key !== anim) a.sprite.play(anim);
+        a.sprite.setPosition(p.x, p.y).setFlipX(a.facingLeft);
+        return;
+      }
+    }
+    const frame = moving ? (Math.floor(a.elapsed / (a.look.tex.startsWith('cat:') ? 90 : 170)) % 2 === 0 ? 1 : 2) : 0;
+    const key = textureOf(a.look, frame);
+    if (a.frameKey !== key) {
+      setArt(a.sprite, key);
+      a.frameKey = key;
+    }
+    a.sprite.setPosition(p.x, p.y - (frame === 1 && !a.look.tex.startsWith('cat:') ? 1 : 0)).setFlipX(a.facingLeft);
   }
 
   private step(a: Actor, dt: number): void {
     a.elapsed += dt * 1000;
     let budget = a.speed * dt;
     const moving = a.path.length > 0;
+    const x0 = a.x;
+    const y0 = a.y;
     while (budget > 0 && a.path.length) {
       const t = a.path[0] as Point;
       const dx = t.x - a.x;
@@ -129,7 +163,7 @@ export class ChallengeLayer {
         budget = 0;
       }
     }
-    this.place(a, moving && a.path.length > 0);
+    this.place(a, moving && a.path.length > 0, a.x - x0, a.y - y0);
     if (moving && a.path.length === 0 && a.done) {
       const done = a.done;
       a.done = null;
@@ -144,31 +178,18 @@ export class ChallengeLayer {
 
   // ---------- kucing ----------
 
-  /** Kucing peliharaan duduk di samping gerobak (jika upgrade dimiliki). */
-  syncPet(owned: boolean): void {
-    if (owned && !this.pet) {
-      const key = catKey('belang', 0);
-      const pos = { x: this.cart.x - 1.4, y: this.cart.y + 0.4 };
-      const p = this.worldPos(pos.x, pos.y);
-      this.pet = this.scene.add.sprite(p.x, p.y, key).setDepth(entityDepth(pos.x, pos.y));
-      applyAnchor(this.pet, key);
-    } else if (!owned && this.pet) {
-      this.pet.destroy();
-      this.pet = null;
-    }
-  }
-
   /** Kucing liar berlari ke gerobak. `onReach` dipanggil saat sampai; `blocked` = kucing peliharaan mengusir. */
   cat(seed: number, onReach: () => { blocked: boolean; taken: number }): void {
     const route = this.routeIn(seed);
     const start = route[0] ?? this.entry;
     const near = { x: this.cart.x - 0.6, y: this.cart.y + 0.8 };
     const back = [...route].reverse();
+    // Si Belang menghadang lebih dulu di dekat gerobak.
+    this.hooks.petAlert?.(near);
     const actor = this.spawnActor({ tex: 'cat:liar', frames: 3 }, start, [...route.slice(1), this.entry, near], RUN, () => {
       const res = onReach();
-      if (res.blocked && this.pet) {
+      if (res.blocked && this.hooks.petAlert?.(near)) {
         this.float(near, tr('Hus!'), '#ffe08a');
-        this.scene.tweens.add({ targets: this.pet, y: this.pet.y - 6, duration: 140, yoyo: true, repeat: 1 });
       } else if (res.taken > 0) this.float(near, tr('−{taken} porsi', { taken: res.taken }), '#ff8a7a');
       actor.path = [this.entry, ...back];
       actor.speed = RUN * 1.2;
@@ -188,9 +209,8 @@ export class ChallengeLayer {
     const route = this.routeIn(seed + (kind === 'ormas' ? 1 : 0));
     const spot = kind === 'odgj' ? { x: this.entry.x + 1.2, y: this.entry.y + 1.1 } : { x: this.entry.x - 0.4, y: this.entry.y + 1.3 };
     const looks = kind === 'odgj' ? [human('odgj')] : [human('ormas', 0), human('ormas', 1)];
-    const bubble = this.scene.add.image(0, 0, BUBBLE_KEY).setVisible(false);
-    applyAnchor(bubble, BUBBLE_KEY);
-    const icon = this.scene.add.image(0, 0, emoteKey('alert')).setVisible(false);
+    const bubble = addArtImage(this.scene, 0, 0, BUBBLE_KEY).setVisible(false);
+    const icon = addArtImage(this.scene, 0, 0, emoteKey('alert')).setVisible(false);
     bubble.setInteractive(new Phaser.Geom.Rectangle(-8, -8, 40, 40), Phaser.Geom.Rectangle.Contains);
     if (bubble.input) bubble.input.cursor = 'pointer';
     bubble.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (pointer: Phaser.Input.Pointer) => {
@@ -211,9 +231,9 @@ export class ChallengeLayer {
     });
     const arrive = (): void => {
       guest.arrived = true;
-      bubble.setVisible(true).setScale(0.4);
-      icon.setVisible(true).setScale(0.4);
-      this.scene.tweens.add({ targets: [bubble, icon], scale: 1, duration: 240, ease: 'Back.easeOut' });
+      bubble.setVisible(true);
+      icon.setVisible(true);
+      popIn(this.scene, [bubble, icon], 240, MOTION.profile.bob);
       onArrive();
     };
     this.guests.set(kind, guest);
@@ -270,8 +290,7 @@ export class ChallengeLayer {
     this.hideBubble(g);
     const key = kind === 'odgj' ? VEHICLE_KEYS.ambulans : VEHICLE_KEYS.polisi;
     const crew = kind === 'odgj' ? 'nakes' : 'polisi';
-    const sprite = this.scene.add.image(0, 0, key);
-    applyAnchor(sprite, key);
+    const sprite = addArtImage(this.scene, 0, 0, key);
     const fromMin = road.stop - road.min > road.max - road.stop;
     const dir: 1 | -1 = fromMin ? 1 : -1;
     const v = { sprite, t: fromMin ? road.min - 2 : road.max + 2, target: road.stop, dir, phase: 'arrive' as 'arrive' | 'wait' | 'leave', released: false, onPark: () => undefined as void };
@@ -375,13 +394,9 @@ export class ChallengeLayer {
       const leader = g.actors[0];
       if (!leader || !g.bubble.visible) continue;
       const p = this.worldPos(leader.x, leader.y);
-      const bob = Math.round(Math.sin(this.elapsed / 220) * 1.2);
+      const bob = MOTION.profile.bob ? Math.round(Math.sin(this.elapsed / 220) * 1.2) : 0;
       g.bubble.setPosition(p.x + 10, p.y - 25 + bob).setDepth(DEPTH.cables - 7);
       g.icon.setPosition(p.x + 10, p.y - 37 + bob).setDepth(DEPTH.cables - 6);
-    }
-    if (this.pet && deltaMs > 0) {
-      // Sesekali menoleh.
-      this.pet.setFlipX(Math.floor(this.elapsed / 2600) % 2 === 1);
     }
     const road = findRoadCache.get(this.map) ?? findRoadCache.set(this.map, findRoad(this.map)).get(this.map) ?? null;
     if (!road) return;
@@ -425,8 +440,6 @@ export class ChallengeLayer {
 
   destroy(): void {
     this.clear();
-    this.pet?.destroy();
-    this.pet = null;
   }
 }
 

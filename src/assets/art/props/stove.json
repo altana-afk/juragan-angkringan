@@ -1,0 +1,61 @@
+{
+ "name": "stove",
+ "group": "props",
+ "frameWidth": 56,
+ "frameHeight": 74,
+ "columns": 4,
+ "density": 2,
+ "frames": [
+  "anglo",
+  "fire_0",
+  "fire_1",
+  "fire_2"
+ ],
+ "usage": "Anglo & ceret + 3 frame api (diputar di atas anglo).",
+ "anchor": [
+  30,
+  47
+ ],
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_stove_anglo": "anglo",
+  "obj_stove_anglo_0": "fire_0",
+  "obj_stove_anglo_1": "fire_1",
+  "obj_stove_anglo_2": "fire_2"
+ },
+ "spriteMeta": {
+  "obj_stove_anglo": {
+   "lights": [
+    {
+     "x": 6,
+     "y": 9,
+     "z": 20,
+     "radius": 58,
+     "color": "#ff8a3a",
+     "intensity": 0.85,
+     "flicker": 0.28,
+     "glow": true,
+     "glowScale": 0.55
+    }
+   ],
+   "smoke": {
+    "x": 6,
+    "y": 5.5,
+    "z": 34
+   }
+  }
+ },
+ "animations": {
+  "fire": {
+   "frames": [
+    "fire_0",
+    "fire_1",
+    "fire_2",
+    "fire_1"
+   ],
+   "frameMs": 143,
+   "loop": true
+  }
+ },
+ "exportHash": "0f6875e8f5f5de28"
+}

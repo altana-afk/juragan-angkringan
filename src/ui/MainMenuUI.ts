@@ -277,7 +277,7 @@ export class MainMenuUI implements UIComponent {
           }),
           el('h3', { className: 'modal-subtitle', text: tr('Kontrol') }),
           controls,
-          el('p', { className: 'modal-body muted', text: tr('Versi {version} — {stage}. Semua aset adalah placeholder orisinal buatan prosedural.', { version: GAME_CONFIG.version, stage: GAME_CONFIG.stage }) }),
+          el('p', { className: 'modal-body muted', text: tr('Versi {version} — {stage}. Pixel art digambar khusus untuk game ini; sebagian aset lama masih buatan prosedural dan sedang diganti.', { version: GAME_CONFIG.version, stage: GAME_CONFIG.stage }) }),
         ],
       }),
       actions: [{ label: tr('Tutup'), variant: 'primary' }],

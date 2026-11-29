@@ -16,6 +16,14 @@ import { CATEGORY_LABEL } from './KitchenPanel';
 import { itemIcon, stepper } from './itemIcon';
 import type { ModalHandle, UIManager } from './UIManager';
 import { tr } from '../i18n/i18n';
+import { ProductSearch } from './ProductSearch';
+
+const shipSearch = new Map<number, ProductSearch>();
+function searchFor(slot: number): ProductSearch {
+  let s = shipSearch.get(slot);
+  if (!s) shipSearch.set(slot, (s = new ProductSearch()));
+  return s;
+}
 
 /** Saringan daftar kirim stok (diingat selama permainan berjalan). */
 let shipFilter: 'semua' | 'makanan' | 'minuman' = 'semua';
@@ -397,6 +405,7 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
             className: 'section-title',
             text: tr('Kirim stok dari toko utama'),
           }),
+          b.open ? searchFor(b.slot).root : null,
           b.open ? filter : null,
         ],
       }),
@@ -510,8 +519,7 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
             ...list.map(card),
           ]
         : [];
-    parts.push(
-      el('div', {
+    const shipGrid = el('div', {
         className: 'recipe-grid',
         children: avail.length
           ? [
@@ -527,8 +535,9 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
                 text: shipFilter === 'minuman' ? tr('Tidak ada minuman siap jual di toko utama.') : tr('Tidak ada makanan siap jual di toko utama.'),
               }),
             ],
-      }),
-    );
+      });
+    searchFor(b.slot).apply(shipGrid);
+    parts.push(shipGrid);
     parts.push(el('div', { className: 'branch-ship-foot', children: [total, sendBtn] }));
     refreshTotal();
     return el('section', { className: 'branch-section', children: parts });

@@ -8,7 +8,7 @@ import type { EditorMap } from './model';
 
 export type Tool = 'select' | 'terrain' | 'object' | 'anchor';
 export type BrushMode = 'brush' | 'rect' | 'fill';
-export type AnchorMode = 'camera' | 'lot' | 'spawn' | 'seat' | 'queue';
+export type AnchorMode = 'camera' | 'lot' | 'spawn' | 'seat' | 'queue' | 'zoneStaff' | 'zonePet';
 
 export type Sel =
   | { k: 'object'; uid: number }
@@ -19,7 +19,7 @@ export type Sel =
   | { k: 'approach'; s: number; i: number }
   | { k: 'queue'; i: number };
 
-export type Draft = { kind: 'spawn'; s: number } | { kind: 'approach'; s: number } | null;
+export type Draft = { kind: 'spawn'; s: number } | { kind: 'approach'; s: number } | { kind: 'zone'; zone: 'staff' | 'pet'; from: Point } | null;
 
 export const selKey = (s: Sel): string => {
   switch (s.k) {

@@ -6,9 +6,14 @@ import { mapWorldBounds, tileToWorld, worldToTile, type Point } from '../../../s
 import { entityDepth, objectDepth } from '../../../src/world/depth';
 import { objectType, type ObjectTypeId } from '../../../src/world/objectTypes';
 import { TERRAINS, type TerrainId } from '../../../src/world/terrain';
-import { bakeGroundImage, fireSprite, spriteFor, terrainSwatch, type GroundImage } from './art';
-import type { EObject } from './model';
+import { bakeGroundImage, fireSprite, spritesForObject, terrainSwatch, type GroundImage } from './art';
+import { toRaw, type EObject } from './model';
+import { buildNavGrid, NAV_CELL, type NavGrid } from '../../../src/systems/life/NavGrid';
+import { parseMapData } from '../../../src/world/MapData';
+import upgradesRaw from '../../../src/data/upgrades.json';
 import { selKey, type EditorState, type Sel } from './state';
+
+const UPGRADE_IDS = (upgradesRaw as { upgrades: { id: string }[] }).upgrades.map((u) => u.id);
 
 export const COLORS = {
   bg: '#140f1f',
@@ -21,6 +26,8 @@ export const COLORS = {
   queue: '#ef6f6c',
   blocked: '#ef6f6c',
   grid: 'rgba(255, 243, 223, 0.18)',
+  zoneStaff: '#5fd38a',
+  zonePet: '#4aa3ff',
 };
 
 export const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 6];
@@ -165,7 +172,7 @@ export class Viewport {
     const objs = this.visibleObjects();
     for (let i = objs.length - 1; i >= 0; i--) {
       const o = objs[i]!;
-      const sprite = spriteFor(o.type, o.variant);
+      const sprite = spritesForObject(o, this.state.map.objects).main;
       if (!sprite) continue;
       const pos = tileToWorld(o.x, o.y);
       const px = Math.floor(w.x - (pos.x - sprite.anchorX));
@@ -264,6 +271,7 @@ export class Viewport {
     if (this.ghost) this.drawFootprint({ ...this.ghost, uid: -1, explicitVariant: true }, this.ghost.valid ? COLORS.select : COLORS.blocked, 2 * px);
 
     if (layers.anchors) this.drawAnchors(px, selected);
+    if (this.state.tool === 'anchor' && (this.state.anchorMode === 'zoneStaff' || this.state.anchorMode === 'zonePet')) this.drawZones(px);
 
     // Kuas terrain
     if (this.brushTiles.length) {
@@ -335,12 +343,13 @@ export class Viewport {
   }
 
   private drawObject(o: EObject, alpha: number): void {
-    const sprite = spriteFor(o.type, o.variant);
+    const { main: sprite, front } = spritesForObject(o, this.state.map.objects);
     if (!sprite) return;
     const pos = tileToWorld(o.x, o.y);
     const ctx = this.ctx;
     ctx.globalAlpha = alpha;
     ctx.drawImage(sprite.canvas, Math.round(pos.x - sprite.anchorX), Math.round(pos.y - sprite.anchorY));
+    if (front) ctx.drawImage(front.canvas, Math.round(pos.x - front.anchorX), Math.round(pos.y - front.anchorY));
     if (o.type === 'stove') {
       const fire = fireSprite();
       if (fire) ctx.drawImage(fire.canvas, Math.round(pos.x - fire.anchorX), Math.round(pos.y - fire.anchorY));
@@ -364,6 +373,61 @@ export class Viewport {
       return;
     }
     this.diamond(o.x, o.y, def.footprint.w / 16, def.footprint.d / 16);
+  }
+
+  private zoneCache: { key: string; nav: NavGrid | null; error: string | null } | null = null;
+
+  /** Zona hasil hitungan game (semua upgrade dimiliki) + kotak zona dari peta. */
+  zonePreview(): { nav: NavGrid | null; error: string | null } {
+    const raw = toRaw(this.state.map);
+    const key = JSON.stringify([raw.objects, raw.anchors, raw.zones, raw.tiles]);
+    if (this.zoneCache?.key !== key) {
+      try {
+        this.zoneCache = { key, nav: buildNavGrid(parseMapData(raw), UPGRADE_IDS), error: null };
+      } catch (err) {
+        this.zoneCache = { key, nav: null, error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+    return this.zoneCache;
+  }
+
+  private drawZones(px: number): void {
+    const ctx = this.ctx;
+    const { nav } = this.zonePreview();
+    const quad = (x: number, y: number, w: number, h: number): void => {
+      const pts = [tileToWorld(x, y), tileToWorld(x + w, y), tileToWorld(x + w, y + h), tileToWorld(x, y + h)];
+      ctx.beginPath();
+      pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.closePath();
+    };
+    if (nav) {
+      for (const [zone, color] of [['pet', COLORS.zonePet], ['staff', COLORS.zoneStaff]] as const) {
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.3;
+        for (const c of nav.zoneCells(zone)) {
+          const p = nav.center(c);
+          quad(p.x - NAV_CELL / 2, p.y - NAV_CELL / 2, NAV_CELL, NAV_CELL);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.setLineDash([4 * px, 3 * px]);
+    ctx.lineWidth = 1.5 * px;
+    for (const [zone, color] of [['pet', COLORS.zonePet], ['staff', COLORS.zoneStaff]] as const) {
+      ctx.strokeStyle = color;
+      for (const r of this.state.map.zones[zone]) {
+        quad(r.x, r.y, r.w, r.h);
+        ctx.stroke();
+      }
+    }
+    const d = this.state.draft;
+    if (d?.kind === 'zone') {
+      const from = tileToWorld(d.from.x, d.from.y);
+      ctx.fillStyle = COLORS.select;
+      ctx.fillRect(from.x - 2 * px, from.y - 2 * px, 4 * px, 4 * px);
+    }
+    ctx.setLineDash([]);
   }
 
   private drawAnchors(px: number, selected: Set<string>): void {

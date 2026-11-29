@@ -1,0 +1,121 @@
+{
+ "name": "tiles",
+ "group": "terrain",
+ "frameWidth": 64,
+ "frameHeight": 32,
+ "columns": 7,
+ "density": 2,
+ "frames": [
+  "grass_0",
+  "grass_1",
+  "grass_2",
+  "dirt_0",
+  "dirt_1",
+  "dirt_2",
+  "paving_0",
+  "paving_1",
+  "sidewalk_0",
+  "sidewalk_1",
+  "asphalt_0",
+  "asphalt_1",
+  "asphalt_2",
+  "concrete_0",
+  "concrete_1",
+  "zebra_0",
+  "edge_u0",
+  "edge_u1",
+  "edge_v0",
+  "edge_v1",
+  "center"
+ ],
+ "usage": "Ubin tanah 64x32 + tempelan marka jalan. Dipanggang menjadi lantai peta saat loading.",
+ "anchor": [
+  32,
+  0
+ ],
+ "palette": "cozy-night",
+ "terrain": {
+  "grass": [
+   "grass_0",
+   "grass_1",
+   "grass_2"
+  ],
+  "dirt": [
+   "dirt_0",
+   "dirt_1",
+   "dirt_2"
+  ],
+  "paving": [
+   "paving_0",
+   "paving_1"
+  ],
+  "sidewalk": [
+   "sidewalk_0",
+   "sidewalk_1"
+  ],
+  "asphalt": [
+   "asphalt_0",
+   "asphalt_1",
+   "asphalt_2"
+  ],
+  "asphaltCenter": [
+   "asphalt_0",
+   "asphalt_1",
+   "asphalt_2"
+  ],
+  "zebra": [
+   "zebra_0"
+  ],
+  "concrete": [
+   "concrete_0",
+   "concrete_1"
+  ]
+ },
+ "overlays": {
+  "edgeU0": "edge_u0",
+  "edgeU1": "edge_u1",
+  "edgeV0": "edge_v0",
+  "edgeV1": "edge_v1",
+  "center": "center"
+ },
+ "sides": {
+  "grass": [
+   "grass1",
+   "grass0"
+  ],
+  "dirt": [
+   "dirt2",
+   "dirt1"
+  ],
+  "paving": [
+   "stone2",
+   "stone1"
+  ],
+  "sidewalk": [
+   "grey3",
+   "stone2"
+  ],
+  "asphalt": [
+   "asph2",
+   "asph0"
+  ],
+  "asphaltCenter": [
+   "asph2",
+   "asph0"
+  ],
+  "zebra": [
+   "asph2",
+   "asph0"
+  ],
+  "concrete": [
+   "stone3",
+   "stone1"
+  ]
+ },
+ "soil": [
+  "dirt1",
+  "dirt0",
+  "wood0"
+ ],
+ "exportHash": "c0ca199a829c4b0f"
+}

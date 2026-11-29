@@ -1,0 +1,257 @@
+{
+ "name": "icons",
+ "group": "fx",
+ "frameWidth": 64,
+ "frameHeight": 48,
+ "columns": 8,
+ "density": 2,
+ "frames": [
+  "item_nasi_goreng",
+  "item_mi_goreng",
+  "item_bihun_goreng",
+  "item_sego_bakar",
+  "item_nasi_kucing",
+  "item_sego_sambal_sri",
+  "item_tempe_goreng",
+  "item_tahu_goreng",
+  "item_pisang_goreng",
+  "item_kacang_rebus",
+  "item_mi_rebus",
+  "item_es_teh",
+  "item_es_sirup",
+  "item_es_jeruk",
+  "item_es_kopi_susu",
+  "item_teh_hangat",
+  "item_teh_tarik",
+  "item_kopi_panas",
+  "item_kopi_joss",
+  "item_kopi_susu",
+  "item_wedang_jahe",
+  "item_susu_jahe",
+  "item_air_mineral",
+  "item_roti_bakar",
+  "item_sate_ayam",
+  "item_sate_usus",
+  "item_sate_ati_ampela",
+  "item_bakso_bakar",
+  "item_sosis_bakar",
+  "item_jagung_bakar",
+  "item_pisang_bakar",
+  "emote_wait",
+  "emote_talk",
+  "emote_happy",
+  "emote_ok",
+  "emote_alert",
+  "emote_angry",
+  "fx_bubble",
+  "fx_smoke",
+  "fx_tile_cursor"
+ ],
+ "usage": "Ikon menu di gelembung pesanan (item_*), ikon emosi (emote_*), gelembung bicara, asap, kursor ubin.",
+ "anchors": {
+  "item_nasi_goreng": [
+   18,
+   18
+  ],
+  "item_mi_goreng": [
+   18,
+   18
+  ],
+  "item_bihun_goreng": [
+   18,
+   18
+  ],
+  "item_sego_bakar": [
+   18,
+   18
+  ],
+  "item_nasi_kucing": [
+   18,
+   18
+  ],
+  "item_sego_sambal_sri": [
+   18,
+   18
+  ],
+  "item_tempe_goreng": [
+   18,
+   18
+  ],
+  "item_tahu_goreng": [
+   18,
+   18
+  ],
+  "item_pisang_goreng": [
+   18,
+   18
+  ],
+  "item_kacang_rebus": [
+   18,
+   18
+  ],
+  "item_mi_rebus": [
+   18,
+   18
+  ],
+  "item_es_teh": [
+   18,
+   18
+  ],
+  "item_es_sirup": [
+   18,
+   18
+  ],
+  "item_es_jeruk": [
+   18,
+   18
+  ],
+  "item_es_kopi_susu": [
+   18,
+   18
+  ],
+  "item_teh_hangat": [
+   18,
+   18
+  ],
+  "item_teh_tarik": [
+   18,
+   18
+  ],
+  "item_kopi_panas": [
+   18,
+   18
+  ],
+  "item_kopi_joss": [
+   18,
+   18
+  ],
+  "item_kopi_susu": [
+   18,
+   18
+  ],
+  "item_wedang_jahe": [
+   18,
+   18
+  ],
+  "item_susu_jahe": [
+   18,
+   18
+  ],
+  "item_air_mineral": [
+   18,
+   18
+  ],
+  "item_roti_bakar": [
+   18,
+   18
+  ],
+  "item_sate_ayam": [
+   18,
+   18
+  ],
+  "item_sate_usus": [
+   18,
+   18
+  ],
+  "item_sate_ati_ampela": [
+   18,
+   18
+  ],
+  "item_bakso_bakar": [
+   18,
+   18
+  ],
+  "item_sosis_bakar": [
+   18,
+   18
+  ],
+  "item_jagung_bakar": [
+   18,
+   18
+  ],
+  "item_pisang_bakar": [
+   18,
+   18
+  ],
+  "emote_wait": [
+   11,
+   10
+  ],
+  "emote_talk": [
+   11,
+   10
+  ],
+  "emote_happy": [
+   11,
+   10
+  ],
+  "emote_ok": [
+   11,
+   10
+  ],
+  "emote_alert": [
+   11,
+   10
+  ],
+  "emote_angry": [
+   11,
+   10
+  ],
+  "fx_bubble": [
+   24,
+   46
+  ],
+  "fx_smoke": [
+   6,
+   6
+  ],
+  "fx_tile_cursor": [
+   32,
+   16
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "item_nasi_goreng": "item_nasi_goreng",
+  "item_mi_goreng": "item_mi_goreng",
+  "item_bihun_goreng": "item_bihun_goreng",
+  "item_sego_bakar": "item_sego_bakar",
+  "item_nasi_kucing": "item_nasi_kucing",
+  "item_sego_sambal_sri": "item_sego_sambal_sri",
+  "item_tempe_goreng": "item_tempe_goreng",
+  "item_tahu_goreng": "item_tahu_goreng",
+  "item_pisang_goreng": "item_pisang_goreng",
+  "item_kacang_rebus": "item_kacang_rebus",
+  "item_mi_rebus": "item_mi_rebus",
+  "item_es_teh": "item_es_teh",
+  "item_es_sirup": "item_es_sirup",
+  "item_es_jeruk": "item_es_jeruk",
+  "item_es_kopi_susu": "item_es_kopi_susu",
+  "item_teh_hangat": "item_teh_hangat",
+  "item_teh_tarik": "item_teh_tarik",
+  "item_kopi_panas": "item_kopi_panas",
+  "item_kopi_joss": "item_kopi_joss",
+  "item_kopi_susu": "item_kopi_susu",
+  "item_wedang_jahe": "item_wedang_jahe",
+  "item_susu_jahe": "item_susu_jahe",
+  "item_air_mineral": "item_air_mineral",
+  "item_roti_bakar": "item_roti_bakar",
+  "item_sate_ayam": "item_sate_ayam",
+  "item_sate_usus": "item_sate_usus",
+  "item_sate_ati_ampela": "item_sate_ati_ampela",
+  "item_bakso_bakar": "item_bakso_bakar",
+  "item_sosis_bakar": "item_sosis_bakar",
+  "item_jagung_bakar": "item_jagung_bakar",
+  "item_pisang_bakar": "item_pisang_bakar",
+  "emote_wait": "emote_wait",
+  "emote_talk": "emote_talk",
+  "emote_happy": "emote_happy",
+  "emote_ok": "emote_ok",
+  "emote_alert": "emote_alert",
+  "emote_angry": "emote_angry",
+  "fx_bubble": "fx_bubble",
+  "fx_smoke": "fx_smoke",
+  "fx_tile_cursor": "fx_tile_cursor"
+ },
+ "exportHash": "08ba4a4119d238e3"
+}

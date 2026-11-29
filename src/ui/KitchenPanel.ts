@@ -12,6 +12,7 @@ import { itemIcon, stepper } from './itemIcon';
 import { expiryText } from './ShopPanel';
 import type { ModalHandle, UIManager } from './UIManager';
 import { tr } from '../i18n/i18n';
+import { ProductSearch } from './ProductSearch';
 
 export const CATEGORY_LABEL: Record<RecipeDef['category'], string> = {
   makanan: tr('Makanan'),
@@ -35,6 +36,7 @@ export class KitchenPanel {
   private readonly menuEl = el('div', { className: 'recipe-grid' });
   private menuFilter: 'semua' | 'makanan' | 'minuman' = 'semua';
   private readonly filterEl = el('div', { className: 'menu-filter', attrs: { role: 'group', 'aria-label': tr('Saring menu') } });
+  private readonly search = new ProductSearch();
   private readonly planEl = el('div', { className: 'plan-list' });
   private readonly stockEl = el('div', { className: 'product-stock' });
   private readonly summaryEl = el('div', { className: 'panel-note' });
@@ -64,7 +66,7 @@ export class KitchenPanel {
       children: [
         el('h3', { className: 'section-title', text: tr('Daftar persiapan') }),
         this.planEl,
-        el('div', { className: 'menu-head', children: [el('h3', { className: 'section-title', text: tr('Menu') }), this.filterEl] }),
+        el('div', { className: 'menu-head', children: [el('h3', { className: 'section-title', text: tr('Menu') }), this.search.root, this.filterEl] }),
         this.menuEl,
         el('h3', { className: 'section-title', text: tr('Siap dijual') }),
         this.stockEl,
@@ -170,6 +172,7 @@ export class KitchenPanel {
       ...group(tr('Minuman'), open.filter(isDrink)),
       ...group(tr('🔒 Masih terkunci'), locked, ' is-locked'),
     );
+    this.search.apply(this.menuEl);
   }
 
   /** Tombol saring Semua / Makanan / Minuman agar pemain ponsel tidak perlu menggulir jauh. */

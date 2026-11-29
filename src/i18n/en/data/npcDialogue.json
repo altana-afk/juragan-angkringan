@@ -1,0 +1,1401 @@
+{
+  "dialogues": [
+    {
+      "id": "daily_lelah",
+      "label": "a long day",
+      "lines": [
+        "Today was so long. Sitting here feels like hitting pause.",
+        "Warm tea first, tomorrow can wait."
+      ]
+    },
+    {
+      "id": "daily_kos",
+      "label": "the new room",
+      "lines": [
+        "I just moved rooms. It is tiny, but the window faces a mango tree.",
+        "Come mango season, I will be the richest person in the alley."
+      ]
+    },
+    {
+      "id": "daily_skripsi",
+      "label": "the thesis",
+      "lines": [
+        "My thesis has been stuck on chapter two since last year.",
+        "My supervisor keeps saying \"go deeper\". I have reached the earth's core already."
+      ],
+      "responses": [
+        {
+          "id": "semangat",
+          "text": "Hang in there, you will finish.",
+          "lines": [
+            "Amen. I am holding you to that."
+          ]
+        },
+        {
+          "id": "santai",
+          "text": "Take it easy for now.",
+          "lines": [
+            "Now that is the support I needed. One more fritter."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_anak",
+      "label": "the kids",
+      "lines": [
+        "My kid asked why the moon follows our car.",
+        "I said the moon likes her. Tomorrow she will ask why, I just know it."
+      ]
+    },
+    {
+      "id": "daily_hp",
+      "label": "the broken phone",
+      "lines": [
+        "My phone screen is cracked like a river map.",
+        "But it still works. Just like me, cracked but still going."
+      ]
+    },
+    {
+      "id": "daily_servis",
+      "label": "repair jobs",
+      "lines": [
+        "Someone brought a fan today, said it \"just makes a little noise\".",
+        "I opened it and found an ant nest. That fan was basically a rental property."
+      ]
+    },
+    {
+      "id": "daily_tidur",
+      "label": "trouble sleeping",
+      "lines": [
+        "I can't sleep lately. My head is too busy.",
+        "That is why I come here. Quiet chatter calms me down."
+      ],
+      "responses": [
+        {
+          "id": "sering",
+          "text": "Drop by every night then.",
+          "lines": [
+            "Careful, I might actually become a regular."
+          ]
+        },
+        {
+          "id": "teh",
+          "text": "Try the ginger drink.",
+          "lines": [
+            "Sure. They say ginger moves your thoughts down to your stomach."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_kerja_rumah",
+      "label": "homework",
+      "lines": [
+        "My kid's homework is hard now. The math uses new methods.",
+        "I teach the old way and she says it's wrong. Same answer though."
+      ]
+    },
+    {
+      "id": "daily_motor",
+      "label": "the old bike",
+      "lines": [
+        "My motorbike is older than my little brother.",
+        "When I start it, the whole alley wakes up."
+      ]
+    },
+    {
+      "id": "daily_kangen",
+      "label": "missing home",
+      "lines": [
+        "Back home, this time of night people sit outside looking at the sea.",
+        "There is no sea here. But there is an angkringan. Not bad."
+      ],
+      "responses": [
+        {
+          "id": "pulang",
+          "text": "When are you going home?",
+          "lines": [
+            "When tickets get cheap. So maybe next year. Or the one after."
+          ]
+        },
+        {
+          "id": "sini",
+          "text": "Make yourself at home.",
+          "lines": [
+            "Careful saying that. I might ask you for grilled fish."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_bahasa",
+      "label": "the accent",
+      "lines": [
+        "My housemates laugh when I talk. They say my accent sounds angry.",
+        "I was only asking if they had eaten."
+      ]
+    },
+    {
+      "id": "daily_pensiun",
+      "label": "retirement",
+      "lines": [
+        "Retirement is nice for the first month. After that you start counting the neighbors' roof tiles.",
+        "Four hundred and twelve. One is cracked. I reported it."
+      ]
+    },
+    {
+      "id": "daily_jahit",
+      "label": "sewing orders",
+      "lines": [
+        "Wedding season. Everyone wants their kebaya finished yesterday.",
+        "I sew so much I hold a needle in my dreams."
+      ]
+    },
+    {
+      "id": "daily_murid",
+      "label": "the pupils",
+      "lines": [
+        "A pupil told me today he wants to run an angkringan when he grows up.",
+        "So he can talk to lots of people every night. I was strangely touched."
+      ]
+    },
+    {
+      "id": "daily_konten",
+      "label": "content",
+      "lines": [
+        "My video yesterday got thirteen views. Eleven were my own accounts.",
+        "But the algorithm is like the weather. Tomorrow it could blow up."
+      ]
+    },
+    {
+      "id": "daily_foto",
+      "label": "taking photos",
+      "lines": [
+        "Your cart light is great for photos. Just the right yellow.",
+        "Mind if I take a picture later? No weird filters, I promise."
+      ],
+      "responses": [
+        {
+          "id": "boleh",
+          "text": "Sure, go ahead.",
+          "lines": [
+            "Thanks. I'll send it to you, you can hang it up."
+          ]
+        },
+        {
+          "id": "gaya",
+          "text": "As long as I look good.",
+          "lines": [
+            "That is beyond my camera's abilities. Kidding."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_toko",
+      "label": "the hardware store",
+      "lines": [
+        "Cement went up again. Building a house now takes twice the saving.",
+        "I tell customers to build slowly, like pulling tea."
+      ]
+    },
+    {
+      "id": "daily_kasir",
+      "label": "cashier life",
+      "lines": [
+        "Someone paid with forty five-hundred coins today.",
+        "The line behind him could have started a savings club."
+      ]
+    },
+    {
+      "id": "daily_angkot",
+      "label": "the minibus route",
+      "lines": [
+        "Fewer people take the minibus now. Everyone uses ride apps.",
+        "But a bike can't carry nine aunties back from the market. A minibus can."
+      ]
+    },
+    {
+      "id": "daily_order",
+      "label": "ride orders",
+      "lines": [
+        "Today a passenger had me stop for martabak, then gave it to me.",
+        "Kind people exist. Sometimes they wear helmets."
+      ]
+    },
+    {
+      "id": "daily_filsafat_teh",
+      "label": "tea and life",
+      "lines": [
+        "Life is like unfiltered coffee. Don't stir the grounds.",
+        "Stir them up and everything turns bitter."
+      ],
+      "responses": [
+        {
+          "id": "dalam",
+          "text": "That is deep.",
+          "lines": [
+            "I only realized it as I said it."
+          ]
+        },
+        {
+          "id": "kopi",
+          "text": "That is coffee, not tea.",
+          "lines": [
+            "Lesson two: never trust a philosopher on an empty stomach."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_waktu",
+      "label": "time",
+      "lines": [
+        "Why does night at an angkringan always feel slower?",
+        "Maybe the clock sits down too."
+      ]
+    },
+    {
+      "id": "daily_hemat",
+      "label": "end of the month",
+      "lines": [
+        "End of the month, my wallet is fasting.",
+        "One nasi kucing, one tea. The survival menu."
+      ]
+    },
+    {
+      "id": "daily_gajian",
+      "label": "payday",
+      "lines": [
+        "Just got paid. Two satay sticks tonight, to feel rich.",
+        "Back to nasi kucing tomorrow."
+      ]
+    },
+    {
+      "id": "daily_diam",
+      "label": "quiet",
+      "lines": [
+        "...",
+        "Sorry, I don't talk much. But I like it here."
+      ]
+    },
+    {
+      "id": "daily_kayu",
+      "label": "teak wood",
+      "lines": [
+        "This bench is good wood. The nails aren't deep enough though.",
+        "I will fix it sometime. These old hands still remember how."
+      ]
+    },
+    {
+      "id": "daily_kepsek",
+      "label": "teaching days",
+      "lines": [
+        "My pupils used to be scared of me. Now they're fathers and still scared.",
+        "Authority keeps. Longer than sugar does."
+      ]
+    },
+    {
+      "id": "daily_lari",
+      "label": "exercise",
+      "lines": [
+        "I started running in the mornings. Three days now.",
+        "Day four, I came here instead. Got to replace the calories, right?"
+      ]
+    },
+    {
+      "id": "daily_hujan_kos",
+      "label": "the leaky roof",
+      "lines": [
+        "The roof leaks right above my bed. I sleep sideways to dodge the drips.",
+        "Now I can sleep in any position. New talent."
+      ]
+    },
+    {
+      "id": "daily_tanaman",
+      "label": "the chili plant",
+      "lines": [
+        "My potted chili plant finally fruited. One chili.",
+        "I photographed it from seven angles. Can't bring myself to pick it."
+      ]
+    },
+    {
+      "id": "ang_rasa",
+      "label": "the taste",
+      "lines": [
+        "Your nasi kucing reminds me of my student days.",
+        "The chili sauce is just right. Not trying too hard."
+      ]
+    },
+    {
+      "id": "ang_mbah_kardi",
+      "label": "Mbah Kardi",
+      "lines": [
+        "This cart used to be Mbah Kardi's, right? I used to buy on credit here.",
+        "All paid off now. More or less."
+      ],
+      "responses": [
+        {
+          "id": "tanya",
+          "text": "What was Mbah Kardi like?",
+          "lines": [
+            "Didn't say much. But if you looked sad, your tea suddenly got sweeter."
+          ]
+        },
+        {
+          "id": "utang",
+          "text": "More or less?",
+          "lines": [
+            "Depends who's counting. Mbah Kardi counted with his heart."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_arang",
+      "label": "charcoal",
+      "lines": [
+        "Still using charcoal? Good. Kopi joss without charcoal is just coffee."
+      ]
+    },
+    {
+      "id": "ang_harga",
+      "label": "prices",
+      "lines": [
+        "Your prices still make sense. Don't raise them too fast, okay?",
+        "An angkringan is where everyone sits at the same level."
+      ]
+    },
+    {
+      "id": "ang_bangku",
+      "label": "the long bench",
+      "lines": [
+        "I like long benches. Strangers end up sitting side by side.",
+        "Five minutes later they're swapping stories about neighbors."
+      ]
+    },
+    {
+      "id": "ang_teh",
+      "label": "sweet tea",
+      "lines": [
+        "The tea here is honestly sweet.",
+        "Not the polite sweetness of bottled tea."
+      ]
+    },
+    {
+      "id": "ang_lampu",
+      "label": "the lamp",
+      "lines": [
+        "From the end of the street, your cart light looks like a tiny lighthouse.",
+        "Hungry people are ships lost at sea."
+      ]
+    },
+    {
+      "id": "ang_resep",
+      "label": "the secret recipe",
+      "lines": [
+        "What is the secret in your chili sauce? Just a hint."
+      ],
+      "responses": [
+        {
+          "id": "rahasia",
+          "text": "That is a secret.",
+          "lines": [
+            "Fine. I'll come every night until I guess it."
+          ]
+        },
+        {
+          "id": "cinta",
+          "text": "Made with feeling.",
+          "lines": [
+            "Well, I can't buy that at the market."
+          ]
+        },
+        {
+          "id": "cabai",
+          "text": "Chili, salt, patience.",
+          "lines": [
+            "I have the first two. It's the third one that's hard."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_gorengan",
+      "label": "fritters",
+      "lines": [
+        "Fritters have to be eaten warm. Once cold, they become memories."
+      ]
+    },
+    {
+      "id": "ang_ramai",
+      "label": "busy night",
+      "lines": [
+        "Busy tonight. Aren't you tired?"
+      ],
+      "responses": [
+        {
+          "id": "capek",
+          "text": "Tired, but happy.",
+          "lines": [
+            "That's the best kind of tired."
+          ]
+        },
+        {
+          "id": "belum",
+          "text": "Not yet, still going.",
+          "lines": [
+            "Nice. I'll help wash glasses later. Kidding, I'm going home."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_sepi",
+      "label": "slow night",
+      "lines": [
+        "Quiet tonight. That's fine, quiet nights are for talking."
+      ]
+    },
+    {
+      "id": "ang_kucing",
+      "label": "the stall cat",
+      "lines": [
+        "Your cat has been looking at me like a tax officer.",
+        "I paid already, kitty. Relax."
+      ]
+    },
+    {
+      "id": "ang_kucing_liar",
+      "label": "stray cats",
+      "lines": [
+        "Watch out for the stray cats here. They are smarter than some people.",
+        "Yesterday one strolled off with a fried tempeh like it owned the place."
+      ]
+    },
+    {
+      "id": "ang_wifi",
+      "label": "the Wi-Fi",
+      "lines": [
+        "The Wi-Fi is fast. I could work from here.",
+        "My office is moving to that end of the bench."
+      ]
+    },
+    {
+      "id": "ang_radio",
+      "label": "the radio",
+      "lines": [
+        "That song on your radio is from when I was courting.",
+        "My wife hates it now. Says it makes me smile too much."
+      ]
+    },
+    {
+      "id": "ang_kipas",
+      "label": "the fan",
+      "lines": [
+        "This fan is a lifesaver. Still sticky at night."
+      ]
+    },
+    {
+      "id": "ang_ramai_cabang",
+      "label": "the branches",
+      "lines": [
+        "Heard you opened a branch? Great. Mbah Kardi would be proud."
+      ]
+    },
+    {
+      "id": "ang_langganan",
+      "label": "being a regular",
+      "lines": [
+        "How many times have I been here now? I know the sound of your kettle."
+      ]
+    },
+    {
+      "id": "gos_rt",
+      "label": "the neighborhood head",
+      "lines": [
+        "They say the neighborhood head is buying a goat for a contest. What contest?",
+        "I asked, he just smiled. Suspicious."
+      ],
+      "responses": [
+        {
+          "id": "kambing",
+          "text": "Most handsome goat contest?",
+          "lines": [
+            "If so, his goat will lose. It always looks grumpy."
+          ]
+        },
+        {
+          "id": "tanya",
+          "text": "I'll ask him myself.",
+          "lines": [
+            "Don't! He'll know I told you."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gos_jemuran",
+      "label": "the laundry",
+      "lines": [
+        "Bu Tini lost one item from her clothesline. A left sock.",
+        "Three weeks of searching. The greatest mystery of our alley this year."
+      ]
+    },
+    {
+      "id": "gos_pengantin",
+      "label": "the wedding",
+      "lines": [
+        "Pak Dul's son is getting married next month. The tent will reach the end of the alley.",
+        "Get ready, guests will stop here after the reception."
+      ]
+    },
+    {
+      "id": "gos_surti",
+      "label": "Bu Surti",
+      "lines": [
+        "Bu Surti is the fastest news source in the village. Faster than the internet.",
+        "Yesterday she knew I'd had a haircut before I even got home from the barber."
+      ]
+    },
+    {
+      "id": "gos_kontes",
+      "label": "the Independence Day games",
+      "lines": [
+        "Last year the greased pole was won by the aunties' team.",
+        "The men still refuse to talk about it."
+      ]
+    },
+    {
+      "id": "gos_tetangga_baru",
+      "label": "the new neighbor",
+      "lines": [
+        "There's a new neighbor in the blue house. Sings opera while watering plants every morning.",
+        "The plants are thriving. The chickens are confused."
+      ]
+    },
+    {
+      "id": "gos_arisan",
+      "label": "the savings club",
+      "lines": [
+        "Last savings club meeting was wild. The winner had only joined once.",
+        "Everyone got suspicious, even though the draw was in a clear glass."
+      ]
+    },
+    {
+      "id": "gos_kelurahan",
+      "label": "the village office",
+      "lines": [
+        "At the office, our printer only works if you pat it first.",
+        "I reported it. The reply: \"pat it more lovingly\"."
+      ]
+    },
+    {
+      "id": "gos_jodoh",
+      "label": "matchmaking",
+      "lines": [
+        "Are you seeing anyone? I have a niece, she cooks well too."
+      ],
+      "responses": [
+        {
+          "id": "nanti",
+          "text": "Not yet, thanks.",
+          "lines": [
+            "Fine. But the offer stands until the holidays."
+          ]
+        },
+        {
+          "id": "fokus",
+          "text": "Focusing on the business.",
+          "lines": [
+            "Good, good. My niece likes hard workers too."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hum_tahu",
+      "label": "tofu",
+      "lines": [
+        "Why is fried tofu always calm?",
+        "Because it knows itself. Ha."
+      ],
+      "responses": [
+        {
+          "id": "ketawa",
+          "text": "Hahaha.",
+          "lines": [
+            "Finally someone laughs. The last three just sipped their tea."
+          ]
+        },
+        {
+          "id": "garing",
+          "text": "That was dry.",
+          "lines": [
+            "Dry is good for fritters. So my joke fits right in."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hum_ojol",
+      "label": "passengers",
+      "lines": [
+        "A passenger asked me to hurry. When we arrived, he said \"too fast, I'm not ready\".",
+        "Turns out he was meeting his future in-laws."
+      ]
+    },
+    {
+      "id": "hum_diet",
+      "label": "the diet",
+      "lines": [
+        "I'm on a diet. That's why only four fritters."
+      ]
+    },
+    {
+      "id": "hum_ayam",
+      "label": "the neighbor's rooster",
+      "lines": [
+        "My neighbor's rooster crows at 2 am. Body clock of a college student."
+      ]
+    },
+    {
+      "id": "hum_sinyal",
+      "label": "phone signal",
+      "lines": [
+        "There's only signal in my room if I stand on a chair holding the phone up.",
+        "My housemates think I'm praying."
+      ]
+    },
+    {
+      "id": "hum_kasir",
+      "label": "the receipt",
+      "lines": [
+        "Someone's receipt today reached the floor. One candy, the rest was promos."
+      ]
+    },
+    {
+      "id": "hum_mahasiswa",
+      "label": "grades",
+      "lines": [
+        "My grades are stable. Stably low.",
+        "My lecturer says consistency matters."
+      ]
+    },
+    {
+      "id": "hum_kopi",
+      "label": "kopi joss",
+      "lines": [
+        "First time I saw kopi joss, I thought the coffee was angry. Charcoal in it?",
+        "Now I'm hooked. The coffee won."
+      ]
+    },
+    {
+      "id": "kon_lampu_jalan",
+      "label": "the street lamps",
+      "lines": [
+        "Ever notice the street lamps switch on exactly when I walk by?",
+        "I'm sure they count who's staying up late. The data goes to the village office."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Walk by at 1 am tomorrow. It blinks twice. That's a code."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Huh, that kind of makes sense.",
+          "lines": [
+            "Right! That's why I wear a hat. So I don't get counted."
+          ]
+        },
+        {
+          "id": "bukti",
+          "text": "Any proof?",
+          "lines": [
+            "The proof is Mbak Sari at the office always knows when I got home."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_lampu_bantah",
+      "label": "the street lamps",
+      "lines": [
+        "Someone says the street lamps count night owls. It's an ordinary light sensor.",
+        "If it did count, the cats would have broken the numbers by now."
+      ]
+    },
+    {
+      "id": "kon_nasi_kucing",
+      "label": "nasi kucing origins",
+      "lines": [
+        "Do you know why it's called nasi kucing?",
+        "Legend says it was food for the royal cats. Humans just copied them."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Look at the village cats. They all walk like nobility."
+          ]
+        },
+        {
+          "id": "porsi",
+          "text": "Because the portion is small, right?",
+          "lines": [
+            "That's the version they want us to believe."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_menara_air",
+      "label": "the water tower",
+      "lines": [
+        "The moon over our village is bigger than over the next one.",
+        "My theory: the water tower is secretly a giant magnifying glass."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Ever seen that water tower actually hold water? Thought not."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Huh, that kind of makes sense.",
+          "lines": [
+            "That's why full moons are so bright here. I measured with a ruler."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sate_bakso",
+      "label": "the satay and meatball sellers",
+      "lines": [
+        "The roaming satay man and the meatball man are the same person.",
+        "Notice how they never pass at the same time. He just changes hats."
+      ],
+      "responses": [
+        {
+          "id": "bukti",
+          "text": "Any proof?",
+          "lines": [
+            "The \"ting-ting\" and the \"sataaay\" are the same pitch. I recorded them."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Ever seen both of them in one place? See."
+          ]
+        },
+        {
+          "id": "kasihan",
+          "text": "Poor guy, he must be tired.",
+          "lines": [
+            "Exactly, that's why he sells both. Business."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sate_bantah",
+      "label": "the satay and meatball sellers",
+      "lines": [
+        "People say the satay man and the meatball man are one person. I know both.",
+        "One comes up to my chest, the other ducks through doors. Changing hats doesn't make you taller."
+      ]
+    },
+    {
+      "id": "kon_kerupuk",
+      "label": "the cracker jar",
+      "lines": [
+        "The crackers in my jar always go down on Thursday nights.",
+        "Nobody admits it. So there must be a creature that loves crackers."
+      ],
+      "responses": [
+        {
+          "id": "anak",
+          "text": "Maybe your kid?",
+          "lines": [
+            "My kid is allergic to crackers. That's what makes it weirder."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "I tied a thread to the lid. By morning it was snapped. Very neatly."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_ayam_jam",
+      "label": "the chief's rooster",
+      "lines": [
+        "The village chief's rooster can read clocks. I'm serious.",
+        "Every time the wall clock stops, it crows right at it."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Yesterday the clock stopped at four. It crowed four times. Do the math."
+          ]
+        },
+        {
+          "id": "kebetulan",
+          "text": "Just a coincidence.",
+          "lines": [
+            "A coincidence that happens three times is a schedule."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sinyal",
+      "label": "the lost signal",
+      "lines": [
+        "Signal in this alley always drops at 9 pm. Exactly.",
+        "I suspect that's when the owls call their families."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Ever heard an owl after nine? They're busy talking."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Huh, that kind of makes sense.",
+          "lines": [
+            "I asked them to switch times. No reply yet."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sinyal_bantah",
+      "label": "the lost signal",
+      "lines": [
+        "The 9 pm signal drop is everyone streaming soap operas. Not owls.",
+        "I fix electronics. Cell towers are full of cables, not nests."
+      ]
+    },
+    {
+      "id": "kon_teh_bulan",
+      "label": "Mbah Kardi's sugar",
+      "lines": [
+        "Rumor says Mbah Kardi's tea tasted so good because his sugar came from the moon.",
+        "He always bought sugar at midnight. Who sells sugar at midnight?"
+      ],
+      "responses": [
+        {
+          "id": "warung",
+          "text": "A 24-hour shop?",
+          "lines": [
+            "In the eighties? Think about it."
+          ]
+        },
+        {
+          "id": "rahasia",
+          "text": "I need to find out.",
+          "lines": [
+            "If you find out, save me a spoonful."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_ojol_hujan",
+      "label": "bikes that sense rain",
+      "lines": [
+        "My bike can sense rain. Ten minutes before it rains, it won't start.",
+        "My bike beats the weather app."
+      ],
+      "responses": [
+        {
+          "id": "aki",
+          "text": "Maybe the battery is weak.",
+          "lines": [
+            "The battery is just the bike's excuse. It's a fortune teller."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "If my bike won't start tomorrow, bring in your laundry."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_fotokopi",
+      "label": "the photocopy shop",
+      "lines": [
+        "The photocopy shop at the corner is open 24 hours, but nobody has seen the owner.",
+        "I think he's a photocopy himself."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "The paper is always warm. Even when the machine is off."
+          ]
+        },
+        {
+          "id": "takut",
+          "text": "That's creepy.",
+          "lines": [
+            "Relax, he's friendly. Just a bit pale, like printer paper."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_lumut",
+      "label": "the map on the wall",
+      "lines": [
+        "The moss on the guard post wall forms a map. I'm sure it's a treasure map.",
+        "The X is right under the neighborhood chief's guava tree."
+      ],
+      "responses": [
+        {
+          "id": "gali",
+          "text": "Going to dig?",
+          "lines": [
+            "Not yet. The chief naps under that tree."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "The moss grew back exactly the same after it was painted. No coincidence."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_lumut_bantah",
+      "label": "the map on the wall",
+      "lines": [
+        "Someone says the moss on the guard post is a treasure map. I photographed it and compared.",
+        "Rotate it a bit and it's a sleeping cat. Maybe the treasure is a cat."
+      ]
+    },
+    {
+      "id": "kon_genteng_surti",
+      "label": "Bu Surti's roof",
+      "lines": [
+        "Why does Bu Surti know everything? I have a theory.",
+        "There's a little antenna on her roof. It catches gossip."
+      ],
+      "responses": [
+        {
+          "id": "tv",
+          "text": "Probably a TV antenna.",
+          "lines": [
+            "Her TV has been broken since last year. The antenna still moves by itself."
+          ]
+        },
+        {
+          "id": "jangan",
+          "text": "Don't let her hear that.",
+          "lines": [
+            "Too late. She definitely knows already."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_bebek",
+      "label": "the paddy ducks",
+      "lines": [
+        "The ducks in the back paddies march in perfect lines. Too perfect.",
+        "I suspect they're retired bird soldiers."
+      ],
+      "responses": [
+        {
+          "id": "angon",
+          "text": "Someone herds them, right?",
+          "lines": [
+            "That's their commander. Wears a farmer's hat to blend in."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Huh, that kind of makes sense.",
+          "lines": [
+            "Salute when you pass. They salute back."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_jam_gang",
+      "label": "the night breeze",
+      "lines": [
+        "The wind in this alley keeps a schedule. Every night at 10:05, a cold breeze.",
+        "I think it's wind from the next town coming home from work."
+      ]
+    },
+    {
+      "id": "kon_kucing_mata",
+      "label": "spy cats",
+      "lines": [
+        "Those stray cats are spies for the stall next door.",
+        "They know our menu. Look, they always steal the bestsellers."
+      ],
+      "responses": [
+        {
+          "id": "lapar",
+          "text": "Maybe they're just hungry.",
+          "lines": [
+            "Hungry but picky? That's market research."
+          ]
+        },
+        {
+          "id": "kucing_kita",
+          "text": "We have a cat too.",
+          "lines": [
+            "Good. That's our double agent."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_kucing_bantah",
+      "label": "spy cats",
+      "lines": [
+        "The spy cat theory is funny, but cats just go for whatever smells best.",
+        "If they were spies, their reports would just say \"fish, fish, nap\"."
+      ]
+    },
+    {
+      "id": "kon_pohon_beringin",
+      "label": "the old banyan",
+      "lines": [
+        "The banyan tree in the field moves a little every year.",
+        "It used to be by the power pole, now it's near the stall. It's heading for the fritters."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Its roots are its legs. Slow, but sure."
+          ]
+        },
+        {
+          "id": "gorengan",
+          "text": "Who wouldn't?",
+          "lines": [
+            "See, you get it. We should save one tempeh for it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sok_tahu_bukti",
+      "label": "scientific proof",
+      "lines": [
+        "Every theory in this village can be explained by science. I read it online.",
+        "For example, Mbah Kardi's tea was good because the well faces east. Direction matters."
+      ],
+      "responses": [
+        {
+          "id": "sumber",
+          "text": "Where did you read that?",
+          "lines": [
+            "The family group chat. Second most trusted source after Bu Surti."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Try drinking water facing west. Different, right? Different."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_skeptis_umum",
+      "label": "all the theories",
+      "lines": [
+        "This village has more theories than residents.",
+        "I don't mind though. Weird theories make the nights less boring."
+      ],
+      "responses": [
+        {
+          "id": "favorit",
+          "text": "Your favorite one?",
+          "lines": [
+            "The satay and meatball man. That one's the hardest to disprove."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Maybe some are true.",
+          "lines": [
+            "Maybe. But the water tower is still a water tower."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_stasiun",
+      "label": "the last train",
+      "lines": [
+        "The last train is always three minutes late. Every day.",
+        "If it's every day, it's not late. It's a secret schedule."
+      ]
+    },
+    {
+      "id": "kon_pasar",
+      "label": "the market scales",
+      "lines": [
+        "The market scales have feelings. Smile at them and they weigh more."
+      ],
+      "responses": [
+        {
+          "id": "coba",
+          "text": "I'll try that tomorrow.",
+          "lines": [
+            "A sincere smile, though. The scales can tell."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_bianglala",
+      "label": "the Ferris wheel",
+      "lines": [
+        "The Ferris wheel spins a little faster when a new couple is on top.",
+        "The operator says no. But he's smiling about it."
+      ]
+    },
+    {
+      "id": "kon_stadion",
+      "label": "the stadium lights",
+      "lines": [
+        "They switch on the stadium lights so the birds can watch too.",
+        "Ever see a bird sleeping during a match? Never."
+      ]
+    },
+    {
+      "id": "kon_kampus",
+      "label": "the campus building",
+      "lines": [
+        "The fourth floor of the campus building isn't on any floor plan. But the lights are always on.",
+        "They say that's where lecturers keep the unreleased grades."
+      ],
+      "responses": [
+        {
+          "id": "nilai",
+          "text": "Are my grades in there?",
+          "lines": [
+            "Definitely. Along with mine from three semesters ago."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cuaca_hujan",
+      "label": "the rain",
+      "lines": [
+        "Rain like this is best with something warm and the sound of drops on the tarp."
+      ]
+    },
+    {
+      "id": "cuaca_hujan_keluh",
+      "label": "the rain",
+      "lines": [
+        "Raining again. My trousers are soaked to the knees.",
+        "But I'm here now. Can't go back."
+      ]
+    },
+    {
+      "id": "cuaca_panas",
+      "label": "the heat",
+      "lines": [
+        "Today's heat made the asphalt look wavy.",
+        "The iced tea here feels like a prize."
+      ]
+    },
+    {
+      "id": "cuaca_cerah",
+      "label": "clear skies",
+      "lines": [
+        "Clear sky tonight, you can see stars. Doesn't happen often."
+      ]
+    },
+    {
+      "id": "cuaca_mendung",
+      "label": "cloudy",
+      "lines": [
+        "Cloudy but no rain. Like someone who wants to say something but hesitates."
+      ]
+    },
+    {
+      "id": "acara_nobar",
+      "label": "the match",
+      "lines": [
+        "The match screening was amazing. The whole alley screamed together.",
+        "The referee was still wrong, but we were happy."
+      ]
+    },
+    {
+      "id": "acara_listrik",
+      "label": "the blackout",
+      "lines": [
+        "Power's out, but your cart is still lit. You're tonight's hero."
+      ]
+    },
+    {
+      "id": "acara_cabai",
+      "label": "pricey chilies",
+      "lines": [
+        "Chilies are so expensive. At home our sambal is now pale orange.",
+        "Glad yours is still red."
+      ]
+    },
+    {
+      "id": "acara_konser",
+      "label": "the dangdut concert",
+      "lines": [
+        "The dangdut concert made my feet dance all the way here."
+      ]
+    },
+    {
+      "id": "acara_kembang_api",
+      "label": "fireworks",
+      "lines": [
+        "Great fireworks tonight. The cats all hid under the benches."
+      ]
+    },
+    {
+      "id": "acara_hajatan",
+      "label": "the celebration",
+      "lines": [
+        "Took home three rice boxes from the celebration. Still had to stop by here.",
+        "The boxes are for tomorrow. Tonight belongs to the angkringan."
+      ]
+    },
+    {
+      "id": "acara_larut",
+      "label": "late night",
+      "lines": [
+        "Past midnight. Whoever's still here must have a lot on their mind.",
+        "Or doesn't want to go back to an empty room."
+      ]
+    },
+    {
+      "id": "acara_akhir_pekan",
+      "label": "the weekend",
+      "lines": [
+        "On a weekend like this, staying up late feels legal."
+      ]
+    },
+    {
+      "id": "lok_rsj",
+      "label": "near the hospital",
+      "lines": [
+        "Working at the mental hospital takes patience. Our patients are good people going through a hard time.",
+        "Thanks for staying kind when someone confused drops by."
+      ]
+    },
+    {
+      "id": "lok_mabes",
+      "label": "near the HQ",
+      "lines": [
+        "Feels safe here. Someone patrols every five minutes.",
+        "Makes me nervous eating fritters though. Feels like I'm being watched."
+      ]
+    },
+    {
+      "id": "lok_stasiun",
+      "label": "the station",
+      "lines": [
+        "Just got off the train. An angkringan by the station feels like a welcome."
+      ]
+    },
+    {
+      "id": "lok_pasar",
+      "label": "the market",
+      "lines": [
+        "Market traders start setting up at 3 am. I stop here to recharge first."
+      ]
+    },
+    {
+      "id": "lok_kampus",
+      "label": "the campus",
+      "lines": [
+        "Near campus, an angkringan is the second library. Except here you can be loud."
+      ]
+    },
+    {
+      "id": "lok_pasar_malam",
+      "label": "the night market",
+      "lines": [
+        "I rode the carousel three times. My head's still spinning.",
+        "Sweet tea first, to make the world stop."
+      ]
+    },
+    {
+      "id": "lok_stadion",
+      "label": "the stadium",
+      "lines": [
+        "You can hear the crowd from here. Sounds like the home team won."
+      ]
+    },
+    {
+      "id": "ingat_lanjut",
+      "label": "last time",
+      "lines": [
+        "Oh, it's you again. Last time we talked about {lastTopic}, right?",
+        "Still thinking about it. Let's talk about something else tonight."
+      ]
+    },
+    {
+      "id": "ingat_teori",
+      "label": "last time",
+      "lines": [
+        "You! I looked into {lastTopic} again. Even more convinced now."
+      ]
+    },
+    {
+      "id": "ingat_skeptis",
+      "label": "last time",
+      "lines": [
+        "Someone asked me about {lastTopic} yesterday. I answered with logic. They were disappointed."
+      ]
+    },
+    {
+      "id": "ingat_pendiam",
+      "label": "last time",
+      "lines": [
+        "Evening.",
+        "...Yesterday's tea was good."
+      ]
+    }
+  ]
+}

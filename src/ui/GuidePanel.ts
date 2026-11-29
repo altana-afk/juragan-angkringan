@@ -527,7 +527,7 @@ function tabKontrol(): HTMLElement[] {
         ['I', tr('Promosi (persiapan, juga di Usaha)')],
         ['U', tr('Upgrade (persiapan, juga di Usaha)')],
         ['K', tr('Bank (persiapan, juga di Usaha / ketuk kas)')],
-        ['S', tr('Statistik (persiapan, juga di Usaha)')],
+        ['T', tr('Statistik (persiapan, juga di Usaha)')],
         ['O', tr('Pesanan online (saat berjualan)')],
         ['H', tr('Panduan & Info (ini)')],
         ['N', tr('Kabar Kampung (cerita)')],

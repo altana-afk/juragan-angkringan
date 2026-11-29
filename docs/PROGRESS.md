@@ -462,3 +462,150 @@ Implementasi `claude/rencana-0.18.0.md`: kucing bandit, ODGJ, dan ormas, plus du
 - `npm test` 355 test lulus (31 baru di `tests/challenges.test.ts`, termasuk uji bot 40 hari tanpa pernah menjawab tantangan: tidak bangkrut, uang keamanan < 8% pendapatan).
 - Uji browser 360×740 (Indonesia) dan 1280×800 (Inggris): kucing, ketiga minigame, laporan; panel tidak menutupi tamu, tombol ≥ 44 px, tanpa scroll horizontal, tanpa error konsol. Ambulans & mobil patroli diuji di Seberang RSJ & Depan Mabes.
 - Catatan uji bot: tanpa menjawab sama sekali, kas hari 40 sekitar 22% lebih rendah dari bot tanpa tantangan. Angka keseimbangan masih bisa disetel di `challengeEvents.json`.
+
+## Pembaruan 0.19.0: Pixel art baru, tahap 1 (Milestone 2) ✅
+
+Redesign besar per `docs/redesign/AUDIT-REDESIGN-0.19.md`. Keputusan: density 2× (1 ubin = 64×32 piksel seni),
+karakter 4 arah (se/ne digambar, sw/nw cermin), zoom bilangan bulat, aset disusun piksel demi piksel lalu bisa disunting di Aseprite.
+
+| Item | Status | Catatan |
+| --- | --- | --- |
+| Palet master | ✅ | `src/assets/palette/cozy-night.json` + `.gpl` (79 warna). Test menolak warna di luar palet & piksel setengah transparan |
+| Lembar induk | ✅ | `src/assets/art/<grup>/<nama>.png + .json` (frame, jangkar, animasi, kunci sprite). Draf disusun dengan `tools/pixel-art/` lalu PNG jadi sumber |
+| Atlas | ✅ | `npm run assets:pack` → `src/assets/atlas/{characters,props,terrain}`. Panduan otomatis `docs/redesign/ASSET-GUIDE.md` |
+| Pemuat & registri | ✅ | `graphics/assets/AtlasLoader.ts`, `TextureFactory` (sumber `legacy`/`atlas`, skala ½). Kunci sama menggantikan aset lama; atlas rusak/hilang → aset lama tetap jalan |
+| Animasi | ✅ | `world/CharacterAnimator.ts` + `world/facing.ts`: pose idle/jalan/duduk × 4 arah, play hanya saat berubah |
+| Karakter | ✅ | Penjual, 7 tipe pelanggan (17 varian), 4 tokoh bernama + 2 kenalan, ODGJ/ormas/nakes/polisi, Si Belang & kucing liar (duduk, kedip, jalan, tidur, menjilat) |
+| Properti | ✅ | Gerobak dasar/standar/modern/premium, bangku x/y kayu & premium, meja lesehan, tikar |
+| Tanah | ✅ | Ubin rumput, tanah, paving, trotoar, aspal + marka, zebra, beton; dipanggang per peta (`graphics/art/groundHd.ts`) |
+| Zoom | ✅ | Langkah 2/4/6/8 (piksel seni ×1–×4); roda mouse per langkah; cubit dua jari dikunci ke langkah terdekat |
+| Belum diganti | ➡️ | Aset dunia diganti di 0.20.0; gelembung, ikon, efek menyusul |
+
+### Verifikasi
+
+- `npm run typecheck` bersih; `npm test` 392 test lulus (34 baru: atlas, palet, atlas basi, cakupan semua tipe pelanggan, panggang lantai 8 peta, arah hadap, zoom).
+- `npm run build` sukses (+11 kB gzip JS, +53 kB PNG).
+- E2E `smoke.py` (desktop & ponsel) dan `english.py` (67 layar) lulus.
+- Dicek di browser: WebGL & `?renderer=canvas`, desktop 1280×720 & ponsel 390×844, pelanggan datang/duduk/pergi, Si Belang, tanpa error konsol.
+
+## Pembaruan 0.20.0: Pixel art baru, tahap 2: seluruh dunia (Milestone 3) ✅
+
+| Item | Status | Catatan |
+| --- | --- | --- |
+| Aset dunia | ✅ | Semua bangunan, tenda, anglo (api 3 frame), lampu & tiang, pohon, motor, perabot jalan, lapak pasar, stasiun, wahana pasar malam, kendaraan, pengantar digambar ulang (`tools/pixel-art/street.py`, `buildings.py`). Atlas baru `buildings`, `vehicles` |
+| Teks di dunia | ✅ | Huruf pixel `tools/pixel-art/font.py` untuk papan nama (ANGKRINGAN, WARUNG, STASIUN, RSJ, MABES, WIFI GRATIS, dst.) |
+| Upgrade berwujud | ✅ | 19 jenis objek baru (`upgrade_props.py`) untuk upgrade yang dulu tak terlihat, ditempatkan `place_upgrades.py` di 8 peta (152 objek `upg-…`, muncul setelah dibeli). Sistem pesanan tingkat 2 → varian `dual` |
+| Identitas lokasi | ✅ | 10 jenis dekorasi (`decor.py`): papan pengumuman, parkir sepeda, keranjang sayur, papan jadwal kereta, gerobak balon, pagar hijau/hitam, taman, pos jaga, bendera suporter, stadion |
+| RSJ & Mabes | ✅ | Gedung sendiri (RSJ putih-hijau, Mabes cokelat tua) dengan papan nama, pagar & taman/pos jaga, rumah di seberang dibongkar |
+| Dekat Stadion Bola | ✅ | Peta baru + data lokasi (sewa Rp16.000, ramai Sabtu/Minggu & jam 19:00–21:30). Lokasi kini bisa dipilih |
+| Kabel | ✅ | Kabel makin samar di dekat angkringan (`cableAlpha`) supaya tidak memotong gerobak & pelanggan |
+| Packer | ✅ | Frame statis dipangkas (atlas lebih kecil), animasi & tanah utuh, lebar maks 2048, hash tahan CRLF |
+| Editor peta | ✅ | Memuat atlas pixel art (diperkecil ½) sehingga objek baru tampil; lantai editor masih pakai gambar lama |
+| Belum diganti | 🚧 | 43 kunci lama: gelembung & ikon emosi (6), efek cahaya/asap/kursor (6), ikon menu makanan (31) → Milestone 6 |
+
+### Verifikasi
+
+- `npm run typecheck` bersih; `npm test` 401 test lulus (baru: semua objek peta punya gambar, semua aset dunia lama sudah diganti,
+  kunci atlas valid, jangkar di luar frame terpangkas diizinkan; `art.test` kini menerima objek yang hanya ada di atlas).
+- `npm run build` sukses. Atlas total ≈175 kB PNG.
+- E2E `smoke.py` dan `english.py` (67 layar) lulus.
+- Dicek di browser: 8 peta pada zoom 2 & 4 dengan semua upgrade, WebGL & `?renderer=canvas`, desktop 1280×720 & ponsel 390×844, editor peta, tanpa error konsol.
+
+### Catatan
+
+- Tata letak lapak (gerobak, kursi, jalur pelanggan) masih sama di semua peta; pembeda lokasi ada di bangunan, dekorasi, dan jalan sekitar.
+- Mode `?renderer=canvas` tampak pucat di malam hari (lapisan gelap MULTIPLY lemah). Sudah begitu sejak 0.18.x, bukan dari redesign; dijadwalkan di Milestone 7.
+
+## Pembaruan 0.21.0: Penjual & Si Belang hidup (Milestone 4) ✅
+
+Semua perilaku bersifat kosmetik: membaca kejadian simulasi & state, tidak pernah mengubah uang, waktu layanan,
+kursi, stok, atau save (tidak ada data AI di save).
+
+| Item | Status | Catatan |
+| --- | --- | --- |
+| Navigasi | ✅ | `systems/life/NavGrid.ts`: grid 0,25 ubin, A* 8 arah tanpa potong sudut + perapian garis pandang, dua zona (`staff`, `pet`). Zona otomatis dari gerobak & penjual, atau `zones` di JSON peta. Zona staf mengecualikan kursi/antrean/jalur pelanggan/aspal dan tempat yang >45% tertutup gerobak/tenda; kucing tidak menempati dudukan kursi |
+| Otak penjual | ✅ | `systems/life/VendorBrain.ts`: prioritas Mengobrol (4) > Melayani (3) > Memasak (2) > Kembali (1) > Santai (0); memasak yang disela dilanjutkan; antrean layanan maks 4; saat ada pelanggan menunggu tidak jalan santai |
+| Titik kerja | ✅ | `systems/life/stations.ts`: gerobak (melayani), anglo (bakar), wajan/kompor gas (goreng, cadangan anglo), meja minuman (tuang, cadangan gerobak) |
+| Otak kucing | ✅ | `systems/life/PetBrain.ts`: bobot kegiatan per jam (awal malam jalan, lewat 23.00 tidur), mendekati penjual, duduk dekat kursi kosong, menoleh ke pelanggan baru, kucing liar → lari & mendesis |
+| Tampilan | ✅ | `world/LifeLayer.ts` (sprite + animasi), dipasang di `SalesController`. Penjual statis di peta tidak digambar di adegan bermain (`buildWorld(..., { liveSeller: true })`), menu utama tetap. Si Belang pindah dari `ChallengeLayer` ke `LifeLayer` (logika pencegahan pencurian tidak berubah) |
+| Pemicu | ✅ | Pesanan (`order`, minuman → tuang dulu), memasak (`state:changed` alasan `masak`, gaya menurut kategori), obrolan pelanggan bernama (penjual bergeser & berbicara selama dialog), kedatangan pelanggan (kucing menoleh) |
+| Aset | ✅ | Penjual: melayani, menuang, menggoreng, mengipas, mengelap, meregang, mengobrol × 2 arah gambar (`tools/pixel-art/actions.py`). Kucing: mendesis, meregang (belang & liar) |
+| Editor peta | ✅ | Mode Titik → Zona penjual / Zona kucing (kotak dua klik) + arsiran zona hasil hitungan game |
+| Debug | ✅ | `?debug`: baris "Vendor … · pet … · zones" di panel; tombol Z menampilkan zona di peta |
+
+### Verifikasi
+
+- `npm run typecheck` bersih; `npm test` 434 test lulus (33 baru di `tests/life.test.ts`: zona di 8 peta, zona staf menjauhi kursi/antrean/jalan, objek upgrade menghalangi, jalur A* valid, zona dari JSON, sel tertutup, prioritas & sela, batas antrean, tidak jalan santai saat ramai, selalu di zona, deterministik, bobot jam kucing, kucing liar → lari lalu mendesis, kucing tidak di kursi, aset pose lengkap, zona tersimpan di editor).
+- `npm run build` sukses. E2E `smoke.py` dan `english.py` lulus.
+- Dicek di browser: persiapan → memasak (goreng, bakar, tuang), berjualan (melayani, kembali berjaga, jalan santai, meregang), kucing liar dihadang, desktop WebGL & ponsel 390×844 `?renderer=canvas`, tanpa error konsol.
+
+### Catatan
+
+- Penjual bekerja dari sisi gerobak (zona staf), tidak berjalan ke kursi pelanggan; "melayani" = bergeser ke titik zona terdekat dengan pelanggan lalu menyodorkan.
+- Pose kerja tampak belakang (ne/nw) sederhana karena tangan tertutup badan.
+- "Kurangi gerak" untuk jalan santai/kucing menyusul di Milestone 6 bersama pengaturan Animasi.
+
+## Pembaruan 0.22.0: Ngobrol dengan warga (Milestone 5) ✅
+
+Pelanggan acak bisa diajak bicara. Tanpa efek ekonomi (uang, stok, popularitas tidak berubah).
+
+| Item | Status | Catatan |
+| --- | --- | --- |
+| Warga | ✅ | `src/data/npcResidents.json`: 24 warga (nama, pekerjaan, tampilan, kepribadian, topik favorit) & 10 kepribadian. Warga dipetakan dari tampilan pemimpin rombongan (tipe + palet), jadi wajah & nama selalu cocok; tampilan dengan 2 warga dipilih deterministik dari hari & id rombongan |
+| Database obrolan | ✅ | `src/data/npcDialogue.json`: 117 obrolan, 330 baris per bahasa (sehari-hari 30, angkringan 18, gosip 9, humor 8, konspirasi fiktif 28, cuaca/acara 13, lokasi 7, sapaan warga kembali 4). Inggris di `src/i18n/en/data/npc*.json` (per `id`, dijaga `tests/i18n.test.ts`) |
+| Format entri | ✅ | `id`, `category`, `personality[]` (kosong = semua), `label` (topik singkat untuk ingatan), `cooldownDays`, `conditions` (cuaca, jam `after`/`before`, lokasi, event, akhir pekan, akhir bulan, ramai, punya kucing, upgrade, cabang, `minTalks`, `returning`), `lines[]`, `responses[]` (maks 3: `text` jawaban pemain + `lines` balasan). Placeholder `{lastTopic}`, `{place}` |
+| Pemilihan | ✅ | `src/systems/NpcSocialSystem.ts` (murni): saring kepribadian & kondisi, cooldown, bukan topik terakhir warga itu; bobot topik favorit ×2, obrolan bersyarat ×2,5, khusus kepribadian ×1,5. Warga yang kembali di hari lain selalu menyapa dengan mengingat topik terakhir |
+| Interaksi | ✅ | Gelembung "…" hanya untuk warga yang punya topik baru & sedang antre/makan, maks 2 tampil bersamaan; nama muncul bersama gelembung. Ketuk → panel dialog dengan potret dari sprite warga, pekerjaan sebagai label netral. Jam berhenti, penjual menghadap & berbicara |
+| Pilihan jawaban | ✅ | `DialoguePanel`: `choices` + `onChoose`. Desktop: baris tombol dengan angka 1–3; ponsel/layar sentuh: bertumpuk selebar panel, tinggi ≥ 44 px. Jawaban pemain tampil sebagai "Kamu: …". Dialog cerita tidak berubah |
+| Save v14 | ✅ | `npcSocial: { recent: {id, day}[] (maks 60), residents: {lastTopic, talks, lastDay} (maks 24) }`. Migrasi v13 → v14 mengisi kosong; `sanitizeNpcSocial` untuk data rusak |
+
+### Verifikasi
+
+- `npm run typecheck` bersih; `npm test` 451 test lulus (15 baru di `tests/npc.test.ts` + terjemahan 2 berkas data baru; test v12 lama kini memeriksa `SAVE_VERSION >= 13`).
+- `npm run build` sukses. E2E `smoke.py` & `english.py` lulus.
+- Dicek di browser: gelembung warga muncul saat antre, obrolan + pilihan jawaban + balasan, riwayat tersimpan; desktop 1280×720 & ponsel 390×844; bahasa Indonesia & Inggris; tanpa error konsol.
+
+### Catatan
+
+- Obrolan antar-pelanggan yang duduk (gelembung kosmetik) belum dibuat; diusulkan bersama polish UI di Milestone 6.
+- Gelembung "…" warga bisa bersebelahan dengan gelembung pesanan pelanggan yang sama.
+
+## Pembaruan 0.23.0: Arah tempat duduk & UI/polish (Milestone 6) ✅
+
+| Item | Status | Catatan |
+| --- | --- | --- |
+| Bug arah duduk | ✅ | Pelanggan duduk selalu digambar menghadap depan (se/sw), jadi di bangku depan gerobak mereka membelakangi angkringan. Kini `world/seating.ts` menghitung arah: bangku panjang → tegak lurus bangku ke sisi gerobak; kursi plastik → ke meja di tengahnya; tikar/meja payung → ke meja terdekat (≤ 1,5 ubin), selain itu ke gerobak |
+| Bug sandaran bangku premium | ✅ | Sandaran selalu di sisi menjauhi gerobak. Bila sisi itu dekat kamera (selatan/timur), dudukan `obj_bench_x_premium_s` / `obj_bench_y_premium_e` dan sandaran `…_front` digambar terpisah; sandaran di depth objek + 2 sehingga menutupi punggung pelanggan (depth + 1) |
+| Kasus serupa | ✅ | Diperiksa semua tempat duduk di 8 peta (test `tests/seating.test.ts`): bangku kayu (tanpa sandaran, cukup arah duduk), bangku premium x/y di depan, samping, kiri, area ruko; kursi plastik (dulu kedua sandaran menghadap utara → kini saling berhadapan, sandaran kanan jadi `obj_plastic_chairs_red_front`); lesehan & meja payung |
+| Ikon & gelembung | ✅ | `tools/pixel-art/icons.py`, atlas baru `fx`: 31 ikon menu digambar per menu (piring, gelas es, cangkir, mangkuk, tusuk sate, bungkus daun), 6 emosi, gelembung bicara, asap anglo, kursor ubin. Sisa aset lama hanya `fx_light`, `fx_glow` (peta gradasi cahaya) & `fx_pixel` (titik bantu) |
+| Perbaikan skala gelembung | ✅ | Efek "muncul" lama men-tween skala ke 1 sehingga gambar atlas (skala ½) jadi 2× lipat. `world/popIn.ts` memakai skala gambar sebagai skala akhir |
+| Pengaturan Animasi | ✅ | `config/motionSettings.ts` (LocalStorage, tidak masuk save): Ikuti perangkat / Normal / Minimal / Kurangi gerak. Kurangi gerak: asap, hujan, kilau ≤ 25%; tanpa kedip lampu (`world/flicker.ts`); gelembung diam & tanpa animasi muncul; kamera langsung pindah; penjual jarang jalan santai & tidak meregang; kucing lebih banyak duduk/tidur; transisi CSS dimatikan (`html.reduce-motion`) |
+| Obrolan antar-pelanggan | ✅ | Rombongan ≥ 2 orang yang sedang makan sesekali tampak mengobrol (ikon "…" kecil bergantian, maks 1 rombongan, mati di Minimal/Kurangi gerak) |
+| Gelembung bertumpuk | ✅ | Gelembung obrolan warga bergeser ke samping bila gelembung pesanan tampil |
+| Panel & jendela | ✅ | Panel obrolan maks ±260 px desktop / 34% tinggi ponsel (isi bisa digulir). `.modal-content` kini bisa digulir: sebelumnya isi jendela panjang (Pengaturan di layar 720 px) tertimpa tombol Selesai |
+
+### Verifikasi
+
+- `npm run typecheck` bersih; `npm test` 469 test lulus (baru: `tests/seating.test.ts`, `tests/motion.test.ts`; test aset kini menuntut semua aset lama terganti kecuali 3 tekstur bantu cahaya).
+- `npm run build` sukses. E2E `smoke.py` & `english.py` lulus.
+- Dicek di browser: pelanggan duduk di 4 jenis tempat duduk dengan semua upgrade, ikon pesanan baru, pengaturan Animasi desktop & ponsel, mode canvas ponsel, tanpa error konsol.
+
+### Catatan
+
+- Ikon bahan & menu di panel UI (HTML) masih pola piksel 9×9 / 18×18 lama yang ditulis tangan; tidak termasuk aset dunia.
+- ~~Editor peta masih menggambar bangku premium dengan sandaran bawaan~~ → diperbaiki di 0.24.0.
+
+## Pembaruan 0.24.0: QA akhir redesign (Milestone 7) ✅
+
+| Item | Status | Catatan |
+| --- | --- | --- |
+| Malam pucat di mode Canvas (sejak 0.18.x) | ✅ | `LightingSystem`: lapisan ambient kini blend `multiply` (tekstur kanvas 4×4 berwarna ambient). Phaser sering salah mendeteksi dukungan `multiply` saat boot, jadi diperiksa langsung ke konteks 2D (`enableCanvasMultiply`). Cahaya & pendar diredam karena Canvas tak bisa memberi tint. |
+| Arah otomatis bangku di editor peta | ✅ | `tools/map-editor/src/art.ts` `spritesForObject` memakai `seatingKeys` yang sama dengan game, termasuk bagian depan sandaran/kursi. |
+| QA visual semua lokasi | ✅ | `tests/e2e/locations.py`: 8 peta × desktop/ponsel × WebGL/Canvas × siang/malam (64 tangkapan), plus ponsel Hemat + Kurangi gerak. Tanpa error konsol. |
+| Migrasi save v13 → v14 | ✅ | Dicakup `tests/npc.test.ts` & rantai migrasi lama di test lain. |
+| Unit test, build, E2E | ✅ | Lihat bawah. |
+
+### Catatan sisa
+
+- Mode Canvas tidak mendukung tint, jadi cahaya lampu di sana putih (bukan kuning hangat) dan sengaja dibuat redup.
+- Ikon bahan & menu di panel HTML masih pola piksel lama (tidak termasuk aset dunia).

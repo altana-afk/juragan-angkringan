@@ -32,7 +32,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.lighting = new LightingSystem(this, this.world.lights, { minZoom: GAME_CONFIG.camera.minZoom });
     this.lighting.setTimeOfDay(GAME_CONFIG.mainMenuPreviewMinutes);
     const camera = new CameraController(this, { bounds: this.world.bounds, home: this.world.home, interactive: false });
-    this.cameras.main.setZoom(camera.zoom + 0.5);
+    this.cameras.main.setZoom(camera.zoom);
 
     this.menu = new MainMenuUI(ui, {
       onNewGame: () => this.startGame('new'),

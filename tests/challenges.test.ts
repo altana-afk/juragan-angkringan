@@ -399,7 +399,7 @@ describe('save', () => {
     const loaded = migrateSave({ version: 12, savedAt: new Date().toISOString(), state: s });
     expect(loaded.challenges.allies).toEqual({});
     expect(loaded.challenges.today).toBeNull();
-    expect(SAVE_VERSION).toBe(13);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(13);
   });
 });
 

@@ -1,0 +1,403 @@
+{
+ "name": "Cozy Indonesian Night",
+ "version": 1,
+ "note": "Palet master semua aset pixel art baru. Validator menolak warna di luar daftar ini. Bayangan tanah: warna 'ink' dengan alpha 80.",
+ "shadowAlpha": 80,
+ "colors": [
+  {
+   "name": "ink",
+   "hex": "#2a1f2d",
+   "group": "garis"
+  },
+  {
+   "name": "ink2",
+   "hex": "#3b2e3f",
+   "group": "garis"
+  },
+  {
+   "name": "ink3",
+   "hex": "#544457",
+   "group": "garis"
+  },
+  {
+   "name": "grey1",
+   "hex": "#6f6573",
+   "group": "netral"
+  },
+  {
+   "name": "grey2",
+   "hex": "#958b94",
+   "group": "netral"
+  },
+  {
+   "name": "grey3",
+   "hex": "#bdb3b4",
+   "group": "netral"
+  },
+  {
+   "name": "white",
+   "hex": "#e9e2d6",
+   "group": "netral"
+  },
+  {
+   "name": "whiteHi",
+   "hex": "#f6f1e7",
+   "group": "netral"
+  },
+  {
+   "name": "wood0",
+   "hex": "#3d2a22",
+   "group": "kayu"
+  },
+  {
+   "name": "wood1",
+   "hex": "#5e3d2b",
+   "group": "kayu"
+  },
+  {
+   "name": "wood2",
+   "hex": "#87583a",
+   "group": "kayu"
+  },
+  {
+   "name": "wood3",
+   "hex": "#b07a4e",
+   "group": "kayu"
+  },
+  {
+   "name": "wood4",
+   "hex": "#d3a476",
+   "group": "kayu"
+  },
+  {
+   "name": "tarp0",
+   "hex": "#8c3b2a",
+   "group": "terpal"
+  },
+  {
+   "name": "tarp1",
+   "hex": "#c0583a",
+   "group": "terpal"
+  },
+  {
+   "name": "tarp2",
+   "hex": "#de7d52",
+   "group": "terpal"
+  },
+  {
+   "name": "tarp3",
+   "hex": "#f0b089",
+   "group": "terpal"
+  },
+  {
+   "name": "cream",
+   "hex": "#f2e2c2",
+   "group": "terpal"
+  },
+  {
+   "name": "stone0",
+   "hex": "#4a4650",
+   "group": "batu"
+  },
+  {
+   "name": "stone1",
+   "hex": "#6b6670",
+   "group": "batu"
+  },
+  {
+   "name": "stone2",
+   "hex": "#8d8790",
+   "group": "batu"
+  },
+  {
+   "name": "stone3",
+   "hex": "#b0a9a8",
+   "group": "batu"
+  },
+  {
+   "name": "asph0",
+   "hex": "#2f3038",
+   "group": "aspal"
+  },
+  {
+   "name": "asph1",
+   "hex": "#3c3d47",
+   "group": "aspal"
+  },
+  {
+   "name": "asph2",
+   "hex": "#4b4c57",
+   "group": "aspal"
+  },
+  {
+   "name": "grass0",
+   "hex": "#2e4a2f",
+   "group": "rumput"
+  },
+  {
+   "name": "grass1",
+   "hex": "#41643a",
+   "group": "rumput"
+  },
+  {
+   "name": "grass2",
+   "hex": "#587f45",
+   "group": "rumput"
+  },
+  {
+   "name": "grass3",
+   "hex": "#759c55",
+   "group": "rumput"
+  },
+  {
+   "name": "dirt0",
+   "hex": "#4f3a2c",
+   "group": "tanah"
+  },
+  {
+   "name": "dirt1",
+   "hex": "#6e5238",
+   "group": "tanah"
+  },
+  {
+   "name": "dirt2",
+   "hex": "#8b6b4a",
+   "group": "tanah"
+  },
+  {
+   "name": "dirt3",
+   "hex": "#a88763",
+   "group": "tanah"
+  },
+  {
+   "name": "skin0",
+   "hex": "#6e4630",
+   "group": "kulit"
+  },
+  {
+   "name": "skin1",
+   "hex": "#9a6644",
+   "group": "kulit"
+  },
+  {
+   "name": "skin2",
+   "hex": "#c68a5a",
+   "group": "kulit"
+  },
+  {
+   "name": "skin3",
+   "hex": "#e2b48a",
+   "group": "kulit"
+  },
+  {
+   "name": "ember",
+   "hex": "#e86a33",
+   "group": "cahaya"
+  },
+  {
+   "name": "warm1",
+   "hex": "#ffb85c",
+   "group": "cahaya"
+  },
+  {
+   "name": "warm2",
+   "hex": "#ffcf7a",
+   "group": "cahaya"
+  },
+  {
+   "name": "warm3",
+   "hex": "#ffe9bf",
+   "group": "cahaya"
+  },
+  {
+   "name": "night0",
+   "hex": "#1f2340",
+   "group": "malam"
+  },
+  {
+   "name": "night1",
+   "hex": "#2c3158",
+   "group": "malam"
+  },
+  {
+   "name": "night2",
+   "hex": "#434a78",
+   "group": "malam"
+  },
+  {
+   "name": "night3",
+   "hex": "#6a6f9c",
+   "group": "malam"
+  },
+  {
+   "name": "teal0",
+   "hex": "#2b6466",
+   "group": "aksen"
+  },
+  {
+   "name": "teal1",
+   "hex": "#3f8a86",
+   "group": "aksen"
+  },
+  {
+   "name": "teal2",
+   "hex": "#5fb8b0",
+   "group": "aksen"
+  },
+  {
+   "name": "red0",
+   "hex": "#8e2f2f",
+   "group": "aksen"
+  },
+  {
+   "name": "red1",
+   "hex": "#b8433c",
+   "group": "aksen"
+  },
+  {
+   "name": "red2",
+   "hex": "#d8584a",
+   "group": "aksen"
+  },
+  {
+   "name": "yellow0",
+   "hex": "#b8862f",
+   "group": "aksen"
+  },
+  {
+   "name": "yellow1",
+   "hex": "#e9c25a",
+   "group": "aksen"
+  },
+  {
+   "name": "yellow2",
+   "hex": "#f4dc8a",
+   "group": "aksen"
+  },
+  {
+   "name": "blue0",
+   "hex": "#263a5e",
+   "group": "kain"
+  },
+  {
+   "name": "blue1",
+   "hex": "#35548a",
+   "group": "kain"
+  },
+  {
+   "name": "blue2",
+   "hex": "#4f78b0",
+   "group": "kain"
+  },
+  {
+   "name": "blue3",
+   "hex": "#7fa3cf",
+   "group": "kain"
+  },
+  {
+   "name": "green0",
+   "hex": "#2f5a3a",
+   "group": "kain"
+  },
+  {
+   "name": "green1",
+   "hex": "#3f7d4a",
+   "group": "kain"
+  },
+  {
+   "name": "green2",
+   "hex": "#5ea35e",
+   "group": "kain"
+  },
+  {
+   "name": "purple0",
+   "hex": "#4a3560",
+   "group": "kain"
+  },
+  {
+   "name": "purple1",
+   "hex": "#6a4c8a",
+   "group": "kain"
+  },
+  {
+   "name": "purple2",
+   "hex": "#9177b4",
+   "group": "kain"
+  },
+  {
+   "name": "steel0",
+   "hex": "#4c5560",
+   "group": "logam"
+  },
+  {
+   "name": "steel1",
+   "hex": "#6f7a87",
+   "group": "logam"
+  },
+  {
+   "name": "steel2",
+   "hex": "#9aa5b1",
+   "group": "logam"
+  },
+  {
+   "name": "steel3",
+   "hex": "#c9d1d8",
+   "group": "logam"
+  },
+  {
+   "name": "glass0",
+   "hex": "#5d7f96",
+   "group": "kaca"
+  },
+  {
+   "name": "glass1",
+   "hex": "#9cc3d3",
+   "group": "kaca"
+  },
+  {
+   "name": "glass2",
+   "hex": "#d7ecf0",
+   "group": "kaca"
+  },
+  {
+   "name": "wall0",
+   "hex": "#a8946f",
+   "group": "tembok"
+  },
+  {
+   "name": "wall1",
+   "hex": "#cdb98f",
+   "group": "tembok"
+  },
+  {
+   "name": "wall2",
+   "hex": "#e6d6b0",
+   "group": "tembok"
+  },
+  {
+   "name": "pink0",
+   "hex": "#7a3050",
+   "group": "kain"
+  },
+  {
+   "name": "pink1",
+   "hex": "#a8487a",
+   "group": "kain"
+  },
+  {
+   "name": "pink2",
+   "hex": "#d27aa0",
+   "group": "kain"
+  },
+  {
+   "name": "olive0",
+   "hex": "#3e4a2c",
+   "group": "kain"
+  },
+  {
+   "name": "olive1",
+   "hex": "#5a6a3c",
+   "group": "kain"
+  }
+ ]
+}

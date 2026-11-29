@@ -27,7 +27,7 @@ export const BUSINESS_ITEMS: readonly BusinessItem[] = [
   { panel: 'promo', label: tr('Promosi'), icon: 'megaphone', hint: tr('Iklan satu hari'), key: 'I' },
   { panel: 'delivery', label: tr('Pengantaran'), icon: 'phone', hint: tr('Kurir sendiri atau ojol'), key: '', attention: (s) => s.online.mode === null },
   { panel: 'branches', label: tr('Cabang'), icon: 'store', hint: tr('Sampai 3 cabang'), key: '', attention: anyBranchNeedsAttention },
-  { panel: 'stats', label: tr('Statistik'), icon: 'chart', hint: tr('Riwayat & laporan'), key: 'S' },
+  { panel: 'stats', label: tr('Statistik'), icon: 'chart', hint: tr('Riwayat & laporan'), key: 'T' },
   { panel: 'bank', label: tr('Bank'), icon: 'bank', hint: tr('Juga lewat ketuk kas'), key: 'K' },
 ];
 

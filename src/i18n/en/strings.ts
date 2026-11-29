@@ -62,7 +62,18 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   'Hujan': 'Rainy',
   'Panas terik': 'Scorching',
   // config/gameConfig.ts
-  'Pilihan bahasa': 'Language options',
+  'Pemeriksaan akhir redesign': 'Redesign final check',
+  'Pilih jawaban': 'Choose a reply',
+  'Animasi': 'Animation',
+  'Ikuti perangkat': 'Follow device',
+  'sesuai setelan perangkat': 'uses your device setting',
+  'semua animasi': 'all animations',
+  'Minimal': 'Minimal',
+  'Normal': 'Normal',
+  'efek hiasan dikurangi': 'fewer decorative effects',
+  'Kurangi gerak': 'Reduce motion',
+  'hampir tanpa efek gerak': 'almost no motion effects',
+  'Kamu: “{text}”': 'You: “{text}”',
   // core/GameContext.ts
   'Menu baru terbuka: {name}!': 'New menu unlocked: {name}!',
   '{icon} Pencapaian: {name}! Hadiah {reward}': '{icon} Achievement: {name}! Reward {reward}',
@@ -1159,7 +1170,7 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   'Keyboard: WASD / panah untuk geser, Q / E untuk zoom, F untuk fokus ke gerobak, B belanja, P persiapan, Esc untuk menu.': 'Keyboard: WASD / arrows to move, Q / E to zoom, F to focus on the cart, B to shop, P for prep, Esc for the menu.',
   'Kelola angkringan: belanja bahan, siapkan nasi kucing, sate, dan wedang, layani pelanggan, lalu kembangkan usahamu hari demi hari.': 'Run an angkringan, a Javanese street-food cart: buy ingredients, prepare nasi kucing, satay, and warm drinks, serve customers, and grow your business day by day.',
   'Kontrol': 'Controls',
-  'Versi {version} — {stage}. Semua aset adalah placeholder orisinal buatan prosedural.': 'Version {version}: {stage}. All assets are original, procedurally made placeholders.',
+  'Versi {version} — {stage}. Pixel art digambar khusus untuk game ini; sebagian aset lama masih buatan prosedural dan sedang diganti.': 'Version {version}: {stage}. The pixel art is drawn for this game; some older art is still procedural and is being replaced.',
   // ui/OnlineOrderPanel.ts
   'Menunggu jawaban': 'Awaiting reply',
   'Dalam perjalanan': 'On the way',
@@ -1685,4 +1696,7 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   'Uang keamanan minimal': 'Minimum protection money',
   'Ketua ormas': 'Gang leader',
   'Uang keamanan': 'Protection money',
+  'Cari menu…': 'Search menu…',
+  'Cari nama menu': 'Search menu name',
+  'Tidak ada menu yang cocok dengan "{q}".': 'No menu matches "{q}".',
 };

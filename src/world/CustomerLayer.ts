@@ -1,12 +1,17 @@
+import { MOTION } from '../config/motionSettings';
+import { popIn } from './popIn';
 import * as Phaser from 'phaser';
 import { BUBBLE_KEY, customerTextureKey, emoteKey, productIconKey } from '../graphics/art/customers';
-import { applyAnchor } from '../graphics/TextureFactory';
+import { addArtImage, addArtSprite, setArt } from '../graphics/TextureFactory';
+import { CharacterAnimator, characterPrefix } from './CharacterAnimator';
+import { facingFromDelta, type Facing } from './facing';
+import { cartCenter, seatFacing } from './seating';
 import { tileToWorld } from '../iso/IsoMath';
 import type { Group, Member, SimEvent } from '../systems/SalesSimulation';
 import { formatRupiah } from '../utils/formatting';
 import { DEPTH, entityDepth, objectDepth } from './depth';
 import { objectType } from './objectTypes';
-import { terrainAt, type MapData, type SeatAnchor } from './MapData';
+import { activeObjects, terrainAt, type MapData, type SeatAnchor } from './MapData';
 import { tr } from '../i18n/i18n';
 
 /** Tinggi dudukan bangku (px dunia): pinggul pelanggan duduk sejajar papan bangku. */
@@ -17,6 +22,10 @@ interface MemberView {
   typeId: string;
   palette: number;
   frame: number;
+  /** Animasi pixel art baru (4 arah); null = sprite lama 1 arah. */
+  animator: CharacterAnimator | null;
+  lastX: number;
+  lastY: number;
 }
 
 interface BubbleView {
@@ -33,6 +42,8 @@ export interface TalkHooks {
   mark(group: Group): TalkMark;
   /** Pemain mengetuk gelembung. */
   onTap(group: Group): void;
+  /** Nama di bawah kaki (pelanggan bernama: selalu; warga acak: hanya saat gelembung tampil). */
+  label?(group: Group): string | null;
 }
 
 interface TalkView {
@@ -53,7 +64,23 @@ export class CustomerLayer {
     private readonly scene: Phaser.Scene,
     private readonly map: MapData,
     private readonly talkHooks: TalkHooks | null = null,
+    /** Upgrade yang dimiliki (meja/kursi upgrade ikut menentukan arah duduk). */
+    private readonly owned: () => readonly string[] = () => [],
   ) {}
+
+  private readonly facingCache = new Map<string, Facing>();
+
+  /** Arah duduk: menghadap angkringan / meja di depannya (lihat world/seating.ts). */
+  private sitFacing(seat: SeatAnchor): Facing {
+    const key = `${seat.id}|${this.owned().length}`;
+    let f = this.facingCache.get(key);
+    if (!f) {
+      const objects = activeObjects(this.map.objects, this.owned());
+      f = seatFacing(seat, objects, cartCenter(objects));
+      this.facingCache.set(key, f);
+    }
+    return f;
+  }
 
   private worldPos(x: number, y: number): { x: number; y: number } {
     const elev = terrainAt(this.map, Math.floor(x), Math.floor(y))?.elevation ?? 0;
@@ -92,20 +119,62 @@ export class CustomerLayer {
     for (const [id, view] of this.talks) {
       if (!aliveGroups.has(id)) this.destroyTalk(id, view);
     }
+    this.syncChatter(groups, deltaMs);
+  }
+
+  // ---------- obrolan kosmetik antar-pelanggan yang duduk (0.23.0) ----------
+
+  private chatter: { groupId: number; icon: Phaser.GameObjects.Image; left: number; turn: number } | null = null;
+  private chatterWait = 6000;
+
+  /**
+   * Sesekali rombongan yang sedang makan (≥ 2 orang) terlihat mengobrol: ikon "…" kecil bergantian di atas
+   * kepala anggotanya. Hanya satu rombongan sekaligus; mati di pengaturan "Kurangi gerak". Tanpa efek permainan.
+   */
+  private syncChatter(groups: readonly Group[], deltaMs: number): void {
+    const c = this.chatter;
+    if (c) {
+      const g = groups.find((x) => x.id === c.groupId);
+      c.left -= deltaMs;
+      if (!g || g.state !== 'eating' || c.left <= 0 || !MOTION.profile.bob) {
+        c.icon.destroy();
+        this.chatter = null;
+        this.chatterWait = 7000 + Math.random() * 9000;
+        return;
+      }
+      const speakers = g.members.filter((m) => !m.gone && m.sitting);
+      const who = speakers[Math.floor((c.left / 1400) % Math.max(1, speakers.length))] ?? speakers[0];
+      if (!who) return;
+      const p = this.worldPos(who.x, who.y);
+      const lift = who.seat ? (this.seatSupport(who.seat)?.lift ?? 0) : 0;
+      c.icon.setPosition(p.x - 9, p.y - lift - 26).setDepth(DEPTH.cables - 11);
+      return;
+    }
+    if (deltaMs <= 0 || !MOTION.profile.bob) return;
+    this.chatterWait -= deltaMs;
+    if (this.chatterWait > 0) return;
+    const candidates = groups.filter((g) => g.state === 'eating' && g.members.filter((m) => !m.gone && m.sitting).length >= 2 && !this.talks.get(g.id)?.bubble.visible);
+    this.chatterWait = 4000;
+    if (candidates.length === 0) return;
+    const g = candidates[Math.floor(Math.random() * candidates.length)] as Group;
+    const icon = addArtImage(this.scene, 0, 0, emoteKey('talk'));
+    icon.setScale(icon.scaleX * 0.75);
+    this.chatter = { groupId: g.id, icon, left: 5600, turn: 0 };
   }
 
   /** Gelembung "..." + label nama di atas pelanggan bernama; bisa diketuk. */
   private syncTalk(group: Group): void {
-    if (!group.named || !this.talkHooks) return;
+    if (!this.talkHooks) return;
     const leader = group.members.find((m) => !m.gone);
     const mark = leader && group.state !== 'leaving' ? this.talkHooks.mark(group) : null;
     let view = this.talks.get(group.id);
+    // Warga acak: gelembung & nama dibuat hanya saat ada yang bisa diobrolkan.
+    if (!view && !group.named && !mark) return;
     if (!view) {
-      const bubble = this.scene.add.image(0, 0, BUBBLE_KEY);
-      applyAnchor(bubble, BUBBLE_KEY);
-      const dots = this.scene.add.image(0, 0, emoteKey('talk'));
+      const bubble = addArtImage(this.scene, 0, 0, BUBBLE_KEY);
+      const dots = addArtImage(this.scene, 0, 0, emoteKey('talk'));
       const name = this.scene.add
-        .text(0, 0, group.plan.name, { fontFamily: 'system-ui, sans-serif', fontSize: '7px', fontStyle: 'bold', color: '#8fe8ff', stroke: '#1b1220', strokeThickness: 3, resolution: 4 })
+        .text(0, 0, this.talkHooks.label?.(group) ?? group.plan.name, { fontFamily: 'system-ui, sans-serif', fontSize: '7px', fontStyle: 'bold', color: '#8fe8ff', stroke: '#1b1220', strokeThickness: 3, resolution: 4 })
         .setOrigin(0.5, 0);
       // Area ketuk lebih besar dari gambarnya supaya mudah di layar sentuh.
       bubble.setInteractive(new Phaser.Geom.Rectangle(-6, -6, 36, 36), Phaser.Geom.Rectangle.Contains);
@@ -119,9 +188,7 @@ export class CustomerLayer {
     if (view.mark !== mark) {
       view.mark = mark;
       if (mark) {
-        view.bubble.setScale(0.4);
-        view.dots.setScale(0.4);
-        this.scene.tweens.add({ targets: [view.bubble, view.dots], scale: 1, duration: 240, ease: 'Back.easeOut' });
+        popIn(this.scene, [view.bubble, view.dots], 240, MOTION.profile.bob);
       }
     }
     if (!leader) return;
@@ -129,12 +196,14 @@ export class CustomerLayer {
     const lift = leader.sitting && leader.seat ? (this.seatSupport(leader.seat)?.lift ?? 0) : 0;
     const head = p.y - lift - (leader.sitting ? 20 : 23);
     // Nama di bawah kaki agar tidak tertutup gelembung.
-    view.name.setPosition(p.x, p.y - lift + 1).setDepth(DEPTH.cables - 8);
+    view.name.setPosition(p.x, p.y - lift + 1).setDepth(DEPTH.cables - 8).setVisible(!!group.named || mark !== null);
     const visible = mark !== null;
     // Kabar baru: berkedip. Obrolan ringan: diam.
-    const blink = mark === 'news' ? 0.55 + 0.45 * Math.abs(Math.sin(this.elapsed / 260)) : 1;
-    const bx = p.x + 12;
-    const by = head - 2 + Math.round(Math.sin(this.elapsed / 320 + group.id) * 0.8);
+    const blink = mark === 'news' && MOTION.profile.bob ? 0.55 + 0.45 * Math.abs(Math.sin(this.elapsed / 260)) : 1;
+    // Kalau gelembung pesanan tampil, gelembung obrolan digeser ke samping supaya tidak menumpuk.
+    const orderShown = this.bubbles.get(group.id)?.bubble.visible ?? false;
+    const bx = p.x + (orderShown ? 24 : 12);
+    const by = head - 2 + (MOTION.profile.bob ? Math.round(Math.sin(this.elapsed / 320 + group.id) * 0.8) : 0);
     view.bubble.setVisible(visible).setPosition(bx, by).setAlpha(blink).setDepth(DEPTH.cables - 7);
     view.dots.setVisible(visible).setPosition(bx, by - 12).setAlpha(blink).setDepth(DEPTH.cables - 6);
     if (view.bubble.input) view.bubble.input.enabled = visible;
@@ -159,27 +228,37 @@ export class CustomerLayer {
     let view = this.members.get(m.id);
     if (!view) {
       const key = customerTextureKey(group.plan.typeId, group.plan.paletteIndex, 0);
-      const sprite = this.scene.add.sprite(0, 0, key);
-      applyAnchor(sprite, key);
-      view = { sprite, typeId: group.plan.typeId, palette: group.plan.paletteIndex, frame: 0 };
+      const sprite = addArtSprite(this.scene, 0, 0, key);
+      const prefix = characterPrefix(this.scene.anims, group.plan.typeId, group.plan.paletteIndex);
+      const animator = prefix ? new CharacterAnimator(sprite, prefix, m.index + group.id) : null;
+      view = { sprite, typeId: group.plan.typeId, palette: group.plan.paletteIndex, frame: -1, animator, lastX: m.x, lastY: m.y };
       this.members.set(m.id, view);
       // Muncul perlahan agar tidak "meletup" di ujung jalan.
       sprite.setAlpha(0);
       this.scene.tweens.add({ targets: sprite, alpha: 1, duration: 350, ease: 'Sine.easeOut' });
     }
-    let frame = 0;
     const support = m.sitting && m.seat ? this.seatSupport(m.seat) : null;
-    if (m.sitting) frame = 3;
-    else if (m.moving) frame = Math.floor((this.elapsed + m.index * 90) / 170) % 2 === 0 ? 1 : 2;
-    // Hanya ganti tekstur/depth jika berubah: setDepth selalu memicu pengurutan ulang seluruh display list.
-    if (view.frame !== frame) {
-      view.sprite.setTexture(customerTextureKey(view.typeId, view.palette, frame));
-      view.frame = frame;
+    let stepLift = 0;
+    if (view.animator) {
+      const facing = facingFromDelta(m.x - view.lastX, m.y - view.lastY, view.animator.dir);
+      view.animator.set(m.sitting ? 'sit' : m.moving ? 'walk' : 'idle', m.sitting && m.seat ? this.sitFacing(m.seat) : facing);
+    } else {
+      let frame = 0;
+      if (m.sitting) frame = 3;
+      else if (m.moving) frame = Math.floor((this.elapsed + m.index * 90) / 170) % 2 === 0 ? 1 : 2;
+      // Hanya ganti tekstur/depth jika berubah: setDepth selalu memicu pengurutan ulang seluruh display list.
+      if (view.frame !== frame) {
+        setArt(view.sprite, customerTextureKey(view.typeId, view.palette, frame));
+        view.frame = frame;
+      }
+      // Langkah: badan naik 1 px di setiap langkah (animasi jalan lebih hidup).
+      stepLift = frame === 1 ? 1 : 0;
+      view.sprite.setFlipX(m.facingLeft);
     }
+    view.lastX = m.x;
+    view.lastY = m.y;
     const p = this.worldPos(m.x, m.y);
-    // Langkah: badan naik 1 px di setiap langkah (animasi jalan lebih hidup).
-    const stepLift = frame === 1 ? 1 : 0;
-    view.sprite.setPosition(p.x, p.y - stepLift - (support?.lift ?? 0)).setFlipX(m.facingLeft);
+    view.sprite.setPosition(p.x, p.y - stepLift - (support?.lift ?? 0));
     // Duduk di bangku: selalu digambar tepat di atas bangkunya (bukan terpotong oleh dudukan).
     const depth = support ? support.depth : m.sitting ? entityDepth(m.x, m.y + 0.5) : entityDepth(m.x, m.y);
     if (view.sprite.depth !== depth) view.sprite.setDepth(depth);
@@ -197,25 +276,23 @@ export class CustomerLayer {
       return;
     }
     if (!view) {
-      const bubble = this.scene.add.image(0, 0, BUBBLE_KEY);
-      applyAnchor(bubble, BUBBLE_KEY);
-      const icon = this.scene.add.image(0, 0, key);
+      const bubble = addArtImage(this.scene, 0, 0, BUBBLE_KEY);
+      const icon = addArtImage(this.scene, 0, 0, key);
       view = { bubble, icon, key: null };
       this.bubbles.set(group.id, view);
     }
     if (view.key !== key) {
-      view.icon.setTexture(key);
-      applyAnchor(view.icon, key);
+      setArt(view.icon, key);
       view.key = key;
       // Gelembung "pop" saat isinya berganti.
-      view.bubble.setScale(0.4);
-      view.icon.setScale(0.4);
-      this.scene.tweens.add({ targets: [view.bubble, view.icon], scale: 1, duration: 220, ease: 'Back.easeOut' });
+      // setArt baru saja mengatur skala ikon sesuai gambarnya; lupakan skala lama.
+      view.icon.setData('baseScale', undefined);
+      popIn(this.scene, [view.bubble, view.icon], 220, MOTION.profile.bob);
     }
     const p = this.worldPos(leader.x, leader.y);
     const lift = leader.sitting && leader.seat ? (this.seatSupport(leader.seat)?.lift ?? 0) : 0;
     const top = p.y - lift - (leader.sitting ? 20 : 23);
-    const bob = Math.round(Math.sin(this.elapsed / 300 + group.id) * 0.8);
+    const bob = MOTION.profile.bob ? Math.round(Math.sin(this.elapsed / 300 + group.id) * 0.8) : 0;
     view.bubble.setVisible(true).setPosition(p.x, top + bob);
     view.icon.setVisible(true).setPosition(p.x, top + bob - 12);
     if (view.bubble.depth !== DEPTH.cables - 10) {
@@ -302,6 +379,8 @@ export class CustomerLayer {
   }
 
   clear(): void {
+    this.chatter?.icon.destroy();
+    this.chatter = null;
     for (const v of this.members.values()) v.sprite.destroy();
     for (const v of this.bubbles.values()) {
       v.bubble.destroy();

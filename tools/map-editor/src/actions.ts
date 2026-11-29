@@ -127,6 +127,27 @@ export function anchorClick(state: EditorState, raw: Point): string {
   state.checkpoint();
   let msg = '';
   switch (state.anchorMode) {
+    case 'zoneStaff':
+    case 'zonePet': {
+      const zone = state.anchorMode === 'zoneStaff' ? 'staff' : 'pet';
+      if (d?.kind === 'zone' && d.zone === zone) {
+        const x = Math.min(d.from.x, p.x);
+        const y = Math.min(d.from.y, p.y);
+        const w = Math.abs(p.x - d.from.x);
+        const hgt = Math.abs(p.y - d.from.y);
+        state.draft = null;
+        if (w < 0.25 || hgt < 0.25) {
+          msg = 'Kotak zona terlalu kecil (min. 0,25 ubin). Klik dua sudut yang berjauhan.';
+          break;
+        }
+        state.map.zones[zone].push({ x, y, w, h: hgt });
+        msg = `Kotak zona ${zone === 'staff' ? 'penjual' : 'kucing'} #${state.map.zones[zone].length} ditambahkan.`;
+      } else {
+        state.draft = { kind: 'zone', zone, from: p };
+        msg = 'Sudut pertama dipasang. Klik sudut seberangnya.';
+      }
+      break;
+    }
     case 'camera':
       state.map.cameraHome = p;
       state.selection = [{ k: 'camera' }];
@@ -157,7 +178,10 @@ export function anchorClick(state: EditorState, raw: Point): string {
         state.draft = { kind: 'spawn', s: c.spawns.length - 1 };
         msg = 'Jalur baru dimulai. Klik titik-titik berikutnya menuju Pintu masuk.';
       }
-      state.selection = [{ k: 'spawnPt', s: state.draft!.s, i: c.spawns[state.draft!.s]!.path.length - 1 }];
+      {
+        const sIdx = state.draft?.kind === 'spawn' ? state.draft.s : c.spawns.length - 1;
+        state.selection = [{ k: 'spawnPt', s: sIdx, i: c.spawns[sIdx]!.path.length - 1 }];
+      }
       break;
     case 'seat':
       if (d?.kind === 'approach' && c.seats[d.s]) {
@@ -192,6 +216,7 @@ export function finishDraft(state: EditorState): string {
   state.draft = null;
   state.emit('selection');
   if (!d) return '';
+  if (d.kind === 'zone') return 'Kotak zona dibatalkan.';
   const c = state.map.customers;
   if (d.kind === 'approach') {
     const seat = c.seats[d.s];

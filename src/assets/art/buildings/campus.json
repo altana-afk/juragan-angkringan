@@ -1,0 +1,202 @@
+{
+ "name": "campus",
+ "group": "buildings",
+ "frameWidth": 516,
+ "frameHeight": 409,
+ "columns": 3,
+ "density": 2,
+ "frames": [
+  "default",
+  "rsj",
+  "mabes"
+ ],
+ "usage": "Gedung kampus, RSJ, Mabes.",
+ "anchors": {
+  "default": [
+   358,
+   152
+  ],
+  "rsj": [
+   358,
+   152
+  ],
+  "mabes": [
+   358,
+   152
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_campus_default": "default",
+  "obj_campus_rsj": "rsj",
+  "obj_campus_mabes": "mabes"
+ },
+ "spriteMeta": {
+  "obj_campus_default": {
+   "lights": [
+    {
+     "x": 67,
+     "y": 135.0,
+     "z": 11.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 45.0,
+     "z": 11.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 165.0,
+     "z": 34.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 120.0,
+     "z": 34.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 15.0,
+     "z": 57.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 76,
+     "y": 88.0,
+     "z": 18,
+     "radius": 90,
+     "color": "#fff1d6",
+     "intensity": 0.9,
+     "flicker": 0.01
+    }
+   ]
+  },
+  "obj_campus_rsj": {
+   "lights": [
+    {
+     "x": 67,
+     "y": 135.0,
+     "z": 11.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 45.0,
+     "z": 11.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 165.0,
+     "z": 34.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 120.0,
+     "z": 34.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 15.0,
+     "z": 57.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 76,
+     "y": 88.0,
+     "z": 18,
+     "radius": 90,
+     "color": "#fff1d6",
+     "intensity": 0.9,
+     "flicker": 0.01
+    }
+   ]
+  },
+  "obj_campus_mabes": {
+   "lights": [
+    {
+     "x": 67,
+     "y": 135.0,
+     "z": 11.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 45.0,
+     "z": 11.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 165.0,
+     "z": 34.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 67,
+     "y": 15.0,
+     "z": 57.0,
+     "radius": 30,
+     "color": "#ffcf7a",
+     "intensity": 0.55,
+     "flicker": 0.02
+    },
+    {
+     "x": 76,
+     "y": 88.0,
+     "z": 18,
+     "radius": 90,
+     "color": "#fff1d6",
+     "intensity": 0.9,
+     "flicker": 0.01
+    }
+   ]
+  }
+ },
+ "exportHash": "8b9b9ac3198a8f2e"
+}

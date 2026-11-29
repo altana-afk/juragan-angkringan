@@ -1,0 +1,2209 @@
+{
+  "dialogues": [
+    {
+      "id": "daily_lelah",
+      "category": "daily",
+      "personality": [],
+      "label": "capek kerja",
+      "cooldownDays": 4,
+      "lines": [
+        "Hari ini panjang sekali. Duduk di sini rasanya kayak tombol pause.",
+        "Teh hangat dulu, baru mikirin besok."
+      ]
+    },
+    {
+      "id": "daily_kos",
+      "category": "daily",
+      "personality": [
+        "ramah",
+        "humoris",
+        "perantau"
+      ],
+      "label": "kos baru",
+      "cooldownDays": 4,
+      "lines": [
+        "Saya baru pindah kos. Kamarnya kecil, tapi jendelanya menghadap pohon mangga.",
+        "Kalau musim mangga nanti, saya jadi orang paling kaya di gang."
+      ]
+    },
+    {
+      "id": "daily_skripsi",
+      "category": "daily",
+      "personality": [
+        "humoris",
+        "filsuf",
+        "sok_tahu"
+      ],
+      "label": "skripsi",
+      "cooldownDays": 4,
+      "lines": [
+        "Skripsi saya bab dua terus dari tahun lalu.",
+        "Dosen bilang \"perdalam lagi\". Saya sudah sampai inti bumi, Mas."
+      ],
+      "responses": [
+        {
+          "id": "semangat",
+          "text": "Semangat, pasti selesai.",
+          "lines": [
+            "Amin. Saya pegang kata-kata itu, ya."
+          ]
+        },
+        {
+          "id": "santai",
+          "text": "Santai saja dulu.",
+          "lines": [
+            "Nah, ini dukungan yang saya cari. Satu gorengan lagi."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_anak",
+      "category": "daily",
+      "personality": [
+        "ramah",
+        "penggosip",
+        "pengeluh"
+      ],
+      "label": "anak sekolah",
+      "cooldownDays": 4,
+      "lines": [
+        "Anak saya tadi tanya kenapa bulan ngikutin mobil.",
+        "Saya jawab bulannya sayang sama dia. Besok pasti ditanya lagi kenapa."
+      ]
+    },
+    {
+      "id": "daily_hp",
+      "category": "daily",
+      "personality": [
+        "humoris",
+        "pengeluh",
+        "filsuf"
+      ],
+      "label": "HP rusak",
+      "cooldownDays": 4,
+      "lines": [
+        "Layar HP saya retak kayak peta sungai.",
+        "Tapi masih jalan. Kayak saya juga, retak tapi jalan terus."
+      ]
+    },
+    {
+      "id": "daily_servis",
+      "category": "daily",
+      "personality": [
+        "skeptis",
+        "humoris"
+      ],
+      "label": "servisan",
+      "cooldownDays": 4,
+      "lines": [
+        "Hari ini ada yang bawa kipas angin, katanya \"cuma bunyi sedikit\".",
+        "Pas saya buka, isinya sarang semut. Kipasnya sebenarnya kontrakan."
+      ]
+    },
+    {
+      "id": "daily_tidur",
+      "category": "daily",
+      "personality": [
+        "pendiam",
+        "filsuf",
+        "perantau"
+      ],
+      "label": "susah tidur",
+      "cooldownDays": 4,
+      "lines": [
+        "Akhir-akhir ini susah tidur. Kepala ramai terus.",
+        "Makanya saya ke sini. Suara orang ngobrol pelan itu bikin tenang."
+      ],
+      "responses": [
+        {
+          "id": "sering",
+          "text": "Mampir saja tiap malam.",
+          "lines": [
+            "Hati-hati, nanti saya jadi pelanggan tetap beneran."
+          ]
+        },
+        {
+          "id": "teh",
+          "text": "Coba wedang jahe.",
+          "lines": [
+            "Boleh. Katanya jahe bikin pikiran turun ke perut."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_kerja_rumah",
+      "category": "daily",
+      "personality": [
+        "pengeluh",
+        "ramah",
+        "penggosip"
+      ],
+      "label": "PR anak",
+      "cooldownDays": 4,
+      "lines": [
+        "PR anak saya sekarang susah. Matematikanya pakai cara baru.",
+        "Saya ngajarin pakai cara lama, dia bilang salah. Padahal hasilnya sama."
+      ]
+    },
+    {
+      "id": "daily_motor",
+      "category": "daily",
+      "personality": [
+        "humoris",
+        "perantau",
+        "pengeluh"
+      ],
+      "label": "motor tua",
+      "cooldownDays": 4,
+      "lines": [
+        "Motor saya umurnya lebih tua dari adik saya.",
+        "Kalau distarter, satu gang ikut bangun."
+      ]
+    },
+    {
+      "id": "daily_kangen",
+      "category": "daily",
+      "personality": [
+        "perantau"
+      ],
+      "label": "rindu rumah",
+      "cooldownDays": 4,
+      "lines": [
+        "Di kampung saya, jam segini orang duduk di depan rumah sambil lihat laut.",
+        "Di sini tidak ada laut. Tapi ada angkringan. Lumayan lah."
+      ],
+      "responses": [
+        {
+          "id": "pulang",
+          "text": "Kapan pulang?",
+          "lines": [
+            "Kalau tiket murah. Jadi mungkin tahun depan, atau tahun depannya lagi."
+          ]
+        },
+        {
+          "id": "sini",
+          "text": "Anggap rumah sendiri.",
+          "lines": [
+            "Wah, jangan bilang begitu. Nanti saya minta dibuatkan ikan bakar."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_bahasa",
+      "category": "daily",
+      "personality": [
+        "perantau"
+      ],
+      "label": "logat",
+      "cooldownDays": 4,
+      "lines": [
+        "Teman kos selalu ketawa kalau saya ngomong. Katanya logat saya kayak orang marah.",
+        "Padahal saya cuma tanya sudah makan belum."
+      ]
+    },
+    {
+      "id": "daily_pensiun",
+      "category": "daily",
+      "personality": [
+        "filsuf",
+        "pendiam",
+        "pengeluh"
+      ],
+      "label": "masa pensiun",
+      "cooldownDays": 4,
+      "lines": [
+        "Pensiun itu enak sebulan pertama. Setelah itu saya hitung genteng tetangga.",
+        "Ada empat ratus dua belas. Satu retak. Sudah saya laporkan."
+      ]
+    },
+    {
+      "id": "daily_jahit",
+      "category": "daily",
+      "personality": [
+        "ramah",
+        "penggosip"
+      ],
+      "label": "jahitan",
+      "cooldownDays": 4,
+      "lines": [
+        "Musim kondangan, jahitan numpuk. Semua mau kebaya selesai kemarin.",
+        "Saya jahit sampai mimpi pun masih pegang jarum."
+      ]
+    },
+    {
+      "id": "daily_murid",
+      "category": "daily",
+      "personality": [
+        "ramah"
+      ],
+      "label": "murid",
+      "cooldownDays": 4,
+      "lines": [
+        "Tadi ada murid yang bilang cita-citanya jadi penjual angkringan.",
+        "Katanya biar bisa ngobrol sama banyak orang tiap malam. Saya kok terharu."
+      ]
+    },
+    {
+      "id": "daily_konten",
+      "category": "daily",
+      "personality": [
+        "penganut_teori",
+        "humoris"
+      ],
+      "label": "konten",
+      "cooldownDays": 4,
+      "lines": [
+        "Video saya kemarin ditonton tiga belas orang. Sebelas akun saya sendiri.",
+        "Tapi algoritma itu kayak cuaca. Besok bisa meledak."
+      ]
+    },
+    {
+      "id": "daily_foto",
+      "category": "daily",
+      "personality": [
+        "skeptis",
+        "ramah"
+      ],
+      "label": "memotret",
+      "cooldownDays": 4,
+      "lines": [
+        "Lampu gerobakmu bagus buat difoto. Kuningnya pas.",
+        "Boleh nanti saya foto? Janji tidak pakai filter aneh."
+      ],
+      "responses": [
+        {
+          "id": "boleh",
+          "text": "Boleh, silakan.",
+          "lines": [
+            "Makasih. Nanti saya kirim, buat dipajang."
+          ]
+        },
+        {
+          "id": "gaya",
+          "text": "Asal saya kelihatan ganteng.",
+          "lines": [
+            "Itu di luar kemampuan kamera saya. Bercanda."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_toko",
+      "category": "daily",
+      "personality": [
+        "sok_tahu",
+        "pengeluh"
+      ],
+      "label": "toko bangunan",
+      "cooldownDays": 4,
+      "lines": [
+        "Semen naik lagi. Orang mau bangun rumah sekarang harus nabung dua kali.",
+        "Saya bilang sama pembeli, bangun pelan-pelan saja, kayak bikin teh tarik."
+      ]
+    },
+    {
+      "id": "daily_kasir",
+      "category": "daily",
+      "personality": [
+        "humoris"
+      ],
+      "label": "jadi kasir",
+      "cooldownDays": 4,
+      "lines": [
+        "Hari ini ada yang bayar pakai koin lima ratusan, empat puluh biji.",
+        "Antrean di belakangnya sampai bisa bikin arisan."
+      ]
+    },
+    {
+      "id": "daily_angkot",
+      "category": "daily",
+      "personality": [
+        "pengeluh",
+        "filsuf"
+      ],
+      "label": "trayek angkot",
+      "cooldownDays": 4,
+      "lines": [
+        "Penumpang angkot makin sepi. Semua pakai ojol sekarang.",
+        "Tapi ojol tidak bisa muat sembilan ibu-ibu pulang dari pasar. Angkot bisa."
+      ]
+    },
+    {
+      "id": "daily_order",
+      "category": "daily",
+      "personality": [
+        "humoris",
+        "ramah",
+        "perantau"
+      ],
+      "label": "orderan",
+      "cooldownDays": 4,
+      "lines": [
+        "Hari ini dapat penumpang yang minta mampir beli martabak, terus martabaknya buat saya.",
+        "Orang baik itu ada. Kadang pakai helm."
+      ]
+    },
+    {
+      "id": "daily_filsafat_teh",
+      "category": "daily",
+      "personality": [
+        "filsuf"
+      ],
+      "label": "teh & hidup",
+      "cooldownDays": 4,
+      "lines": [
+        "Hidup itu kayak teh tubruk. Ampasnya jangan diaduk.",
+        "Kalau diaduk, ya pahit semua."
+      ],
+      "responses": [
+        {
+          "id": "dalam",
+          "text": "Dalam sekali.",
+          "lines": [
+            "Saya juga baru sadar waktu ngomong barusan."
+          ]
+        },
+        {
+          "id": "kopi",
+          "text": "Itu kopi, bukan teh.",
+          "lines": [
+            "Nah, itu pelajaran kedua: jangan percaya filsuf yang belum makan."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_waktu",
+      "category": "daily",
+      "personality": [
+        "filsuf",
+        "pendiam"
+      ],
+      "label": "waktu",
+      "cooldownDays": 4,
+      "lines": [
+        "Kenapa ya malam di angkringan selalu terasa lebih lambat?",
+        "Mungkin jamnya ikut duduk."
+      ]
+    },
+    {
+      "id": "daily_hemat",
+      "category": "daily",
+      "personality": [
+        "pengeluh",
+        "humoris",
+        "perantau"
+      ],
+      "label": "akhir bulan",
+      "cooldownDays": 4,
+      "conditions": {
+        "monthEnd": true
+      },
+      "lines": [
+        "Akhir bulan begini dompet saya puasa.",
+        "Nasi kucing satu, teh satu. Itu menu bertahan hidup."
+      ]
+    },
+    {
+      "id": "daily_gajian",
+      "category": "daily",
+      "personality": [],
+      "label": "gajian",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "gajian"
+        ]
+      },
+      "lines": [
+        "Baru gajian. Malam ini saya mau sate dua tusuk, biar terasa kaya.",
+        "Besok balik lagi ke nasi kucing."
+      ]
+    },
+    {
+      "id": "daily_diam",
+      "category": "daily",
+      "personality": [
+        "pendiam"
+      ],
+      "label": "sepi",
+      "cooldownDays": 4,
+      "lines": [
+        "...",
+        "Maaf, saya memang tidak banyak bicara. Tapi saya suka di sini."
+      ]
+    },
+    {
+      "id": "daily_kayu",
+      "category": "daily",
+      "personality": [
+        "pendiam"
+      ],
+      "label": "kayu jati",
+      "cooldownDays": 4,
+      "lines": [
+        "Bangku ini kayunya bagus. Tapi pakunya kurang dalam.",
+        "Nanti kalau sempat saya betulkan. Tangan tua ini masih ingat caranya."
+      ]
+    },
+    {
+      "id": "daily_kepsek",
+      "category": "daily",
+      "personality": [
+        "pendiam",
+        "sok_tahu"
+      ],
+      "label": "mengajar dulu",
+      "cooldownDays": 4,
+      "lines": [
+        "Dulu murid saya takut lihat saya. Sekarang mereka sudah jadi bapak-bapak dan masih takut.",
+        "Wibawa itu awet, Mas. Lebih awet dari gula."
+      ]
+    },
+    {
+      "id": "daily_lari",
+      "category": "daily",
+      "personality": [
+        "humoris",
+        "sok_tahu"
+      ],
+      "label": "olahraga",
+      "cooldownDays": 4,
+      "lines": [
+        "Saya mulai lari pagi. Sudah tiga hari.",
+        "Hari keempat saya ke sini. Kalorinya harus diganti, kan?"
+      ]
+    },
+    {
+      "id": "daily_hujan_kos",
+      "category": "daily",
+      "personality": [
+        "perantau",
+        "humoris",
+        "pengeluh"
+      ],
+      "label": "atap bocor",
+      "cooldownDays": 4,
+      "lines": [
+        "Atap kos bocor tepat di atas kasur. Jadi saya tidur miring mengikuti tetesan.",
+        "Sekarang saya bisa tidur di posisi apa pun. Bakat baru."
+      ]
+    },
+    {
+      "id": "daily_tanaman",
+      "category": "daily",
+      "personality": [
+        "ramah",
+        "pendiam",
+        "filsuf"
+      ],
+      "label": "tanaman cabai",
+      "cooldownDays": 4,
+      "lines": [
+        "Pohon cabai di pot saya akhirnya berbuah. Satu biji.",
+        "Saya foto dari tujuh sudut. Belum tega dipetik."
+      ]
+    },
+    {
+      "id": "ang_rasa",
+      "category": "angkringan",
+      "personality": [],
+      "label": "rasa gerobak",
+      "cooldownDays": 4,
+      "lines": [
+        "Nasi kucingnya mengingatkan saya waktu masih kuliah dulu.",
+        "Sambalnya pas. Tidak sok pedas."
+      ]
+    },
+    {
+      "id": "ang_mbah_kardi",
+      "category": "angkringan",
+      "personality": [
+        "filsuf",
+        "pendiam",
+        "sok_tahu",
+        "ramah"
+      ],
+      "label": "Mbah Kardi",
+      "cooldownDays": 4,
+      "lines": [
+        "Dulu gerobak ini punya Mbah Kardi, kan? Saya sering ngutang di sini.",
+        "Utangnya sudah lunas kok. Kira-kira."
+      ],
+      "responses": [
+        {
+          "id": "tanya",
+          "text": "Mbah Kardi orangnya gimana?",
+          "lines": [
+            "Tidak banyak omong. Tapi kalau kamu kelihatan sedih, tehmu tiba-tiba lebih manis."
+          ]
+        },
+        {
+          "id": "utang",
+          "text": "Kira-kira?",
+          "lines": [
+            "Ya, tergantung siapa yang menghitung. Mbah Kardi menghitung pakai hati."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_arang",
+      "category": "angkringan",
+      "personality": [
+        "sok_tahu",
+        "filsuf"
+      ],
+      "label": "arang",
+      "cooldownDays": 4,
+      "lines": [
+        "Kamu masih pakai arang? Bagus. Kopi joss tanpa arang itu cuma kopi."
+      ]
+    },
+    {
+      "id": "ang_harga",
+      "category": "angkringan",
+      "personality": [
+        "pengeluh",
+        "filsuf",
+        "ramah"
+      ],
+      "label": "harga",
+      "cooldownDays": 4,
+      "lines": [
+        "Harga di sini masih masuk akal. Jangan dinaikkan terlalu cepat, ya.",
+        "Angkringan itu tempat semua orang bisa duduk sejajar."
+      ]
+    },
+    {
+      "id": "ang_bangku",
+      "category": "angkringan",
+      "personality": [
+        "ramah",
+        "penggosip",
+        "filsuf"
+      ],
+      "label": "bangku panjang",
+      "cooldownDays": 4,
+      "lines": [
+        "Saya suka bangku panjang. Orang asing jadi duduk bersebelahan.",
+        "Lima menit kemudian sudah tukar cerita soal tetangga."
+      ]
+    },
+    {
+      "id": "ang_teh",
+      "category": "angkringan",
+      "personality": [
+        "filsuf",
+        "humoris",
+        "pendiam"
+      ],
+      "label": "teh manis",
+      "cooldownDays": 4,
+      "lines": [
+        "Teh di sini manisnya jujur.",
+        "Bukan manis basa-basi kayak teh kemasan."
+      ]
+    },
+    {
+      "id": "ang_lampu",
+      "category": "angkringan",
+      "personality": [
+        "filsuf",
+        "ramah",
+        "perantau"
+      ],
+      "label": "lampu teplok",
+      "cooldownDays": 4,
+      "lines": [
+        "Dari ujung jalan, lampu gerobakmu kelihatan kayak mercusuar kecil.",
+        "Orang lapar itu kapal yang tersesat."
+      ]
+    },
+    {
+      "id": "ang_resep",
+      "category": "angkringan",
+      "personality": [
+        "sok_tahu",
+        "penggosip",
+        "humoris"
+      ],
+      "label": "resep rahasia",
+      "cooldownDays": 4,
+      "lines": [
+        "Apa rahasia sambalmu? Kasih tahu sedikit saja."
+      ],
+      "responses": [
+        {
+          "id": "rahasia",
+          "text": "Rahasia dong.",
+          "lines": [
+            "Ya sudah. Saya akan datang tiap malam sampai saya bisa menebaknya."
+          ]
+        },
+        {
+          "id": "cinta",
+          "text": "Dibuat pakai perasaan.",
+          "lines": [
+            "Wah, kalau itu saya tidak bisa beli di pasar."
+          ]
+        },
+        {
+          "id": "cabai",
+          "text": "Cabai, garam, sabar.",
+          "lines": [
+            "Dua yang pertama saya punya. Yang ketiga yang susah."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_gorengan",
+      "category": "angkringan",
+      "personality": [
+        "filsuf",
+        "humoris",
+        "sok_tahu"
+      ],
+      "label": "gorengan",
+      "cooldownDays": 4,
+      "lines": [
+        "Gorengan itu harus dimakan selagi hangat. Kalau dingin, dia jadi kenangan."
+      ]
+    },
+    {
+      "id": "ang_ramai",
+      "category": "angkringan",
+      "personality": [],
+      "label": "ramai",
+      "cooldownDays": 4,
+      "conditions": {
+        "busy": true
+      },
+      "lines": [
+        "Wah, ramai juga malam ini. Kamu tidak capek?"
+      ],
+      "responses": [
+        {
+          "id": "capek",
+          "text": "Capek, tapi senang.",
+          "lines": [
+            "Itu capek yang paling enak."
+          ]
+        },
+        {
+          "id": "belum",
+          "text": "Belum, masih kuat.",
+          "lines": [
+            "Mantap. Nanti saya bantu cuci gelas. Bercanda, saya pulang."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_sepi",
+      "category": "angkringan",
+      "personality": [],
+      "label": "sepi",
+      "cooldownDays": 4,
+      "conditions": {
+        "busy": false
+      },
+      "lines": [
+        "Sepi ya malam ini. Tidak apa-apa, malam sepi itu buat ngobrol."
+      ]
+    },
+    {
+      "id": "ang_kucing",
+      "category": "angkringan",
+      "personality": [],
+      "label": "kucing gerobak",
+      "cooldownDays": 4,
+      "conditions": {
+        "pet": true
+      },
+      "lines": [
+        "Kucingmu itu dari tadi lihat saya kayak petugas pajak.",
+        "Saya sudah bayar, Pus. Tenang."
+      ]
+    },
+    {
+      "id": "ang_kucing_liar",
+      "category": "angkringan",
+      "personality": [],
+      "label": "kucing liar",
+      "cooldownDays": 4,
+      "conditions": {
+        "pet": false
+      },
+      "lines": [
+        "Hati-hati sama kucing liar di sini. Mereka lebih pintar dari sebagian manusia.",
+        "Kemarin ada yang bawa kabur tempe goreng sambil jalan santai."
+      ]
+    },
+    {
+      "id": "ang_wifi",
+      "category": "angkringan",
+      "personality": [],
+      "label": "Wi-Fi",
+      "cooldownDays": 4,
+      "conditions": {
+        "upgrade": "wifi_gratis"
+      },
+      "lines": [
+        "Wi-Fi-nya kencang juga. Saya bisa kerja dari sini.",
+        "Kantor saya pindah ke bangku ujung itu, ya."
+      ]
+    },
+    {
+      "id": "ang_radio",
+      "category": "angkringan",
+      "personality": [],
+      "label": "radio",
+      "cooldownDays": 4,
+      "conditions": {
+        "upgrade": "radio_musik"
+      },
+      "lines": [
+        "Lagu di radiomu itu lagu waktu saya pacaran dulu.",
+        "Istri saya sekarang tidak suka lagu itu. Katanya bikin saya kebanyakan senyum."
+      ]
+    },
+    {
+      "id": "ang_kipas",
+      "category": "angkringan",
+      "personality": [],
+      "label": "kipas angin",
+      "cooldownDays": 4,
+      "conditions": {
+        "upgrade": "kipas_angin"
+      },
+      "lines": [
+        "Kipas angin ini penyelamat. Malam-malam begini masih gerah."
+      ]
+    },
+    {
+      "id": "ang_ramai_cabang",
+      "category": "angkringan",
+      "personality": [],
+      "label": "cabang",
+      "cooldownDays": 4,
+      "conditions": {
+        "branches": true
+      },
+      "lines": [
+        "Katanya kamu sudah buka cabang? Hebat. Mbah Kardi pasti bangga."
+      ]
+    },
+    {
+      "id": "ang_langganan",
+      "category": "angkringan",
+      "personality": [],
+      "label": "jadi langganan",
+      "cooldownDays": 6,
+      "conditions": {
+        "minTalks": 2
+      },
+      "lines": [
+        "Ini sudah kali ke berapa saya ke sini, ya? Saya mulai hafal bunyi ceretmu."
+      ]
+    },
+    {
+      "id": "gos_rt",
+      "category": "gossip",
+      "personality": [
+        "penggosip",
+        "humoris",
+        "sok_tahu"
+      ],
+      "label": "Pak RT",
+      "cooldownDays": 4,
+      "lines": [
+        "Pak RT katanya mau beli kambing buat lomba. Lomba apa coba?",
+        "Saya tanya, dia cuma senyum. Mencurigakan."
+      ],
+      "responses": [
+        {
+          "id": "kambing",
+          "text": "Lomba kambing paling ganteng?",
+          "lines": [
+            "Kalau iya, kambingnya Pak RT pasti kalah. Kambingnya cemberut terus."
+          ]
+        },
+        {
+          "id": "tanya",
+          "text": "Nanti saya tanya langsung.",
+          "lines": [
+            "Jangan! Nanti ketahuan saya yang cerita."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gos_jemuran",
+      "category": "gossip",
+      "personality": [
+        "penggosip",
+        "humoris"
+      ],
+      "label": "jemuran",
+      "cooldownDays": 4,
+      "lines": [
+        "Jemuran Bu Tini hilang satu. Kaos kaki kiri.",
+        "Sudah tiga minggu warga cari. Ini misteri terbesar gang kita tahun ini."
+      ]
+    },
+    {
+      "id": "gos_pengantin",
+      "category": "gossip",
+      "personality": [
+        "penggosip",
+        "ramah"
+      ],
+      "label": "pengantin",
+      "cooldownDays": 4,
+      "lines": [
+        "Anak Pak Dul mau nikah bulan depan. Tendanya katanya sampai ujung gang.",
+        "Siap-siap, pasti banyak tamu mampir ke sini habis kondangan."
+      ]
+    },
+    {
+      "id": "gos_surti",
+      "category": "gossip",
+      "personality": [
+        "penggosip",
+        "humoris",
+        "skeptis"
+      ],
+      "label": "Bu Surti",
+      "cooldownDays": 4,
+      "lines": [
+        "Bu Surti itu sumber berita paling cepat di kampung. Lebih cepat dari internet.",
+        "Kemarin dia tahu saya potong rambut sebelum saya pulang dari tukang cukur."
+      ]
+    },
+    {
+      "id": "gos_kontes",
+      "category": "gossip",
+      "personality": [
+        "penggosip",
+        "humoris",
+        "ramah"
+      ],
+      "label": "lomba 17-an",
+      "cooldownDays": 4,
+      "lines": [
+        "Tahun lalu lomba panjat pinang dimenangkan tim ibu-ibu.",
+        "Bapak-bapaknya sampai sekarang belum mau bahas."
+      ]
+    },
+    {
+      "id": "gos_tetangga_baru",
+      "category": "gossip",
+      "personality": [
+        "penggosip",
+        "ramah",
+        "humoris"
+      ],
+      "label": "tetangga baru",
+      "cooldownDays": 4,
+      "lines": [
+        "Ada tetangga baru di rumah biru. Tiap pagi dia nyiram tanaman sambil nyanyi opera.",
+        "Tanamannya tumbuh subur. Ayam-ayam jadi bingung."
+      ]
+    },
+    {
+      "id": "gos_arisan",
+      "category": "gossip",
+      "personality": [
+        "penggosip"
+      ],
+      "label": "arisan",
+      "cooldownDays": 4,
+      "lines": [
+        "Arisan kemarin heboh. Yang dapat malah orang yang baru ikut sekali.",
+        "Ibu-ibu langsung curiga. Padahal kocokannya pakai gelas bening."
+      ]
+    },
+    {
+      "id": "gos_kelurahan",
+      "category": "gossip",
+      "personality": [
+        "penggosip",
+        "pengeluh"
+      ],
+      "label": "kelurahan",
+      "cooldownDays": 4,
+      "lines": [
+        "Di kelurahan, printer kami cuma mau jalan kalau dielus dulu.",
+        "Saya sudah lapor. Jawabannya: \"dielus yang lebih sayang\"."
+      ]
+    },
+    {
+      "id": "gos_jodoh",
+      "category": "gossip",
+      "personality": [
+        "penggosip",
+        "ramah"
+      ],
+      "label": "perjodohan",
+      "cooldownDays": 10,
+      "lines": [
+        "Kamu sudah punya pasangan? Saya punya keponakan, pintar masak juga."
+      ],
+      "responses": [
+        {
+          "id": "nanti",
+          "text": "Nanti dulu, Bu.",
+          "lines": [
+            "Ya sudah. Tapi tawaran ini berlaku sampai lebaran."
+          ]
+        },
+        {
+          "id": "fokus",
+          "text": "Lagi fokus usaha.",
+          "lines": [
+            "Bagus, bagus. Keponakan saya juga suka orang yang rajin."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hum_tahu",
+      "category": "humor",
+      "personality": [
+        "humoris"
+      ],
+      "label": "tahu bulat",
+      "cooldownDays": 4,
+      "lines": [
+        "Kenapa tahu goreng selalu tenang?",
+        "Karena dia tahu diri. Ha."
+      ],
+      "responses": [
+        {
+          "id": "ketawa",
+          "text": "Hahaha.",
+          "lines": [
+            "Akhirnya ada yang ketawa. Tiga orang sebelumnya cuma minum teh."
+          ]
+        },
+        {
+          "id": "garing",
+          "text": "Garing.",
+          "lines": [
+            "Garing itu bagus buat gorengan. Jadi lelucon saya cocok di sini."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hum_ojol",
+      "category": "humor",
+      "personality": [
+        "humoris",
+        "perantau"
+      ],
+      "label": "penumpang",
+      "cooldownDays": 4,
+      "lines": [
+        "Tadi penumpang saya minta ngebut. Pas sampai, dia bilang \"kok cepat sekali, saya belum siap\".",
+        "Ternyata dia mau ketemu calon mertua."
+      ]
+    },
+    {
+      "id": "hum_diet",
+      "category": "humor",
+      "personality": [
+        "humoris",
+        "pengeluh"
+      ],
+      "label": "diet",
+      "cooldownDays": 4,
+      "lines": [
+        "Saya lagi diet. Makanya gorengannya cuma empat."
+      ]
+    },
+    {
+      "id": "hum_ayam",
+      "category": "humor",
+      "personality": [
+        "humoris",
+        "pengeluh"
+      ],
+      "label": "ayam tetangga",
+      "cooldownDays": 4,
+      "lines": [
+        "Ayam jago tetangga saya berkokok jam dua pagi. Jam biologisnya kayak mahasiswa."
+      ]
+    },
+    {
+      "id": "hum_sinyal",
+      "category": "humor",
+      "personality": [
+        "humoris",
+        "perantau"
+      ],
+      "label": "sinyal",
+      "cooldownDays": 4,
+      "lines": [
+        "Sinyal di kos saya cuma ada kalau HP diangkat sambil berdiri di kursi.",
+        "Teman kos kira saya lagi berdoa."
+      ]
+    },
+    {
+      "id": "hum_kasir",
+      "category": "humor",
+      "personality": [
+        "humoris"
+      ],
+      "label": "struk",
+      "cooldownDays": 4,
+      "lines": [
+        "Struk belanja orang tadi panjangnya sampai lantai. Dia beli satu permen, sisanya promo."
+      ]
+    },
+    {
+      "id": "hum_mahasiswa",
+      "category": "humor",
+      "personality": [
+        "humoris"
+      ],
+      "label": "IPK",
+      "cooldownDays": 4,
+      "lines": [
+        "IPK saya stabil. Stabil di bawah.",
+        "Kata dosen, konsisten itu penting."
+      ]
+    },
+    {
+      "id": "hum_kopi",
+      "category": "humor",
+      "personality": [
+        "humoris",
+        "perantau"
+      ],
+      "label": "kopi joss",
+      "cooldownDays": 4,
+      "lines": [
+        "Pertama kali lihat kopi joss, saya kira kopinya marah. Kok dimasuki arang.",
+        "Sekarang saya ketagihan. Kopinya yang menang."
+      ]
+    },
+    {
+      "id": "kon_lampu_jalan",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori"
+      ],
+      "label": "lampu jalan",
+      "cooldownDays": 4,
+      "lines": [
+        "Kamu sadar tidak, lampu jalan di sini menyala tepat saat saya lewat?",
+        "Saya yakin lampunya menghitung orang yang begadang. Datanya dikirim ke kelurahan."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Coba saja besok lewat jam satu. Lampunya kedip dua kali. Itu kode."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Wah, masuk akal juga.",
+          "lines": [
+            "Kan! Makanya saya pakai topi kalau lewat. Biar tidak terhitung."
+          ]
+        },
+        {
+          "id": "bukti",
+          "text": "Ada buktinya?",
+          "lines": [
+            "Buktinya Mbak Sari di kelurahan selalu tahu saya pulang jam berapa."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_lampu_bantah",
+      "category": "conspiracy",
+      "personality": [
+        "skeptis"
+      ],
+      "label": "lampu jalan",
+      "cooldownDays": 4,
+      "lines": [
+        "Ada yang bilang lampu jalan di sini menghitung orang begadang. Itu sensor cahaya biasa.",
+        "Kalau benar menghitung, angkanya pasti sudah rusak karena kucing."
+      ]
+    },
+    {
+      "id": "kon_nasi_kucing",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "sok_tahu"
+      ],
+      "label": "asal nasi kucing",
+      "cooldownDays": 4,
+      "lines": [
+        "Kamu tahu kenapa namanya nasi kucing?",
+        "Konon dulu ini makanan kucing-kucing kerajaan. Manusia cuma ikut-ikutan."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Lihat saja kucing kampung. Jalannya kayak bangsawan semua."
+          ]
+        },
+        {
+          "id": "porsi",
+          "text": "Karena porsinya kecil, kan?",
+          "lines": [
+            "Itu versi yang mereka mau kita percaya."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_menara_air",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori"
+      ],
+      "label": "menara air",
+      "cooldownDays": 4,
+      "lines": [
+        "Bulan di atas kampung kita lebih besar dari di kampung sebelah.",
+        "Teori saya: menara air itu sebenarnya kaca pembesar raksasa."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Kamu pernah lihat menara air yang isinya air beneran? Belum, kan?"
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Wah, masuk akal juga.",
+          "lines": [
+            "Makanya bulan purnama di sini terang sekali. Saya sudah ukur pakai penggaris."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sate_bakso",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "humoris"
+      ],
+      "label": "tukang sate & bakso",
+      "cooldownDays": 4,
+      "lines": [
+        "Tukang sate keliling dan tukang bakso keliling itu orang yang sama.",
+        "Coba perhatikan, mereka tidak pernah lewat bersamaan. Cuma ganti topi."
+      ],
+      "responses": [
+        {
+          "id": "bukti",
+          "text": "Ada buktinya?",
+          "lines": [
+            "Suara \"teng-teng\" dan \"sateee\" nadanya sama. Saya sudah rekam."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Pernah lihat mereka berdua di satu tempat? Nah."
+          ]
+        },
+        {
+          "id": "kasihan",
+          "text": "Kasihan, capek dong.",
+          "lines": [
+            "Iya, makanya dia jual dua-duanya. Bisnis."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sate_bantah",
+      "category": "conspiracy",
+      "personality": [
+        "skeptis"
+      ],
+      "label": "tukang sate & bakso",
+      "cooldownDays": 4,
+      "lines": [
+        "Katanya tukang sate dan tukang bakso itu orang yang sama. Saya sudah kenal dua-duanya.",
+        "Yang satu tingginya sedada saya, yang satu harus nunduk masuk pintu. Ganti topi tidak bikin tinggi."
+      ]
+    },
+    {
+      "id": "kon_kerupuk",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "penggosip"
+      ],
+      "label": "toples kerupuk",
+      "cooldownDays": 4,
+      "lines": [
+        "Kerupuk di toples rumah saya selalu berkurang tiap malam Jumat.",
+        "Tidak ada yang mengaku. Jadi pasti ada makhluk yang suka kerupuk."
+      ],
+      "responses": [
+        {
+          "id": "anak",
+          "text": "Mungkin anakmu?",
+          "lines": [
+            "Anak saya alergi kerupuk. Itu yang bikin makin aneh."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Saya pasang benang di tutupnya. Pagi-pagi benangnya putus. Rapi sekali."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_ayam_jam",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "sok_tahu"
+      ],
+      "label": "ayam Pak Lurah",
+      "cooldownDays": 4,
+      "lines": [
+        "Ayam jago Pak Lurah bisa baca jam. Saya serius.",
+        "Tiap kali jam dinding mati, dia berkokok ke arah jam itu."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Kemarin jamnya mati jam empat. Dia berkokok empat kali. Hitung sendiri."
+          ]
+        },
+        {
+          "id": "kebetulan",
+          "text": "Kebetulan saja.",
+          "lines": [
+            "Kebetulan yang terjadi tiga kali itu namanya jadwal."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sinyal",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori"
+      ],
+      "label": "sinyal hilang",
+      "cooldownDays": 4,
+      "lines": [
+        "Sinyal di gang ini selalu hilang jam sembilan malam. Tepat.",
+        "Saya curiga itu jam burung hantu nelepon keluarganya."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Kamu pernah dengar burung hantu sesudah jam sembilan? Mereka sibuk ngobrol."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Wah, masuk akal juga.",
+          "lines": [
+            "Saya sudah minta mereka gantian jam. Belum dibalas."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sinyal_bantah",
+      "category": "conspiracy",
+      "personality": [
+        "skeptis"
+      ],
+      "label": "sinyal hilang",
+      "cooldownDays": 4,
+      "lines": [
+        "Sinyal jam sembilan hilang itu karena semua orang streaming sinetron. Bukan burung hantu.",
+        "Saya tukang servis. Saya tahu isi menara pemancar, isinya kabel, bukan sarang."
+      ]
+    },
+    {
+      "id": "kon_teh_bulan",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "filsuf",
+        "penggosip"
+      ],
+      "label": "gula Mbah Kardi",
+      "cooldownDays": 4,
+      "lines": [
+        "Konon teh Mbah Kardi enak karena gulanya dari bulan.",
+        "Dia selalu belanja gula tengah malam. Siapa yang jual gula tengah malam?"
+      ],
+      "responses": [
+        {
+          "id": "warung",
+          "text": "Warung 24 jam?",
+          "lines": [
+            "Di tahun delapan puluhan? Coba pikir."
+          ]
+        },
+        {
+          "id": "rahasia",
+          "text": "Saya harus cari tahu.",
+          "lines": [
+            "Kalau ketemu, bagi satu sendok, ya."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_ojol_hujan",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "perantau",
+        "humoris"
+      ],
+      "label": "motor tahu hujan",
+      "cooldownDays": 4,
+      "lines": [
+        "Motor saya bisa merasakan hujan. Sepuluh menit sebelum hujan, dia susah distarter.",
+        "Aplikasi cuaca kalah sama motor saya."
+      ],
+      "responses": [
+        {
+          "id": "aki",
+          "text": "Mungkin akinya lemah.",
+          "lines": [
+            "Aki itu cuma alasan motor. Dia sebenarnya peramal."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Besok kalau motor saya mogok, angkat jemuranmu."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_fotokopi",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "humoris"
+      ],
+      "label": "tukang fotokopi",
+      "cooldownDays": 4,
+      "lines": [
+        "Toko fotokopi di ujung itu buka dua puluh empat jam tapi tidak pernah ada yang lihat pemiliknya.",
+        "Saya rasa dia sendiri juga hasil fotokopi."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Kertasnya selalu hangat. Padahal mesinnya mati."
+          ]
+        },
+        {
+          "id": "takut",
+          "text": "Serem juga.",
+          "lines": [
+            "Tenang, dia ramah. Cuma agak pucat, kayak kertas HVS."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_lumut",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "sok_tahu"
+      ],
+      "label": "peta di tembok",
+      "cooldownDays": 4,
+      "lines": [
+        "Lumut di tembok pos ronda membentuk peta. Saya yakin itu peta harta.",
+        "Tanda silangnya tepat di bawah pohon jambu Pak RW."
+      ],
+      "responses": [
+        {
+          "id": "gali",
+          "text": "Mau digali?",
+          "lines": [
+            "Belum berani. Pak RW tidur siang di bawah pohon itu."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Lumutnya tumbuh lagi persis sama setelah dicat. Itu bukan kebetulan."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_lumut_bantah",
+      "category": "conspiracy",
+      "personality": [
+        "skeptis"
+      ],
+      "label": "peta di tembok",
+      "cooldownDays": 4,
+      "lines": [
+        "Ada yang bilang lumut pos ronda itu peta harta. Saya sudah foto dan bandingkan.",
+        "Kalau diputar sedikit, bentuknya kayak kucing tidur. Hartanya mungkin kucing."
+      ]
+    },
+    {
+      "id": "kon_genteng_surti",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "humoris",
+        "penggosip"
+      ],
+      "label": "genteng Bu Surti",
+      "cooldownDays": 4,
+      "lines": [
+        "Kenapa Bu Surti tahu semua berita? Saya punya teori.",
+        "Ada antena kecil di gentengnya. Itu penangkap gosip."
+      ],
+      "responses": [
+        {
+          "id": "tv",
+          "text": "Antena TV, kali.",
+          "lines": [
+            "TV-nya rusak dari tahun lalu. Antenanya masih bergerak sendiri."
+          ]
+        },
+        {
+          "id": "jangan",
+          "text": "Jangan sampai dia dengar.",
+          "lines": [
+            "Terlambat. Pasti dia sudah tahu."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_bebek",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "humoris"
+      ],
+      "label": "bebek sawah",
+      "cooldownDays": 4,
+      "lines": [
+        "Bebek di sawah belakang itu berbaris rapi sekali. Terlalu rapi.",
+        "Saya curiga mereka pensiunan tentara burung."
+      ],
+      "responses": [
+        {
+          "id": "angon",
+          "text": "Ada yang ngangon, kan?",
+          "lines": [
+            "Itu komandannya. Pakai topi caping supaya tidak ketahuan."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Wah, masuk akal juga.",
+          "lines": [
+            "Kalau lewat, beri hormat. Mereka balas, lho."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_jam_gang",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "filsuf"
+      ],
+      "label": "angin malam",
+      "cooldownDays": 4,
+      "conditions": {
+        "after": 1260
+      },
+      "lines": [
+        "Angin di gang ini punya jadwal. Jam sepuluh lewat lima selalu ada angin dingin.",
+        "Saya rasa itu angin dari kota sebelah yang pulang kerja."
+      ]
+    },
+    {
+      "id": "kon_kucing_mata",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "sok_tahu"
+      ],
+      "label": "kucing mata-mata",
+      "cooldownDays": 4,
+      "conditions": {
+        "pet": true
+      },
+      "lines": [
+        "Kucing-kucing liar itu mata-mata warung sebelah.",
+        "Mereka hafal menu kita. Lihat, yang dicuri selalu yang paling laris."
+      ],
+      "responses": [
+        {
+          "id": "lapar",
+          "text": "Mungkin cuma lapar.",
+          "lines": [
+            "Lapar kok pilih-pilih? Itu riset pasar."
+          ]
+        },
+        {
+          "id": "kucing_kita",
+          "text": "Kita punya kucing juga.",
+          "lines": [
+            "Bagus. Itu agen ganda kita."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_kucing_bantah",
+      "category": "conspiracy",
+      "personality": [
+        "skeptis"
+      ],
+      "label": "kucing mata-mata",
+      "cooldownDays": 4,
+      "lines": [
+        "Teori kucing mata-mata itu lucu, tapi kucing cuma suka yang baunya paling enak.",
+        "Kalau mereka mata-mata, laporannya pasti cuma \"ikan, ikan, tidur\"."
+      ]
+    },
+    {
+      "id": "kon_pohon_beringin",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "filsuf"
+      ],
+      "label": "beringin tua",
+      "cooldownDays": 4,
+      "lines": [
+        "Pohon beringin di lapangan itu bisa pindah sedikit tiap tahun.",
+        "Dulu dekat tiang listrik, sekarang dekat warung. Dia mendekati gorengan."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Akarnya itu kakinya. Pelan, tapi pasti."
+          ]
+        },
+        {
+          "id": "gorengan",
+          "text": "Siapa yang tidak?",
+          "lines": [
+            "Nah, kamu mengerti. Kita harus siapkan tempe satu untuk dia."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sok_tahu_bukti",
+      "category": "conspiracy",
+      "personality": [
+        "sok_tahu"
+      ],
+      "label": "bukti ilmiah",
+      "cooldownDays": 4,
+      "lines": [
+        "Semua teori di kampung ini bisa dijelaskan pakai ilmu. Saya baca di internet.",
+        "Misalnya teh Mbah Kardi enak karena airnya dari sumur yang menghadap timur. Arah itu penting."
+      ],
+      "responses": [
+        {
+          "id": "sumber",
+          "text": "Baca di mana?",
+          "lines": [
+            "Di grup keluarga. Itu sumber paling terpercaya kedua setelah Bu Surti."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Coba kamu minum air menghadap barat. Beda, kan? Beda."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_skeptis_umum",
+      "category": "conspiracy",
+      "personality": [
+        "skeptis",
+        "filsuf"
+      ],
+      "label": "teori-teori",
+      "cooldownDays": 4,
+      "lines": [
+        "Kampung ini punya lebih banyak teori daripada penduduk.",
+        "Tapi saya senang. Teori-teori aneh itu bikin malam tidak membosankan."
+      ],
+      "responses": [
+        {
+          "id": "favorit",
+          "text": "Teori favoritmu?",
+          "lines": [
+            "Tukang sate dan tukang bakso. Itu yang paling susah dibantah."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Ada yang benar, kali.",
+          "lines": [
+            "Mungkin. Tapi menara air tetap menara air."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_stasiun",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "sok_tahu",
+        "filsuf"
+      ],
+      "label": "kereta terakhir",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "stasiun"
+        ]
+      },
+      "lines": [
+        "Kereta terakhir malam ini selalu telat tiga menit. Tiap hari.",
+        "Kalau tiap hari, itu bukan telat. Itu jadwal rahasia."
+      ]
+    },
+    {
+      "id": "kon_pasar",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "humoris",
+        "penggosip"
+      ],
+      "label": "timbangan pasar",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "pasar"
+        ]
+      },
+      "lines": [
+        "Timbangan di pasar itu punya perasaan. Kalau pembelinya senyum, beratnya lebih."
+      ],
+      "responses": [
+        {
+          "id": "coba",
+          "text": "Besok saya coba.",
+          "lines": [
+            "Senyum yang tulus, ya. Timbangan bisa membedakan."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_bianglala",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "penggosip",
+        "humoris"
+      ],
+      "label": "bianglala",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "pasar-malam"
+        ]
+      },
+      "lines": [
+        "Bianglala itu berputar sedikit lebih cepat kalau ada pasangan baru di atas.",
+        "Operatornya bilang tidak. Tapi operatornya juga senyum-senyum."
+      ]
+    },
+    {
+      "id": "kon_stadion",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "humoris"
+      ],
+      "label": "lampu stadion",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "dekat-stadion-bola"
+        ]
+      },
+      "lines": [
+        "Lampu stadion itu sengaja dinyalakan biar burung-burung ikut nonton.",
+        "Pernah lihat burung tidur pas ada pertandingan? Tidak pernah."
+      ]
+    },
+    {
+      "id": "kon_kampus",
+      "category": "conspiracy",
+      "personality": [
+        "penganut_teori",
+        "humoris",
+        "sok_tahu"
+      ],
+      "label": "gedung kampus",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "kampus"
+        ]
+      },
+      "lines": [
+        "Lantai empat gedung kampus itu tidak ada di denah. Tapi lampunya selalu nyala.",
+        "Katanya itu tempat dosen menyimpan nilai yang belum keluar."
+      ],
+      "responses": [
+        {
+          "id": "nilai",
+          "text": "Nilai saya ada di sana?",
+          "lines": [
+            "Pasti. Bersama nilai saya dari tiga semester lalu."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cuaca_hujan",
+      "category": "weather",
+      "personality": [],
+      "label": "hujan",
+      "cooldownDays": 4,
+      "conditions": {
+        "weather": [
+          "hujan"
+        ]
+      },
+      "lines": [
+        "Hujan begini paling enak minum yang hangat sambil dengar air jatuh di terpal."
+      ]
+    },
+    {
+      "id": "cuaca_hujan_keluh",
+      "category": "weather",
+      "personality": [
+        "pengeluh",
+        "perantau"
+      ],
+      "label": "hujan",
+      "cooldownDays": 4,
+      "conditions": {
+        "weather": [
+          "hujan"
+        ]
+      },
+      "lines": [
+        "Hujan lagi. Celana saya basah sampai lutut.",
+        "Tapi sudah sampai sini. Masa pulang."
+      ]
+    },
+    {
+      "id": "cuaca_panas",
+      "category": "weather",
+      "personality": [],
+      "label": "gerah",
+      "cooldownDays": 4,
+      "conditions": {
+        "weather": [
+          "panas"
+        ]
+      },
+      "lines": [
+        "Panasnya hari ini bikin aspal kelihatan bergelombang.",
+        "Es teh di sini rasanya kayak hadiah."
+      ]
+    },
+    {
+      "id": "cuaca_cerah",
+      "category": "weather",
+      "personality": [
+        "filsuf",
+        "ramah",
+        "pendiam",
+        "perantau"
+      ],
+      "label": "langit cerah",
+      "cooldownDays": 4,
+      "conditions": {
+        "weather": [
+          "cerah"
+        ]
+      },
+      "lines": [
+        "Langit cerah begini, bintangnya kelihatan. Jarang-jarang."
+      ]
+    },
+    {
+      "id": "cuaca_mendung",
+      "category": "weather",
+      "personality": [
+        "filsuf",
+        "humoris",
+        "pendiam"
+      ],
+      "label": "mendung",
+      "cooldownDays": 4,
+      "conditions": {
+        "weather": [
+          "berawan"
+        ]
+      },
+      "lines": [
+        "Mendung tapi tidak hujan. Kayak orang mau ngomong tapi ragu."
+      ]
+    },
+    {
+      "id": "acara_nobar",
+      "category": "event",
+      "personality": [],
+      "label": "nonton bareng",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "nobar_bola"
+        ]
+      },
+      "lines": [
+        "Habis nobar tadi seru sekali. Satu gang teriak bareng.",
+        "Wasitnya tetap salah, tapi kita senang."
+      ]
+    },
+    {
+      "id": "acara_listrik",
+      "category": "event",
+      "personality": [],
+      "label": "mati lampu",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "listrik_padam"
+        ]
+      },
+      "lines": [
+        "Listrik padam, tapi gerobakmu tetap terang. Kamu jadi pahlawan malam ini."
+      ]
+    },
+    {
+      "id": "acara_cabai",
+      "category": "event",
+      "personality": [],
+      "label": "cabai mahal",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "cabai_mahal"
+        ]
+      },
+      "lines": [
+        "Cabai mahal sekali. Di rumah sambalnya sekarang warna oranye muda.",
+        "Untung sambal di sini masih merah."
+      ]
+    },
+    {
+      "id": "acara_konser",
+      "category": "event",
+      "personality": [],
+      "label": "konser dangdut",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "konser_dangdut"
+        ]
+      },
+      "lines": [
+        "Konser dangdut tadi bikin kaki saya goyang sendiri sampai sini."
+      ]
+    },
+    {
+      "id": "acara_kembang_api",
+      "category": "event",
+      "personality": [],
+      "label": "kembang api",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "kembang_api"
+        ]
+      },
+      "lines": [
+        "Kembang api tadi bagus. Kucing-kucing pada sembunyi di bawah bangku."
+      ]
+    },
+    {
+      "id": "acara_hajatan",
+      "category": "event",
+      "personality": [],
+      "label": "hajatan",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "hajatan"
+        ]
+      },
+      "lines": [
+        "Dari hajatan tadi saya bawa pulang tiga kotak nasi. Tapi tetap mampir ke sini.",
+        "Nasi kotak itu buat besok. Malam ini milik angkringan."
+      ]
+    },
+    {
+      "id": "acara_larut",
+      "category": "weather",
+      "personality": [
+        "filsuf",
+        "pendiam",
+        "perantau"
+      ],
+      "label": "larut malam",
+      "cooldownDays": 4,
+      "conditions": {
+        "after": 1440
+      },
+      "lines": [
+        "Sudah lewat tengah malam. Yang masih di sini pasti orang yang punya banyak pikiran.",
+        "Atau orang yang tidak mau pulang ke kos yang sepi."
+      ]
+    },
+    {
+      "id": "acara_akhir_pekan",
+      "category": "weather",
+      "personality": [],
+      "label": "akhir pekan",
+      "cooldownDays": 4,
+      "conditions": {
+        "weekend": true
+      },
+      "lines": [
+        "Akhir pekan begini, rasanya sah begadang."
+      ]
+    },
+    {
+      "id": "lok_rsj",
+      "category": "location",
+      "personality": [
+        "ramah",
+        "filsuf",
+        "pendiam"
+      ],
+      "label": "dekat RSJ",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "dekat-rsj"
+        ]
+      },
+      "lines": [
+        "Kerja di RSJ itu butuh sabar. Pasien kami sebenarnya orang-orang baik yang sedang berjuang.",
+        "Terima kasih ya, kalau ada yang bingung mampir, kamu tetap sopan."
+      ]
+    },
+    {
+      "id": "lok_mabes",
+      "category": "location",
+      "personality": [
+        "humoris",
+        "pengeluh"
+      ],
+      "label": "dekat Mabes",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "dekat-mabes"
+        ]
+      },
+      "lines": [
+        "Di sini aman, ya. Tiap lima menit ada yang patroli.",
+        "Tapi saya jadi grogi makan gorengan. Rasanya diawasi."
+      ]
+    },
+    {
+      "id": "lok_stasiun",
+      "category": "location",
+      "personality": [],
+      "label": "stasiun",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "stasiun"
+        ]
+      },
+      "lines": [
+        "Saya baru turun kereta. Angkringan dekat stasiun itu seperti ucapan selamat datang."
+      ]
+    },
+    {
+      "id": "lok_pasar",
+      "category": "location",
+      "personality": [],
+      "label": "pasar",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "pasar"
+        ]
+      },
+      "lines": [
+        "Pedagang pasar mulai siap-siap jam tiga pagi. Saya mampir dulu isi tenaga."
+      ]
+    },
+    {
+      "id": "lok_kampus",
+      "category": "location",
+      "personality": [],
+      "label": "kampus",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "kampus"
+        ]
+      },
+      "lines": [
+        "Dekat kampus, angkringan itu perpustakaan kedua. Bedanya di sini boleh ribut."
+      ]
+    },
+    {
+      "id": "lok_pasar_malam",
+      "category": "location",
+      "personality": [],
+      "label": "pasar malam",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "pasar-malam"
+        ]
+      },
+      "lines": [
+        "Saya habis naik komidi putar tiga kali. Kepala masih muter.",
+        "Teh manis dulu biar dunia berhenti."
+      ]
+    },
+    {
+      "id": "lok_stadion",
+      "category": "location",
+      "personality": [],
+      "label": "stadion",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "dekat-stadion-bola"
+        ]
+      },
+      "lines": [
+        "Suara penonton dari stadion sampai ke sini. Kayaknya tim tuan rumah menang."
+      ]
+    },
+    {
+      "id": "ingat_lanjut",
+      "category": "returning",
+      "personality": [],
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Eh, kamu lagi. Waktu itu kita ngobrolin {lastTopic}, kan?",
+        "Saya masih kepikiran. Malam ini cerita yang lain saja."
+      ]
+    },
+    {
+      "id": "ingat_teori",
+      "category": "returning",
+      "personality": [
+        "penganut_teori"
+      ],
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Kamu! Saya sudah selidiki lagi soal {lastTopic}. Makin yakin."
+      ]
+    },
+    {
+      "id": "ingat_skeptis",
+      "category": "returning",
+      "personality": [
+        "skeptis"
+      ],
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Kemarin ada yang tanya soal {lastTopic} ke saya. Saya jawab pakai logika. Mereka kecewa."
+      ]
+    },
+    {
+      "id": "ingat_pendiam",
+      "category": "returning",
+      "personality": [
+        "pendiam"
+      ],
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Malam.",
+        "...Teh yang kemarin enak."
+      ]
+    }
+  ]
+}

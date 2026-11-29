@@ -1,0 +1,247 @@
+{
+ "name": "rides",
+ "group": "buildings",
+ "frameWidth": 192,
+ "frameHeight": 254,
+ "columns": 3,
+ "density": 2,
+ "frames": [
+  "ferris_wheel",
+  "carousel",
+  "string_lights"
+ ],
+ "usage": "Bianglala, komidi putar, lampu hias pasar malam.",
+ "anchors": {
+  "ferris_wheel": [
+   80,
+   183
+  ],
+  "carousel": [
+   88,
+   54
+  ],
+  "string_lights": [
+   127,
+   61
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_ferris_wheel_default": "ferris_wheel",
+  "obj_carousel_default": "carousel",
+  "obj_string_lights_default": "string_lights"
+ },
+ "spriteMeta": {
+  "obj_ferris_wheel_default": {
+   "lights": [
+    {
+     "x": 69.08306258069712,
+     "y": 16,
+     "z": 67.13878921657282,
+     "radius": 30,
+     "color": "#d8584a",
+     "intensity": 0.55,
+     "flicker": 0.15,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": 49.41643944059529,
+     "y": 16,
+     "z": 96.34063909434155,
+     "radius": 30,
+     "color": "#e9c25a",
+     "intensity": 0.55,
+     "flicker": 0.15,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": 14.86121078342719,
+     "y": 16,
+     "z": 103.08306258069712,
+     "radius": 30,
+     "color": "#4f78b0",
+     "intensity": 0.55,
+     "flicker": 0.15,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": -14.340639094341562,
+     "y": 16,
+     "z": 83.41643944059528,
+     "radius": 30,
+     "color": "#5ea35e",
+     "intensity": 0.55,
+     "flicker": 0.15,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": -21.083062580697117,
+     "y": 16,
+     "z": 48.86121078342718,
+     "radius": 30,
+     "color": "#d27aa0",
+     "intensity": 0.55,
+     "flicker": 0.15,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": -1.416439440595287,
+     "y": 16,
+     "z": 19.65936090565844,
+     "radius": 30,
+     "color": "#de7d52",
+     "intensity": 0.55,
+     "flicker": 0.15,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": 33.13878921657282,
+     "y": 16,
+     "z": 12.916937419302883,
+     "radius": 30,
+     "color": "#9177b4",
+     "intensity": 0.55,
+     "flicker": 0.15,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": 62.34063909434156,
+     "y": 16,
+     "z": 32.58356055940471,
+     "radius": 30,
+     "color": "#5fb8b0",
+     "intensity": 0.55,
+     "flicker": 0.15,
+     "glow": true,
+     "glowScale": 0.3
+    }
+   ]
+  },
+  "obj_carousel_default": {
+   "lights": [
+    {
+     "x": 46.10546385606924,
+     "y": 33.34604021540761,
+     "z": 32,
+     "radius": 34,
+     "color": "#ff8ae0",
+     "intensity": 0.5,
+     "flicker": 0.1,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": 26.958823676700643,
+     "y": 47.81691336949849,
+     "z": 32,
+     "radius": 34,
+     "color": "#ffd34a",
+     "intensity": 0.5,
+     "flicker": 0.1,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": 4.853359820631404,
+     "y": 38.47087315409088,
+     "z": 32,
+     "radius": 34,
+     "color": "#ff8ae0",
+     "intensity": 0.5,
+     "flicker": 0.1,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": 1.894536143930754,
+     "y": 14.653959784592393,
+     "z": 32,
+     "radius": 34,
+     "color": "#ffd34a",
+     "intensity": 0.5,
+     "flicker": 0.1,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": 21.041176323299354,
+     "y": 0.18308663050151708,
+     "z": 32,
+     "radius": 34,
+     "color": "#ff8ae0",
+     "intensity": 0.5,
+     "flicker": 0.1,
+     "glow": true,
+     "glowScale": 0.3
+    },
+    {
+     "x": 43.1466401793686,
+     "y": 9.529126845909136,
+     "z": 32,
+     "radius": 34,
+     "color": "#ffd34a",
+     "intensity": 0.5,
+     "flicker": 0.1,
+     "glow": true,
+     "glowScale": 0.3
+    }
+   ]
+  },
+  "obj_string_lights_default": {
+   "lights": [
+    {
+     "x": 1.7,
+     "y": 8.45,
+     "z": 26.32121597344437,
+     "radius": 28,
+     "color": "#9cc3d3",
+     "intensity": 0.45,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.25
+    },
+    {
+     "x": 1.7,
+     "y": 23.95,
+     "z": 22.532843272420994,
+     "radius": 28,
+     "color": "#e9c25a",
+     "intensity": 0.45,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.25
+    },
+    {
+     "x": 1.7,
+     "y": 39.45,
+     "z": 22.532843272420994,
+     "radius": 28,
+     "color": "#d8584a",
+     "intensity": 0.45,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.25
+    },
+    {
+     "x": 1.7,
+     "y": 54.95,
+     "z": 26.32121597344437,
+     "radius": 28,
+     "color": "#d27aa0",
+     "intensity": 0.45,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.25
+    }
+   ]
+  }
+ },
+ "exportHash": "b3633766d6047cba"
+}

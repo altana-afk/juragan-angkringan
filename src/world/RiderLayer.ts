@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import type { GameState } from '../core/GameState';
 import { RIDER_KEYS } from '../graphics/art/props';
-import { applyAnchor } from '../graphics/TextureFactory';
+import { addArtImage } from '../graphics/TextureFactory';
 import { tileToWorld } from '../iso/IsoMath';
 import { activeTrip } from '../systems/CourierSystem';
 import { entityDepth } from './depth';
@@ -117,8 +117,7 @@ export class RiderLayer {
 
   private spawn(id: string, road: RoadLine): Rider {
     const key = id === 'kurir' ? RIDER_KEYS.kurir : RIDER_KEYS.ojol;
-    const sprite = this.scene.add.image(0, 0, key);
-    applyAnchor(sprite, key);
+    const sprite = addArtImage(this.scene, 0, 0, key);
     const used = new Set([...this.riders.values()].filter((r) => r.phase !== 'leave').map((r) => r.slot));
     let slot = id === 'kurir' ? 0 : 1;
     while (used.has(slot)) slot++;
