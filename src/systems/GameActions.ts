@@ -45,6 +45,8 @@ import {
   type TalkResult,
 } from './StorySystem';
 
+import { completeGardiScene, refreshGardi } from './GardiStorySystem';
+import type { GardiActDef } from '../data/gardi';
 import { acceptOrder, dispatchCourier, rejectOrder, resetOnlineDay, setDeliveryMode, tickOnline, type OnlineTickEvent } from './OnlineOrderSystem';
 import { rollOnlineEvent } from './OnlineEventSystem';
 import type { Branch, DeliveryMode, OnlineOrder } from '../core/GameState';
@@ -97,6 +99,7 @@ export class GameActions {
         if (draft.bankrupt) throw new GameRuleError('bankrupt', tr('Usaha sudah bangkrut. Mulai permainan baru.'));
         value = apply(draft);
         story = refreshStory(draft);
+        refreshGardi(draft);
         opened = refreshUnlocks(draft, this.catalog);
       });
     } catch (error) {
@@ -447,6 +450,14 @@ export class GameActions {
     const res = this.run('cerita-obrol', (draft) => applyTalk(draft, who, newsId), () => '');
     if (res.ok && res.value.stageUp !== null) this.onStory({ stageUp: { who, stage: res.value.stageUp } });
     return res;
+  }
+
+  /**
+   * Side story Gardi: dialog babak sudah ditutup sampai akhir → catat babak selesai (sekali saja).
+   * Tidak mengubah uang, stok, popularitas, atau hasil minigame.
+   */
+  gardiSceneDone(act: number): ActionResult<GardiActDef> {
+    return this.run('gardi-babak', (draft) => completeGardiScene(draft, act), () => '');
   }
 
   /** Obrolan dengan warga acak selesai: catat untuk cooldown & ingatan warga. Tanpa efek ekonomi. */

@@ -12,6 +12,9 @@ import {
   fitsInMap,
   moveSelection,
   nudgeSelection,
+  currentBillboardType,
+  currentBillboardVariant,
+  placeBillboard,
   placeObject,
   placementFor,
   snapTo,
@@ -35,7 +38,7 @@ type Gesture =
   | { kind: 'paint'; changed: boolean }
   | { kind: 'rect'; from: Point; to: Point };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', b: 'terrain', o: 'object', p: 'anchor' };
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', b: 'terrain', o: 'object', p: 'anchor', i: 'billboard' };
 
 export function attachInput(canvas: HTMLCanvasElement, state: EditorState, view: Viewport, hooks: InputHooks): void {
   let gesture: Gesture | null = null;
@@ -92,10 +95,12 @@ export function attachInput(canvas: HTMLCanvasElement, state: EditorState, view:
       const o = state.tool === 'select' && !p ? view.hitObject(s.x, s.y) : null;
       view.hover = p ?? (o ? { k: 'object', uid: o.uid } : null);
       canvas.style.cursor = view.hover ? 'move' : state.tool === 'anchor' ? 'crosshair' : 'default';
-    } else if (state.tool === 'object') {
+    } else if (state.tool === 'object' || state.tool === 'billboard') {
       const t = view.screenToTile(s.x, s.y);
-      const pos = placementFor(state, state.objType, t);
-      view.ghost = { type: state.objType, variant: state.objVariant, x: pos.x, y: pos.y, valid: fitsInMap(state, state.objType, pos.x, pos.y) };
+      const type = state.tool === 'billboard' ? currentBillboardType(state) : state.objType;
+      const variant = state.tool === 'billboard' ? currentBillboardVariant(state, type) : state.objVariant;
+      const pos = placementFor(state, type, t);
+      view.ghost = { type, variant, x: pos.x, y: pos.y, valid: fitsInMap(state, type, pos.x, pos.y) };
       canvas.style.cursor = 'crosshair';
     } else if (state.tool === 'terrain') {
       view.brushTiles = brushTilesAt(tile);
@@ -148,6 +153,13 @@ export function attachInput(canvas: HTMLCanvasElement, state: EditorState, view:
       if (e.button !== 0) return;
       const obj = placeObject(state, tile);
       hooks.status(obj ? `${objectType(obj.type).label} dipasang di (${obj.x}, ${obj.y}).` : 'Tidak bisa dipasang: objek keluar dari batas peta.');
+      return;
+    }
+
+    if (state.tool === 'billboard') {
+      if (e.button !== 0) return;
+      const obj = placeBillboard(state, tile);
+      hooks.status(obj ? `${objectType(obj.type).label} "${obj.id}" dipasang di (${obj.x}, ${obj.y}). Periksa tab Cek.` : 'Tidak bisa dipasang: billboard keluar dari batas peta.');
       return;
     }
 

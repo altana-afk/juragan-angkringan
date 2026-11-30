@@ -1,0 +1,233 @@
+{
+ "name": "ad_placeholders",
+ "group": "props",
+ "frameWidth": 144,
+ "frameHeight": 48,
+ "columns": 6,
+ "density": 2,
+ "frames": [
+  "48x24_sedot_wc",
+  "48x24_kopi_jos",
+  "48x24_les_privat",
+  "48x24_servis_hp",
+  "48x24_jamu",
+  "48x24_disewakan",
+  "96x48_sedot_wc",
+  "96x48_kopi_jos",
+  "96x48_les_privat",
+  "96x48_servis_hp",
+  "96x48_jamu",
+  "96x48_disewakan",
+  "144x48_sedot_wc",
+  "144x48_kopi_jos",
+  "144x48_les_privat",
+  "144x48_servis_hp",
+  "144x48_jamu",
+  "144x48_disewakan",
+  "64x36_sedot_wc",
+  "64x36_kopi_jos",
+  "64x36_les_privat",
+  "64x36_servis_hp",
+  "64x36_jamu",
+  "64x36_disewakan",
+  "56x28_sedot_wc",
+  "56x28_kopi_jos",
+  "56x28_les_privat",
+  "56x28_servis_hp",
+  "56x28_jamu",
+  "56x28_disewakan",
+  "96x32_sedot_wc",
+  "96x32_kopi_jos",
+  "96x32_les_privat",
+  "96x32_servis_hp",
+  "96x32_jamu",
+  "96x32_disewakan"
+ ],
+ "usage": "Placeholder dekoratif area iklan billboard (iklan fiktif kampung + DISEWAKAN). Digambar datar; game menggesernya.",
+ "anchors": {
+  "48x24_sedot_wc": [
+   0,
+   0
+  ],
+  "48x24_kopi_jos": [
+   0,
+   0
+  ],
+  "48x24_les_privat": [
+   0,
+   0
+  ],
+  "48x24_servis_hp": [
+   0,
+   0
+  ],
+  "48x24_jamu": [
+   0,
+   0
+  ],
+  "48x24_disewakan": [
+   0,
+   0
+  ],
+  "96x48_sedot_wc": [
+   0,
+   0
+  ],
+  "96x48_kopi_jos": [
+   0,
+   0
+  ],
+  "96x48_les_privat": [
+   0,
+   0
+  ],
+  "96x48_servis_hp": [
+   0,
+   0
+  ],
+  "96x48_jamu": [
+   0,
+   0
+  ],
+  "96x48_disewakan": [
+   0,
+   0
+  ],
+  "144x48_sedot_wc": [
+   0,
+   0
+  ],
+  "144x48_kopi_jos": [
+   0,
+   0
+  ],
+  "144x48_les_privat": [
+   0,
+   0
+  ],
+  "144x48_servis_hp": [
+   0,
+   0
+  ],
+  "144x48_jamu": [
+   0,
+   0
+  ],
+  "144x48_disewakan": [
+   0,
+   0
+  ],
+  "64x36_sedot_wc": [
+   0,
+   0
+  ],
+  "64x36_kopi_jos": [
+   0,
+   0
+  ],
+  "64x36_les_privat": [
+   0,
+   0
+  ],
+  "64x36_servis_hp": [
+   0,
+   0
+  ],
+  "64x36_jamu": [
+   0,
+   0
+  ],
+  "64x36_disewakan": [
+   0,
+   0
+  ],
+  "56x28_sedot_wc": [
+   0,
+   0
+  ],
+  "56x28_kopi_jos": [
+   0,
+   0
+  ],
+  "56x28_les_privat": [
+   0,
+   0
+  ],
+  "56x28_servis_hp": [
+   0,
+   0
+  ],
+  "56x28_jamu": [
+   0,
+   0
+  ],
+  "56x28_disewakan": [
+   0,
+   0
+  ],
+  "96x32_sedot_wc": [
+   0,
+   0
+  ],
+  "96x32_kopi_jos": [
+   0,
+   0
+  ],
+  "96x32_les_privat": [
+   0,
+   0
+  ],
+  "96x32_servis_hp": [
+   0,
+   0
+  ],
+  "96x32_jamu": [
+   0,
+   0
+  ],
+  "96x32_disewakan": [
+   0,
+   0
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "adph_48x24_sedot_wc": "48x24_sedot_wc",
+  "adph_48x24_kopi_jos": "48x24_kopi_jos",
+  "adph_48x24_les_privat": "48x24_les_privat",
+  "adph_48x24_servis_hp": "48x24_servis_hp",
+  "adph_48x24_jamu": "48x24_jamu",
+  "adph_48x24_disewakan": "48x24_disewakan",
+  "adph_96x48_sedot_wc": "96x48_sedot_wc",
+  "adph_96x48_kopi_jos": "96x48_kopi_jos",
+  "adph_96x48_les_privat": "96x48_les_privat",
+  "adph_96x48_servis_hp": "96x48_servis_hp",
+  "adph_96x48_jamu": "96x48_jamu",
+  "adph_96x48_disewakan": "96x48_disewakan",
+  "adph_144x48_sedot_wc": "144x48_sedot_wc",
+  "adph_144x48_kopi_jos": "144x48_kopi_jos",
+  "adph_144x48_les_privat": "144x48_les_privat",
+  "adph_144x48_servis_hp": "144x48_servis_hp",
+  "adph_144x48_jamu": "144x48_jamu",
+  "adph_144x48_disewakan": "144x48_disewakan",
+  "adph_64x36_sedot_wc": "64x36_sedot_wc",
+  "adph_64x36_kopi_jos": "64x36_kopi_jos",
+  "adph_64x36_les_privat": "64x36_les_privat",
+  "adph_64x36_servis_hp": "64x36_servis_hp",
+  "adph_64x36_jamu": "64x36_jamu",
+  "adph_64x36_disewakan": "64x36_disewakan",
+  "adph_56x28_sedot_wc": "56x28_sedot_wc",
+  "adph_56x28_kopi_jos": "56x28_kopi_jos",
+  "adph_56x28_les_privat": "56x28_les_privat",
+  "adph_56x28_servis_hp": "56x28_servis_hp",
+  "adph_56x28_jamu": "56x28_jamu",
+  "adph_56x28_disewakan": "56x28_disewakan",
+  "adph_96x32_sedot_wc": "96x32_sedot_wc",
+  "adph_96x32_kopi_jos": "96x32_kopi_jos",
+  "adph_96x32_les_privat": "96x32_les_privat",
+  "adph_96x32_servis_hp": "96x32_servis_hp",
+  "adph_96x32_jamu": "96x32_jamu",
+  "adph_96x32_disewakan": "96x32_disewakan"
+ },
+ "exportHash": "b5efc15d2a4e0d73"
+}

@@ -3,8 +3,19 @@
  * Setiap fungsi membuat checkpoint riwayat sendiri.
  */
 import type { Point } from '../../../src/iso/IsoMath';
+import { adSlot, defaultSlotFor } from '../../../src/ads/billboard/BillboardConfig';
+import {
+  axisForFacing,
+  billboardInfo,
+  billboardTypeId,
+  isBillboardType,
+  sizesFor,
+  type BillboardFacing,
+  type BillboardKind,
+  type BillboardSize,
+} from '../../../src/ads/billboard/billboardTypes';
 import { objectType, type ObjectTypeId } from '../../../src/world/objectTypes';
-import { nextUid, round, uniqueId, type EObject } from './model';
+import { nextBillboardId, nextUid, round, uniqueId, type EObject } from './model';
 import { selPoint, type EditorState, type Sel } from './state';
 
 export const snapTo = (v: number, step: number): number => round(Math.round(v / step) * step);
@@ -33,6 +44,76 @@ export function placeObject(state: EditorState, tile: Point): EObject | null {
   state.selection = [{ k: 'object', uid: obj.uid }];
   state.touched();
   return obj;
+}
+
+/** Jenis objek billboard dari pengaturan alat Billboard (ukuran tak tersedia → ukuran pertama jenis itu). */
+export function currentBillboardType(state: EditorState): ObjectTypeId {
+  const bb = state.bb;
+  const size = sizesFor(bb.kind).includes(bb.size) ? bb.size : (sizesFor(bb.kind)[0] as BillboardSize);
+  return billboardTypeId(bb.kind, size, axisForFacing(bb.facing)) as ObjectTypeId;
+}
+
+/** Varian alat Billboard yang berlaku untuk jenis itu (iklan dinding: tembok / tempel). */
+export function currentBillboardVariant(state: EditorState, type: ObjectTypeId): string {
+  const variants = objectType(type).variants;
+  return variants.includes(state.bb.variant) ? state.bb.variant : (variants[0] as string);
+}
+
+/** Pasang billboard baru (id unik + konfigurasi iklan dari panel). */
+export function placeBillboard(state: EditorState, tile: Point): EObject | null {
+  const type = currentBillboardType(state);
+  const pos = placementFor(state, type, tile);
+  if (!fitsInMap(state, type, pos.x, pos.y)) return null;
+  const aspect = billboardInfo(type).aspect;
+  const slot = state.bb.slot && adSlot(state.bb.slot)?.aspect === aspect ? state.bb.slot : defaultSlotFor(aspect);
+  state.checkpoint();
+  const obj: EObject = {
+    uid: nextUid(),
+    type,
+    x: pos.x,
+    y: pos.y,
+    variant: currentBillboardVariant(state, type),
+    explicitVariant: objectType(type).variants.length > 1,
+    id: nextBillboardId(state.map),
+    ad: { slot, enabled: state.bb.enabled, quality: state.bb.quality, visibility: { minRatio: 0.5 } },
+  };
+  state.map.objects.push(obj);
+  state.selection = [{ k: 'object', uid: obj.uid }];
+  state.touched();
+  return obj;
+}
+
+/**
+ * Ganti jenis / ukuran / arah billboard yang sudah terpasang. Titik tengah alas dipertahankan;
+ * slot diganti ke slot bawaan bila rasionya tidak cocok lagi. Mengembalikan pesan status.
+ */
+export function reshapeBillboard(state: EditorState, o: EObject, change: { kind?: BillboardKind; size?: BillboardSize; facing?: BillboardFacing }): string {
+  const info = billboardInfo(o.type);
+  const kind = change.kind ?? info.kind;
+  const sizes = sizesFor(kind);
+  const size = change.size ?? (sizes.includes(info.size) ? info.size : (sizes[0] as BillboardSize));
+  const type = billboardTypeId(kind, size, axisForFacing(change.facing ?? info.facing));
+  if (!type || type === o.type) return '';
+  const oldDef = objectType(o.type);
+  const def = objectType(type);
+  const cx = o.x + oldDef.footprint.w / 32;
+  const cy = o.y + oldDef.footprint.d / 32;
+  const m = state.map;
+  const x = snapTo(Math.min(Math.max(0, cx - def.footprint.w / 32), m.width - def.footprint.w / 16), state.snap);
+  const y = snapTo(Math.min(Math.max(0, cy - def.footprint.d / 32), m.height - def.footprint.d / 16), state.snap);
+  state.checkpoint();
+  o.type = type;
+  o.x = x;
+  o.y = y;
+  if (!def.variants.includes(o.variant)) o.variant = def.variants[0] as string;
+  o.explicitVariant = def.variants.length > 1;
+  let msg = `${def.label} (${billboardInfo(type).aspect}).`;
+  if (o.ad && adSlot(o.ad.slot)?.aspect !== billboardInfo(type).aspect) {
+    o.ad.slot = defaultSlotFor(billboardInfo(type).aspect);
+    msg += ` Ad Slot diganti ke "${o.ad.slot}" karena rasionya berubah.`;
+  }
+  state.touched();
+  return msg;
 }
 
 /** Hapus pilihan. Titik kamera & pintu masuk tidak bisa dihapus (hanya dipindah). */
@@ -77,6 +158,11 @@ export function duplicateSelection(state: EditorState): number {
     }
     const copy: EObject = { ...o, uid: nextUid(), x, y };
     delete copy.id;
+    // Billboard selalu butuh id unik (dipakai statistik iklan) & salinan konfigurasi sendiri.
+    if (isBillboardType(o.type)) {
+      copy.id = nextBillboardId({ ...state.map, objects: [...state.map.objects, ...copies] });
+      if (o.ad) copy.ad = structuredClone(o.ad);
+    }
     copies.push(copy);
   }
   state.map.objects.push(...copies);

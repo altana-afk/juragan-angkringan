@@ -116,15 +116,29 @@ export const ACT_TITLES: Record<1 | 2 | 3 | 4, string> = {
 
 /** Kabar yang siap disampaikan hari ini (belum pernah diterima, hari & syarat terpenuhi). */
 export function pendingNews(state: Readonly<GameState>): NewsDef[] {
-  if (state.story.ending) return [];
+  const ended = state.story.ending !== null;
   const today = storyDay(state);
   return NEWS.filter((n) => {
     if (state.story.news[n.id]) return false;
+    // Petunjuk side story Gardi: hanya setelah cerita Dapur Kardi selesai (lihat gardiClueReady).
+    if (n.gardiAct !== null) return gardiClueReady(state, n.gardiAct);
+    if (ended) return false;
     if (n.day > today) return false;
     if (!n.requires.every((id) => isHeard(state, id))) return false;
     if (n.requiresStage && relationOf(state, n.requiresStage.who).stage < n.requiresStage.stage) return false;
     return true;
   });
+}
+
+/**
+ * Petunjuk untuk babak `act` cerita Gardi boleh datang: cerita Dapur Kardi sudah selesai, babak sebelumnya
+ * sudah selesai, dan paling cepat sehari setelahnya (supaya cerita tidak terburu-buru dalam satu malam).
+ */
+export function gardiClueReady(state: Readonly<GameState>, act: number): boolean {
+  const g = state.gardi;
+  if (!state.story.ending || !g || g.act < act - 1 || g.act >= act) return false;
+  const prevDay = g.actDays[act - 1];
+  return prevDay !== undefined && prevDay < state.calendar.day;
 }
 
 /** Kabar diterima (masuk log sebagai belum dibaca). */

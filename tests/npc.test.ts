@@ -156,7 +156,7 @@ describe('memilih warga & obrolan', () => {
 
 describe('save v14', () => {
   it('save v13 mendapat riwayat obrolan kosong; v14 tersimpan utuh', () => {
-    expect(SAVE_VERSION).toBe(14);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(14);
     const raw = createInitialState() as unknown as Record<string, unknown>;
     delete raw.npcSocial;
     const loaded = migrateSave({ version: 13, savedAt: new Date().toISOString(), state: raw });

@@ -5,6 +5,8 @@ import { defineConfig, type Plugin } from 'vite';
 
 /** File di public/ yang tidak perlu disimpan ke cache offline (konfigurasi hosting saja). */
 const PUBLIC_SKIP = new Set(['_headers', '_redirects', '.nojekyll']);
+/** Folder di public/ yang tidak di-precache: materi iklan demo (hanya dipakai dengan ?adsdemo, punya cache sendiri). */
+const PUBLIC_SKIP_DIRS = new Set(['ads-demo']);
 
 function listPublicFiles(dir: string, root = dir): string[] {
   let files: string[] = [];
@@ -16,7 +18,9 @@ function listPublicFiles(dir: string, root = dir): string[] {
   }
   for (const name of entries) {
     const full = join(dir, name);
-    if (statSync(full).isDirectory()) files = files.concat(listPublicFiles(full, root));
+    if (statSync(full).isDirectory()) {
+      if (!PUBLIC_SKIP_DIRS.has(name)) files = files.concat(listPublicFiles(full, root));
+    }
     else if (!PUBLIC_SKIP.has(name)) files.push(relative(root, full).split(sep).join('/'));
   }
   return files;
@@ -67,8 +71,10 @@ function pwaServiceWorker(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [pwaServiceWorker()],
-  server: { host: true, port: 5173 },
-  preview: { host: true, port: 4173 },
+  // /api/ads diteruskan ke backend iklan lokal (npm run ads:server) saat dev/preview.
+  // Build untuk produksi memakai VITE_ADS_CONFIG_URL (alamat HTTPS backend), bukan proxy ini.
+  server: { host: true, port: 5173, proxy: { '/api/ads': 'http://127.0.0.1:8787' } },
+  preview: { host: true, port: 4173, proxy: { '/api/ads': 'http://127.0.0.1:8787' } },
   build: {
     target: 'es2022',
     outDir: 'dist',

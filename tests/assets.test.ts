@@ -13,6 +13,7 @@ import { ALLIES } from '../src/data/challenges';
 import { getMap, listMapIds } from '../src/world/maps';
 import { listObjectTypeIds, objectTextureKey, objectType } from '../src/world/objectTypes';
 import { SEATING_EXTRA_KEYS } from '../src/world/seating';
+import { BILLBOARD_PLACEHOLDER_KEYS } from '../src/ads/AdFallback';
 import { TERRAINS } from '../src/world/terrain';
 import paletteJson from '../src/assets/palette/cozy-night.json';
 
@@ -76,7 +77,12 @@ describe('atlas pixel art', () => {
   });
 
   const legacyKeys = new Set(ART_JOBS.flatMap((j) => j.build().map((e) => e.key)));
-  const typeKeys = new Set([...listObjectTypeIds().flatMap((id) => objectType(id).variants.map((v) => objectTextureKey(id, v))), ...SEATING_EXTRA_KEYS]);
+  const typeKeys = new Set([
+    ...listObjectTypeIds().flatMap((id) => objectType(id).variants.map((v) => objectTextureKey(id, v))),
+    ...SEATING_EXTRA_KEYS,
+    // Placeholder area iklan billboard (dipakai BillboardRenderer, bukan objek peta).
+    ...BILLBOARD_PLACEHOLDER_KEYS,
+  ]);
   const atlasKeys = new Set(groups.flatMap((g) => Object.keys(atlas(g).sprites)));
 
   it('setiap kunci sprite atlas dipakai game (aset lama yang diganti atau jenis objek terdaftar)', () => {

@@ -524,6 +524,57 @@ export interface GameState {
   challenges: ChallengeState;
   /** Obrolan warga acak: riwayat untuk cooldown & ingatan warga (0.22.0). Tanpa efek ekonomi. */
   npcSocial: NpcSocialState;
+  /** Side story "Angkringan Terakhir: Gardi Widjaya" (0.25.0, save v15). Tanpa efek ekonomi. */
+  gardi: GardiStoryState;
+}
+
+/**
+ * Progres side story Gardi. Terbuka otomatis setelah cerita Dapur Kardi selesai (`story.ending`).
+ * Babak hanya tercatat selesai setelah dialognya ditutup sampai akhir, jadi keluar game di tengah dialog
+ * tidak melewatkan babak: dialog yang sama diputar lagi pada kunjungan berikutnya.
+ */
+export interface GardiStoryState {
+  /** Hari kalender cerita terbuka (0 = belum). */
+  unlockedDay: number;
+  /** Babak terakhir yang selesai (0–5). Babak aktif = act + 1. */
+  act: number;
+  /** Babak selesai → hari kalender (juga daftar dialog yang sudah ditampilkan). */
+  actDays: Record<number, number>;
+  /** Petunjuk ditemukan: id kabar → hari kalender didengar. */
+  clues: Record<string, number>;
+  /** Hari kalender dialog cerita terakhir tampil (maks. satu dialog cerita per kunjungan/hari). */
+  lastSceneDay: number;
+  /** Seluruh cerita selesai (babak 5). */
+  done: boolean;
+}
+
+export function createGardiState(): GardiStoryState {
+  return { unlockedDay: 0, act: 0, actDays: {}, clues: {}, lastSceneDay: 0, done: false };
+}
+
+/**
+ * Rapikan data cerita Gardi dari save (data hilang/rusak → nilai aman, progres yang valid dipertahankan).
+ * Babak yang tercatat selesai selalu berurutan: act = jumlah babak berurutan 1..n yang punya hari selesai.
+ */
+export function sanitizeGardiState(raw: unknown): GardiStoryState {
+  const base = createGardiState();
+  if (typeof raw !== 'object' || raw === null) return base;
+  const r = raw as Partial<Record<keyof GardiStoryState, unknown>>;
+  const int = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 0);
+  const actDays: Record<number, number> = {};
+  if (typeof r.actDays === 'object' && r.actDays !== null) {
+    for (let i = 1; i <= 5; i++) {
+      const day = int((r.actDays as Record<string, unknown>)[i]);
+      if (!day) break;
+      actDays[i] = day;
+    }
+  }
+  const clues: Record<string, number> = {};
+  if (typeof r.clues === 'object' && r.clues !== null) {
+    for (const [id, day] of Object.entries(r.clues as Record<string, unknown>)) if (int(day)) clues[id] = int(day);
+  }
+  const act = Object.keys(actDays).length;
+  return { unlockedDay: int(r.unlockedDay), act, actDays, clues, lastSceneDay: int(r.lastSceneDay), done: act >= 5 };
 }
 
 /** Riwayat obrolan warga (save v14). */
@@ -653,6 +704,7 @@ export function createInitialState(catalog: Catalog = CATALOG): GameState {
     branches: createBranchesState(),
     challenges: createChallengeState(),
     npcSocial: createNpcSocialState(),
+    gardi: createGardiState(),
   };
 }
 
@@ -717,6 +769,10 @@ export function validateState(state: GameState, catalog: Catalog = CATALOG): voi
     if (!Number.isInteger(a.heart) || a.heart < 0 || a.heart > 5) throw new Error(`Hati ${id} tidak valid`);
   }
   if (!state.story || typeof state.story.news !== 'object' || !Number.isInteger(state.story.startDay)) throw new Error('Data cerita hilang');
+  const g = state.gardi;
+  if (!g || typeof g.actDays !== 'object' || typeof g.clues !== 'object') throw new Error('Data cerita Gardi hilang');
+  if (!Number.isInteger(g.act) || g.act < 0 || g.act > 5 || !Number.isInteger(g.unlockedDay) || !Number.isInteger(g.lastSceneDay)) throw new Error('Progres cerita Gardi tidak valid');
+  if (g.done !== (g.act >= 5)) throw new Error('Status selesai cerita Gardi tidak cocok');
   for (const [id, r] of Object.entries(state.story.relations)) {
     if (!Number.isFinite(r.points) || r.points < 0 || ![0, 1, 2, 3].includes(r.stage)) throw new Error(`Hubungan ${id} tidak valid`);
   }

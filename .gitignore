@@ -8,5 +8,7 @@ coverage/
 runing.md
 .env
 tools/map-editor/backups/
+server/ads/data/
+server/ads/dashboard-dist/
 .env.local
 .env.*.local

@@ -1,5 +1,6 @@
 import type { Vec3, SpriteArt } from '../IsoPainter';
 import type { Color } from '../color';
+import type { AdSurface } from '../../ads/billboard/shear';
 
 /** Sumber cahaya yang menempel pada sebuah sprite, posisinya dalam unit relatif alas objek. */
 export interface LightAnchor {
@@ -24,6 +25,8 @@ export interface ArtMeta {
   readonly cableAnchors?: readonly Vec3[];
   /** Titik keluarnya asap. */
   readonly smoke?: Vec3;
+  /** Area iklan billboard (piksel seni relatif jangkar). */
+  readonly adSurface?: AdSurface;
 }
 
 export interface ArtEntry {

@@ -44,3 +44,10 @@ Setelah sebuah PNG disunting tangan, PNG itulah sumbernya.
   dibeli) di tempat kosong sekitar gerobak tanpa menutupi kursi, jalur pelanggan, antrean, jalan, atau penjual.
 - Keduanya idempoten (objek `dek-`/`upg-` lama diganti) dan menulis JSON dengan format yang sama seperti editor peta.
   Setelah itu posisi bisa dirapikan manual di editor peta (`npm run editor`).
+
+## Billboard iklan
+
+- `python tools/pixel-art/billboards.py` — bingkai billboard (dua arah digambar langsung) + placeholder area iklan.
+  Metadata `adSurface` = area iklan relatif jangkar; rumus geser harus sama dengan `src/ads/billboard/shear.ts`.
+- `python tools/pixel-art/place_billboards.py` — penempatan awal billboard (id `bb-<peta>-<n>`), idempoten.
+- Detail: `docs/ADS.md`.

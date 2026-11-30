@@ -1,0 +1,128 @@
+{
+  "title": "The Last Angkringan",
+  "description": "The man who often hums near the cart, and always leaves before ten at night.",
+  "names": [
+    { "id": "unknown", "name": "The humming man" },
+    { "id": "known", "name": "Pak Gardi" },
+    { "id": "full", "name": "Gardi Widjaya" },
+    { "id": "wife", "name": "Laras Primudya" }
+  ],
+  "epilogue": [{ "id": "done", "text": "Pak Gardi still stops by your angkringan. He still hums, and he still says goodbye just before ten. Now you know where he goes." }],
+  "acts": [
+    {
+      "id": 1,
+      "title": "The Customer Who Always Leaves",
+      "condition": "Calm the man humming near the cart the next time he comes.",
+      "summary": "The man who often hums near the cart said a name: Laras. Then he said goodbye and went home, as he always does before ten at night.",
+      "script": [
+        { "lines": ["Hehehe... tasty...", "She... used to like food like this too..."] },
+        { "text": "She? Who do you mean?" },
+        { "lines": ["Laras...", "It's late... I have to go home..."] }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "The Forgotten Vendor",
+      "condition": "Listen to the neighbors' stories about an old angkringan in the village, then wait for him to come back.",
+      "summary": "He once had an angkringan cart too, with one small lamp in front. The lamp was hung by someone he only calls \"she\". They ran the stall together.",
+      "script": [
+        { "lines": ["I... had a cart once too...", "There was a little lamp in front...", "She hung it... so people could see the road, she said..."] },
+        { "text": "You used to run an angkringan too?" },
+        { "lines": ["Hehehe... yes...", "The two of us..."] }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "The Name Behind the Memory",
+      "condition": "Mas Bayu is clearing out the drawer of Mbah Kardi's cart. Something might have been left behind.",
+      "summary": "His name is Gardi Widjaya. The smiling woman in the old photo is his wife, Laras Primudya.",
+      "script": [
+        { "lines": ["(You show him the old photo from the cart drawer.)", "Laras... pretty, isn't she?", "She always smiled for photos..."] },
+        { "text": "Is the man in this photo you?" },
+        { "lines": ["That's... me...", "Gardi...", "My name is... Gardi Widjaya..."] }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "The Night That Never Ended",
+      "condition": "Pak Gito often waits for passengers until late. Maybe he remembers something about that night.",
+      "summary": "On the night of the festival, the circus tent caught fire. Gardi found Laras near the Ferris wheel and took her to the hospital. Laras never came home again.",
+      "script": [
+        { "lines": ["It was so crowded that night...", "People were running...", "I looked for her... I called her name...", "I found her near the big wheel..."] },
+        { "text": "The Ferris wheel?" },
+        { "lines": ["I took her away from there...", "But... she never came home again..."] }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "One Portion for Laras",
+      "condition": "Bu Surti still has one more story about Gardi.",
+      "summary": "Gardi used to close his angkringan at ten at night to visit Laras in the hospital. Now, every night at ten, he goes to her grave. The habit never left him.",
+      "early": { "lines": ["It's almost ten...", "I have to go..."] },
+      "script": [
+        { "lines": ["It's ten o'clock...", "I have to go..."] },
+        { "text": "To see Laras?" },
+        { "lines": ["Hehehe...", "You remember her name...", "Back then... she always waited for me to come home...", "Now... it's my turn to visit her..."] },
+        { "text": "Take care on the way, Pak Gardi." },
+        { "lines": ["(Pak Gardi nods slowly, then walks to the end of the alley, humming.)"] }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "gardi_warung",
+      "title": "The little angkringan behind the market",
+      "lines": [
+        "Have you ever heard the name Gardi? There used to be a little angkringan behind the market, near the night watch post.",
+        "It belonged to Gardi. A small cart with just one lamp hanging in front.",
+        "Not very well known. People here always went to Mbah Kardi's cart. But Gardi was never jealous. He even used to send his regards.",
+        "He was always with his wife, Laras. One grilled the corn, the other brewed the tea. Such a good team.",
+        "They had no other family here. Just the two of them, looking after each other. I haven't seen them in a very long time."
+      ],
+      "summary": "Bu Surti told you about Gardi, who ran a small angkringan behind the market that was never as busy as Mbah Kardi's cart. He always worked with his wife, Laras. They had no other family.",
+      "description": "A small cart with one lamp in front, behind the market near the night watch post. Gardi and his wife Laras always ran it together and had no other family in the village."
+    },
+    {
+      "id": "gardi_foto",
+      "title": "An old photo in the cart drawer",
+      "lines": [
+        "While clearing out Pakde's cart drawer, I found this. An old photo, gone yellow.",
+        "Two people in front of a little angkringan cart. One lamp, hanging a bit crooked. The woman has the biggest smile.",
+        "There's handwriting on the back, Pakde's: \"Gardi and Laras. Their first customer: me.\"",
+        "Funny, right? Pakde ended up a regular at his rival's stall.",
+        "I don't know them. You keep it. Maybe someone will recognize their faces."
+      ],
+      "summary": "Mas Bayu found an old photo in the cart drawer: Gardi and Laras in front of their little angkringan. On the back, Mbah Kardi's handwriting.",
+      "description": "A yellowed photo. A young man stands beside a simple cart with one crooked lamp. Next to him, Laras smiles widely. On the back: \"Gardi and Laras. Their first customer: me.\""
+    },
+    {
+      "id": "gardi_kebakaran",
+      "title": "The night market festival",
+      "lines": [
+        "Do you know why the night market on the south field was never as big again?",
+        "Years ago there was a huge festival. Vendors came from everywhere, including Gardi and Laras with their angkringan. They hoped it would be a busy night.",
+        "And it was. The line at their cart was long. I queued for their grilled corn myself.",
+        "Then the circus tent caught fire. It spread so fast. People ran and pushed, nobody had time to look down.",
+        "Laras was carrying an order to a table near the rides. She got trapped in the middle of the crowd.",
+        "Gardi left his cart just like that. He searched, calling her name, and found her sitting weakly near the Ferris wheel.",
+        "I was the one who took them to the hospital. Gardi held Laras on the back seat the whole way."
+      ],
+      "summary": "Pak Gito remembers the night market festival: the circus tent caught fire, the crowd panicked, and Laras was trapped while delivering an order. Gardi found her weak near the Ferris wheel, and Pak Gito took them to the hospital.",
+      "description": "A busy festival, and Gardi and Laras's cart was selling well. The circus tent caught fire and the crowd pushed and shoved. Laras was trapped while delivering an order. Gardi left his cart, found her weak near the Ferris wheel, and took her to the hospital."
+    },
+    {
+      "id": "gardi_resep",
+      "title": "A note near the gravestone",
+      "lines": [
+        "I just remembered something about Gardi. While Laras was in the hospital, Gardi kept selling on his own.",
+        "But at ten at night he always closed, even when it was still busy. He said he was going to visit Laras.",
+        "Laras was there a long time. Weaker every day. Then one morning... she didn't come home.",
+        "After that Gardi seemed lost. His cart stopped, his house went empty, and he wandered everywhere, humming.",
+        "The caretaker at the cemetery on the edge of the village says that every night after ten an old man sits at Laras's grave. Sometimes he brings a piece of grilled corn.",
+        "The caretaker gave me this. An old piece of paper tucked near the gravestone. It looks like Gardi's handwriting."
+      ],
+      "summary": "Bu Surti said Gardi always closed at ten at night to visit Laras in the hospital, until Laras passed away. Now every night an old man sits at her grave. She passed on a recipe note found near the gravestone.",
+      "description": "Grilled corn for Laras. Grill the corn over charcoal until the kernels pop, then brush on finely ground chili. Not too spicy, or she keeps asking for water. Grill it last, after the cart closes, so it is still warm when I bring it home."
+    }
+  ]
+}

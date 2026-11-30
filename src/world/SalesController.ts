@@ -15,7 +15,9 @@ import { getAudio } from '../scenes/sceneKeys';
 import type { MapData } from './MapData';
 import { tr } from '../i18n/i18n';
 import { GAME_CONFIG } from '../config/gameConfig';
-import { challengePortrait } from '../graphics/art/customers';
+import { challengePortrait, customerTextureKey } from '../graphics/art/customers';
+import { gardiBeats, gardiDisplayName, nextGardiScene } from '../systems/GardiStorySystem';
+import { GARDI_ACT_COUNT, GARDI_NAMES, GARDI_TITLE } from '../data/gardi';
 import { pixelDataUrl } from '../ui/pixelImage';
 import { el } from '../ui/dom';
 import { NAMED_CUSTOMERS, namedById } from '../data/story';
@@ -66,6 +68,11 @@ export class SalesController {
   private rescuing = new Set<'odgj' | 'ormas'>();
   /** Panel penagihan ormas sedang tampil (uang belum tentu sudah diambil). */
   private collecting = false;
+  /**
+   * Cerita Gardi (0.25.0): babak yang diputar setelah panel hasil minigame ODGJ ditutup.
+   * ODGJ baru berjalan pergi setelah dialognya selesai (urutan: minigame → dialog → pergi).
+   */
+  private gardiPending: { act: number; withNeighbors: boolean } | null = null;
   private speed: SimSpeed = 1;
   private readonly offs: (() => void)[] = [];
   private statusTimer = 0;
@@ -648,6 +655,7 @@ export class SalesController {
       crowd: this.crowdHere(),
       audio: getAudio(this.scene),
       onResolve: (result) => this.resolveChallenge(result),
+      onClosed: () => this.playGardiScene(),
     });
     // Panel muncul di bawah adegan: pastikan tamu dan petunjuk di atas kepalanya tetap terlihat.
     requestAnimationFrame(() => {
@@ -692,12 +700,12 @@ export class SalesController {
     if (result.kind === 'odgj' && result.method === 'halus') {
       const res = this.ctx.actions.odgjCalm(result.gifts, result.success);
       entry = res.ok ? res.value : null;
-      if (result.success) this.challenges.dismiss('odgj');
+      if (result.success) this.odgjDone(false, res.ok);
       else scare(CHALLENGE_CONFIG.odgj.failFleeChance, false);
     } else if (result.kind === 'odgj') {
       const res = this.ctx.actions.odgjNeighbors(result.success);
       entry = res.ok ? res.value : null;
-      if (result.success) this.challenges.dismiss('odgj', true);
+      if (result.success) this.odgjDone(true, res.ok);
       else scare(CHALLENGE_CONFIG.odgj.failFleeChance, true);
     } else if (result.method === 'bayar') {
       const res = this.ctx.actions.ormasPay();
@@ -715,7 +723,94 @@ export class SalesController {
     return `${line}.`;
   }
 
+  /**
+   * Minigame ODGJ berhasil. Jika cerita Gardi punya babak untuk hari ini, ODGJ menunggu sampai dialognya
+   * selesai (diputar saat panel hasil ditutup); jika tidak, dia langsung pergi seperti biasa.
+   */
+  private odgjDone(withNeighbors: boolean, applied: boolean): void {
+    const act = applied ? nextGardiScene(this.ctx.store.get()) : null;
+    if (act) {
+      this.gardiPending = { act: act.id, withNeighbors };
+      this.challenges.calmGuest('odgj');
+    } else this.challenges.dismiss('odgj', withNeighbors);
+  }
+
+  /** Potret ODGJ dari sprite pixel art di dunia (cadangan: potret lama). */
+  private odgjPortrait(): string {
+    const key = customerTextureKey('odgj', 0, 0);
+    if (hasArt(key)) {
+      try {
+        const info = getArtInfo(key);
+        const url = this.scene.textures.getBase64(info.texture, info.frame) as string;
+        if (url) return url;
+      } catch {
+        /* pakai potret lama */
+      }
+    }
+    return pixelDataUrl('portrait-odgj', () => challengePortrait('odgj', 0));
+  }
+
+  /**
+   * Dialog babak cerita Gardi setelah minigame. Babak dicatat selesai hanya jika dialog ditutup sampai akhir;
+   * jika dilewati (Esc) atau game ditutup di tengah, babak yang sama diputar lagi pada kunjungan berikutnya.
+   */
+  private playGardiScene(): void {
+    const pending = this.gardiPending;
+    this.gardiPending = null;
+    if (!pending) return;
+    const leave = (): void => this.challenges.dismiss('odgj', pending.withNeighbors);
+    const state = this.ctx.store.get();
+    const act = nextGardiScene(state);
+    if (!this.sim || !act || act.id !== pending.act || isDialogueOpen() || this.ui.hasOpenModal()) {
+      if (this.sim) leave();
+      return;
+    }
+    const beats = gardiBeats(act, state.calendar.clockMinutes);
+    const first = beats[0];
+    if (!first) {
+      leave();
+      return;
+    }
+    let step = 0;
+    const replyOf = (i: number): string[] => {
+      const r = beats[i]?.reply;
+      return r ? [r] : [];
+    };
+    const at = this.challenges.calmGuest('odgj');
+    if (at) {
+      this.life.talk(at);
+      this.lifeTalking = true;
+    }
+    getAudio(this.scene)?.play('click');
+    openDialogue(this.ui, {
+      speaker: { name: gardiDisplayName(state, act.id), portrait: this.odgjPortrait(), tag: tr('Babak {n}/{total}', { n: act.id, total: GARDI_ACT_COUNT }) },
+      tagTone: 'neutral',
+      lines: first.lines,
+      choices: replyOf(0),
+      onChoose: () => {
+        step++;
+        const beat = beats[step];
+        return beat ? { lines: beat.lines, choices: replyOf(step) } : [];
+      },
+      onDone: (finished) => {
+        leave();
+        if (!finished) return;
+        const res = this.ctx.actions.gardiSceneDone(act.id);
+        if (!res.ok) return;
+        const g = this.ctx.store.get().gardi;
+        this.ctx.notify(
+          g.done
+            ? tr('🏮 {title} selesai. {name} tetap mampir seperti biasa.', { title: GARDI_TITLE, name: GARDI_NAMES.known })
+            : tr('🏮 {title} · babak {n} tercatat di Kabar Kampung.', { title: GARDI_TITLE, n: act.id }),
+          'info',
+          4500,
+        );
+      },
+    });
+  }
+
   private end(): void {
+    this.gardiPending = null;
     this.sim = null;
     closeChallenge();
     this.challenges.clear();

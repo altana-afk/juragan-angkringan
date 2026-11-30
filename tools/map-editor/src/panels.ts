@@ -5,7 +5,9 @@ import customersRaw from '../../../src/data/customers.json';
 import upgradesRaw from '../../../src/data/upgrades.json';
 import { isCustomObjectTypeId, listObjectTypeIds, objectType, type ObjectTypeId } from '../../../src/world/objectTypes';
 import { TERRAINS } from '../../../src/world/terrain';
+import { isBillboardType } from '../../../src/ads/billboard/billboardTypes';
 import { deleteSelection, duplicateSelection, finishDraft } from './actions';
+import { billboardDetails, billboardToolPanel } from './billboardPanel';
 import { objectThumb, terrainSwatch } from './art';
 import { field, fmt, h, numberInput, select, textInput } from './dom';
 import { formatClock, parseClock } from './locationsFile';
@@ -83,7 +85,9 @@ export function renderEditPane(pane: HTMLElement, state: EditorState, hooks: Pan
         ? terrainPanel(state)
         : state.tool === 'object'
           ? objectPanel(state, hooks)
-          : anchorPanel(state, hooks);
+          : state.tool === 'billboard'
+            ? billboardToolPanel(state)
+            : anchorPanel(state, hooks);
   pane.replaceChildren(...clean(parts));
 }
 
@@ -173,7 +177,8 @@ function objectPanel(state: EditorState, hooks: PanelHooks): Out {
   };
   const fill = (q: string): void => {
     const match = (id: ObjectTypeId): boolean => objectType(id).label.toLowerCase().includes(q.toLowerCase()) || id.includes(q.toLowerCase());
-    const ids = listObjectTypeIds().filter(match);
+    // Billboard punya alat sendiri (I) supaya selalu mendapat id & konfigurasi iklan.
+    const ids = listObjectTypeIds().filter((id) => !isBillboardType(id) && match(id));
     customGrid.replaceChildren(
       h(
         'button',
@@ -559,6 +564,7 @@ function selectionPanel(state: EditorState, hooks: PanelHooks): Out {
     ),
   );
 
+  if (s.k === 'object' && isBillboardType((p as EObject).type)) return billboardDetails(state, p as EObject, hooks, { coords: coordFields });
   if (s.k === 'object') {
     const o = p as EObject;
     const def = objectType(o.type);

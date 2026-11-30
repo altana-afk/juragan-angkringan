@@ -1,0 +1,6 @@
+{
+  "name": "juragan-angkringan-doc-generator",
+  "private": true,
+  "description": "Generator bagian otomatis DOCUMENTATION/ (registry fungsi, struktur file, event, dependency, tipe, peta CSS, katalog aset). Tidak mengubah source code.",
+  "dependencies": { "typescript": "^5.9.3" }
+}

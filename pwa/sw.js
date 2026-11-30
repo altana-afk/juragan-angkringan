@@ -55,6 +55,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Konfigurasi & materi iklan tidak lewat cache game: AdManager mengatur cache, TTL, dan kesegarannya sendiri.
+  if (url.pathname.includes('/ads-demo/') || url.pathname.includes('/api/ads/')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(handleNavigation(request));

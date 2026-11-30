@@ -117,7 +117,44 @@
     { "type": "wifi_sign", "x": 11.25, "y": 13.75, "id": "upg-wifi_sign-default", "requires": "wifi_gratis" },
     { "type": "courier_bike", "x": 10.5, "y": 14.75, "id": "upg-courier_bike-default", "requires": "motor_kurir" },
     { "type": "toilet", "x": 8.5, "y": 5.5, "id": "upg-toilet-default", "requires": "toilet_umum" },
-    { "type": "rain_curtain", "x": 10.67, "y": 9.25, "id": "upg-rain_curtain-default", "requires": "terpal_hujan" }
+    { "type": "rain_curtain", "x": 10.67, "y": 9.25, "id": "upg-rain_curtain-default", "requires": "terpal_hujan" },
+    {
+      "type": "billboard_digital_y",
+      "x": 18.2,
+      "y": 1.8,
+      "id": "bb-stasiun-1",
+      "ad": {
+        "slot": "layar-16x9",
+        "enabled": true,
+        "quality": "auto",
+        "visibility": { "minRatio": 0.5 }
+      }
+    },
+    {
+      "type": "billboard_wide_x",
+      "x": 6.0,
+      "y": 23.4,
+      "id": "bb-stasiun-2",
+      "ad": {
+        "slot": "papan-3x1",
+        "enabled": true,
+        "quality": "auto",
+        "visibility": { "minRatio": 0.5 }
+      }
+    },
+    {
+      "type": "wall_ad_y",
+      "x": 4.0,
+      "y": 11.95,
+      "variant": "tempel",
+      "id": "bb-stasiun-3",
+      "ad": {
+        "slot": "papan-2x1",
+        "enabled": true,
+        "quality": "auto",
+        "visibility": { "minRatio": 0.5 }
+      }
+    }
   ],
   "anchors": {
     "cameraHome": { "x": 9.2, "y": 10.8 },

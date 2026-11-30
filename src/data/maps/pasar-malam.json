@@ -111,7 +111,31 @@
     { "type": "wifi_sign", "x": 11.25, "y": 13.75, "id": "upg-wifi_sign-default", "requires": "wifi_gratis" },
     { "type": "courier_bike", "x": 10.5, "y": 14.75, "id": "upg-courier_bike-default", "requires": "motor_kurir" },
     { "type": "toilet", "x": 8.5, "y": 5.5, "id": "upg-toilet-default", "requires": "toilet_umum" },
-    { "type": "rain_curtain", "x": 10.67, "y": 9.25, "id": "upg-rain_curtain-default", "requires": "terpal_hujan" }
+    { "type": "rain_curtain", "x": 10.67, "y": 9.25, "id": "upg-rain_curtain-default", "requires": "terpal_hujan" },
+    {
+      "type": "billboard_large_x",
+      "x": 6.8,
+      "y": 23.4,
+      "id": "bb-pasar-malam-1",
+      "ad": {
+        "slot": "papan-2x1",
+        "enabled": true,
+        "quality": "auto",
+        "visibility": { "minRatio": 0.5 }
+      }
+    },
+    {
+      "type": "billboard_small_y",
+      "x": 23.4,
+      "y": 8.2,
+      "id": "bb-pasar-malam-2",
+      "ad": {
+        "slot": "papan-2x1",
+        "enabled": true,
+        "quality": "auto",
+        "visibility": { "minRatio": 0.5 }
+      }
+    }
   ],
   "anchors": {
     "cameraHome": { "x": 9.2, "y": 10.8 },

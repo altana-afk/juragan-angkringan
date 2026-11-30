@@ -3,6 +3,14 @@
  * `src/data/changelog.ts` (dicek oleh tests/i18n.test.ts). Tambah entri di sini setiap naik versi.
  */
 export const CHANGELOG_EN: Readonly<Record<string, { title: string; items: readonly string[] }>> = {
+  '0.25.0': {
+    title: 'Side story: The Last Angkringan',
+    items: [
+      'A new story about the man who often hums near the cart and always leaves before ten at night. It unlocks by itself after the Kardi\'s Kitchen story is finished.',
+      'The story unfolds slowly over five acts: after you calm him down, and through news from Bu Surti, Mas Bayu, and Pak Gito. The notes are in Village News.',
+      'His visits, the minigame, and the time he leaves are unchanged. This story does not affect money, stock, or popularity.',
+    ],
+  },
   '0.24.0': {
     title: 'Redesign final check',
     items: [

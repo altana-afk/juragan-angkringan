@@ -1,0 +1,8 @@
+{
+  "note": "Ad Slot bawaan untuk billboard. Backend iklan (Milestone 3) boleh menambah slot; id di sini tetap dipakai sebagai cadangan offline. aspect harus cocok dengan area iklan billboard.",
+  "slots": [
+    { "id": "papan-2x1", "name": "Papan 2:1 (kecil, besar standar, dinding)", "aspect": "2:1" },
+    { "id": "papan-3x1", "name": "Papan 3:1 (besar lebar, dinding panjang)", "aspect": "3:1" },
+    { "id": "layar-16x9", "name": "Layar 16:9 (billboard digital)", "aspect": "16:9" }
+  ]
+}

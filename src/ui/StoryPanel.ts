@@ -17,6 +17,8 @@ import {
   unseenChapters,
 } from '../systems/StorySystem';
 import { portraitUrl } from './DialoguePanel';
+import { gardiJournal } from '../systems/GardiStorySystem';
+import { GARDI_DESCRIPTION, GARDI_EPILOGUE, GARDI_FAVORITE_RECIPE, GARDI_FULL_TITLE, GARDI_REVEAL_ACT, GARDI_TITLE } from '../data/gardi';
 import { el } from './dom';
 import type { ModalHandle, UIManager } from './UIManager';
 import { tr } from '../i18n/i18n';
@@ -25,7 +27,7 @@ import { tr } from '../i18n/i18n';
  * Panel "Kabar Kampung": log kabar, Buku Dapur Kardi, warga (tahap hubungan), dan keputusan.
  */
 
-export type StoryTab = 'kabar' | 'buku' | 'warga' | 'keputusan';
+export type StoryTab = 'kabar' | 'buku' | 'warga' | 'keputusan' | 'gardi';
 
 const STATUS_LABEL = { belum_dibaca: tr('Belum dibaca'), dibaca: tr('Dibaca'), diringkas: tr('Didengar dari warga') } as const;
 const STAGE_LABEL = [tr('Kenalan'), tr('Akrab'), tr('Dekat'), tr('Seperti keluarga')] as const;
@@ -52,6 +54,8 @@ export function openStoryPanel(ctx: GameContext, ui: UIManager, initial: StoryTa
     { id: 'buku', label: tr('📖 Buku Dapur'), count: unseenChapters(s).length },
     { id: 'warga', label: tr('👥 Warga'), count: 0 },
     ...(decisionAvailable(s) || s.story.choice ? [{ id: 'keputusan' as StoryTab, label: tr('⚖️ Keputusan'), count: decisionAvailable(s) ? 1 : 0 }] : []),
+    // Side story Gardi (0.25.0): tampil setelah babak pertamanya dimainkan.
+    ...(gardiJournal(s).visible ? [{ id: 'gardi' as StoryTab, label: tr('🏮 {title}', { title: GARDI_TITLE }), count: 0 }] : []),
   ];
 
   const render = (): void => {
@@ -71,7 +75,10 @@ export function openStoryPanel(ctx: GameContext, ui: UIManager, initial: StoryTa
         }),
       ),
     );
-    content.replaceChildren(...(tab === 'kabar' ? renderNews(s) : tab === 'buku' ? renderBook(s) : tab === 'warga' ? renderPeople(s) : renderDecision(s)));
+    if (tab === 'gardi' && !gardiJournal(s).visible) tab = 'kabar';
+    content.replaceChildren(
+      ...(tab === 'kabar' ? renderNews(s) : tab === 'buku' ? renderBook(s) : tab === 'warga' ? renderPeople(s) : tab === 'gardi' ? renderGardi(s) : renderDecision(s)),
+    );
   };
 
   const renderNews = (s: Readonly<GameState>): HTMLElement[] => {
@@ -190,6 +197,47 @@ export function openStoryPanel(ctx: GameContext, ui: UIManager, initial: StoryTa
       });
     }),
   ];
+
+  /** Catatan side story Gardi: babak yang sudah terjadi, satu arahan untuk babak berikutnya, dan petunjuk. */
+  const renderGardi = (s: Readonly<GameState>): HTMLElement[] => {
+    const j = gardiJournal(s);
+    const revealed = s.gardi.act >= GARDI_REVEAL_ACT;
+    const card = (icon: string, title: string, children: (HTMLElement | null)[], dim = false): HTMLElement =>
+      el('article', {
+        className: `guide-card story-gardi${dim ? ' is-dim' : ''}`,
+        children: [
+          el('span', { className: 'guide-icon', text: icon, attrs: { 'aria-hidden': 'true' } }),
+          el('div', { className: 'guide-card-body', children: [el('div', { className: 'guide-card-head', children: [el('strong', { text: title })] }), ...children] }),
+        ],
+      });
+    const acts = j.acts.filter((a) => a.done).map((a) =>
+      card('🏮', tr('Babak {id} · {title}', { id: a.act.id, title: a.act.title }), [
+        a.day ? el('div', { className: 'item-meta', text: tr('Hari {day}', { day: a.day }) }) : null,
+        el('p', { className: 'guide-line story-memory', text: a.act.summary }),
+      ]),
+    );
+    const next = j.acts.find((a) => !a.done);
+    const clues = j.clues.map(({ clue, day }) => {
+      const recipe = clue.forAct === 5 && ctx.catalog.hasRecipe(GARDI_FAVORITE_RECIPE) ? ctx.catalog.recipe(GARDI_FAVORITE_RECIPE) : null;
+      const inMenu = recipe ? s.unlockedRecipes.includes(recipe.id) : false;
+      return card(clue.icon, clue.title, [
+        el('div', { className: 'item-meta', text: tr('Ditemukan hari {day}', { day }) }),
+        recipe ? el('div', { className: 'item-meta', text: tr('Resep: {name}{1}', { name: recipe.name, 1: inMenu ? tr(' (ada di menumu)') : tr(' (belum ada di menumu)') }) }) : null,
+        el('p', { className: 'guide-line story-recipe', text: clue.description }),
+      ]);
+    });
+    return [
+      el('p', { className: 'guide-text', text: revealed ? `${GARDI_FULL_TITLE}. ${GARDI_DESCRIPTION}` : GARDI_DESCRIPTION }),
+      ...acts,
+      j.done
+        ? card('🕯️', tr('Sampai sekarang'), [el('p', { className: 'guide-line', text: GARDI_EPILOGUE })])
+        : next
+          ? card('…', tr('Babak {id}', { id: next.act.id }), [el('p', { className: 'guide-line', text: j.hint ?? '' })], true)
+          : null,
+      clues.length ? el('h3', { className: 'section-title', text: tr('Petunjuk') }) : null,
+      ...clues,
+    ].filter((x): x is HTMLElement => x !== null);
+  };
 
   const renderDecision = (s: Readonly<GameState>): HTMLElement[] => {
     if (s.story.choice) {

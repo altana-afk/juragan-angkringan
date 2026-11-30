@@ -13,6 +13,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.25.0',
+    title: 'Cerita sampingan: Angkringan Terakhir',
+    items: [
+      'Cerita baru tentang pria yang sering bersenandung di dekat gerobak dan selalu pergi sebelum jam sepuluh malam. Terbuka sendiri setelah cerita Dapur Kardi selesai.',
+      'Ceritanya terungkap pelan-pelan dalam lima babak: setelah kamu menenangkannya, dan lewat kabar dari Bu Surti, Mas Bayu, dan Pak Gito. Catatannya ada di Kabar Kampung.',
+      'Kedatangan, minigame, dan jam perginya tidak berubah. Cerita ini tidak memengaruhi uang, stok, atau popularitas.',
+    ],
+  },
+  {
     version: '0.24.0',
     title: 'Pemeriksaan akhir redesign',
     items: [

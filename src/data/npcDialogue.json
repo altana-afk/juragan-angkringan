@@ -7,8 +7,8 @@
       "label": "capek kerja",
       "cooldownDays": 4,
       "lines": [
-        "Hari ini panjang sekali. Duduk di sini rasanya kayak tombol pause.",
-        "Teh hangat dulu, baru mikirin besok."
+        "Hari ini capek banget. Duduk di sini rasanya kayak tombol pause.",
+        "Teh hangat dulu dah, urusan besok dipikirin nanti."
       ]
     },
     {
@@ -23,7 +23,7 @@
       "cooldownDays": 4,
       "lines": [
         "Saya baru pindah kos. Kamarnya kecil, tapi jendelanya menghadap pohon mangga.",
-        "Kalau musim mangga nanti, saya jadi orang paling kaya di gang."
+        "Kalau musim mangga, saya jadi orang paling kaya di gang."
       ]
     },
     {
@@ -45,7 +45,7 @@
           "id": "semangat",
           "text": "Semangat, pasti selesai.",
           "lines": [
-            "Amin. Saya pegang kata-kata itu, ya."
+            "Amin. Saya juga ga mau jadi donatur, mas."
           ]
         },
         {
@@ -186,7 +186,8 @@
           "id": "sini",
           "text": "Anggap rumah sendiri.",
           "lines": [
-            "Wah, jangan bilang begitu. Nanti saya minta dibuatkan ikan bakar."
+            "Woo ya boleh, kalau begitu saya mau nasi kucing 2 porsi gratis ya.",
+            "Hehehe saya cuma bercanda"
           ]
         }
       ]
@@ -256,7 +257,7 @@
       "label": "konten",
       "cooldownDays": 4,
       "lines": [
-        "Video saya kemarin ditonton tiga belas orang. Sebelas akun saya sendiri.",
+        "Video saya kemarin ditonton tiga belas orang. yang sebelas akun saya sendiri.",
         "Tapi algoritma itu kayak cuaca. Besok bisa meledak."
       ]
     },
@@ -285,7 +286,7 @@
           "id": "gaya",
           "text": "Asal saya kelihatan ganteng.",
           "lines": [
-            "Itu di luar kemampuan kamera saya. Bercanda."
+            "Itu di luar kemampuan kamera saya. Hehe bercanda."
           ]
         }
       ]
@@ -313,7 +314,8 @@
       "label": "jadi kasir",
       "cooldownDays": 4,
       "lines": [
-        "Hari ini ada yang bayar pakai koin lima ratusan, empat puluh biji.",
+        "Hari ini ada yang bayar pakai koin lima ratusan, tau ada berapa?",
+        "EMPAT PULUH BIJI!!",
         "Antrean di belakangnya sampai bisa bikin arisan."
       ]
     },

@@ -1,0 +1,403 @@
+{
+ "name": "billboards",
+ "group": "props",
+ "frameWidth": 166,
+ "frameHeight": 206,
+ "columns": 6,
+ "density": 2,
+ "frames": [
+  "billboard_small_x_default",
+  "billboard_small_y_default",
+  "billboard_large_x_default",
+  "billboard_large_y_default",
+  "billboard_wide_x_default",
+  "billboard_wide_y_default",
+  "billboard_digital_x_default",
+  "billboard_digital_y_default",
+  "wall_ad_x_tembok",
+  "wall_ad_x_tempel",
+  "wall_ad_y_tembok",
+  "wall_ad_y_tempel",
+  "wall_ad_long_x_tembok",
+  "wall_ad_long_x_tempel",
+  "wall_ad_long_y_tembok",
+  "wall_ad_long_y_tempel"
+ ],
+ "usage": "Billboard iklan: kecil, besar, lebar, digital, iklan dinding (tembok/tempel), dua arah. Metadata adSurface = area iklan.",
+ "anchors": {
+  "billboard_small_x_default": [
+   6,
+   51
+  ],
+  "billboard_small_y_default": [
+   52,
+   51
+  ],
+  "billboard_large_x_default": [
+   10,
+   121
+  ],
+  "billboard_large_y_default": [
+   108,
+   121
+  ],
+  "billboard_wide_x_default": [
+   10,
+   121
+  ],
+  "billboard_wide_y_default": [
+   156,
+   121
+  ],
+  "billboard_digital_x_default": [
+   6,
+   101
+  ],
+  "billboard_digital_y_default": [
+   72,
+   101
+  ],
+  "wall_ad_x_tembok": [
+   14,
+   58
+  ],
+  "wall_ad_x_tempel": [
+   4,
+   42
+  ],
+  "wall_ad_y_tembok": [
+   66,
+   58
+  ],
+  "wall_ad_y_tempel": [
+   62,
+   42
+  ],
+  "wall_ad_long_x_tembok": [
+   14,
+   60
+  ],
+  "wall_ad_long_x_tempel": [
+   4,
+   44
+  ],
+  "wall_ad_long_y_tembok": [
+   106,
+   60
+  ],
+  "wall_ad_long_y_tempel": [
+   102,
+   44
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_billboard_small_x_default": "billboard_small_x_default",
+  "obj_billboard_small_y_default": "billboard_small_y_default",
+  "obj_billboard_large_x_default": "billboard_large_x_default",
+  "obj_billboard_large_y_default": "billboard_large_y_default",
+  "obj_billboard_wide_x_default": "billboard_wide_x_default",
+  "obj_billboard_wide_y_default": "billboard_wide_y_default",
+  "obj_billboard_digital_x_default": "billboard_digital_x_default",
+  "obj_billboard_digital_y_default": "billboard_digital_y_default",
+  "obj_wall_ad_x_tembok": "wall_ad_x_tembok",
+  "obj_wall_ad_x_tempel": "wall_ad_x_tempel",
+  "obj_wall_ad_y_tembok": "wall_ad_y_tembok",
+  "obj_wall_ad_y_tempel": "wall_ad_y_tempel",
+  "obj_wall_ad_long_x_tembok": "wall_ad_long_x_tembok",
+  "obj_wall_ad_long_x_tempel": "wall_ad_long_x_tempel",
+  "obj_wall_ad_long_y_tembok": "wall_ad_long_y_tembok",
+  "obj_wall_ad_long_y_tempel": "wall_ad_long_y_tempel"
+ },
+ "spriteMeta": {
+  "obj_billboard_small_x_default": {
+   "adSurface": {
+    "x": -2,
+    "y": -45,
+    "w": 48,
+    "h": 24,
+    "skew": "down"
+   }
+  },
+  "obj_billboard_small_y_default": {
+   "adSurface": {
+    "x": -46,
+    "y": -45,
+    "w": 48,
+    "h": 24,
+    "skew": "up"
+   }
+  },
+  "obj_billboard_large_x_default": {
+   "adSurface": {
+    "x": 0,
+    "y": -112,
+    "w": 96,
+    "h": 48,
+    "skew": "down"
+   },
+   "lights": [
+    {
+     "x": 16.5,
+     "y": 6,
+     "z": 56,
+     "radius": 64,
+     "color": "#ffe6bb",
+     "intensity": 0.55,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 38.5,
+     "y": 6,
+     "z": 56,
+     "radius": 64,
+     "color": "#ffe6bb",
+     "intensity": 0.55,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.35
+    }
+   ]
+  },
+  "obj_billboard_large_y_default": {
+   "adSurface": {
+    "x": -96,
+    "y": -112,
+    "w": 96,
+    "h": 48,
+    "skew": "up"
+   },
+   "lights": [
+    {
+     "x": 6,
+     "y": 16.5,
+     "z": 56,
+     "radius": 64,
+     "color": "#ffe6bb",
+     "intensity": 0.55,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 6,
+     "y": 38.5,
+     "z": 56,
+     "radius": 64,
+     "color": "#ffe6bb",
+     "intensity": 0.55,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.35
+    }
+   ]
+  },
+  "obj_billboard_wide_x_default": {
+   "adSurface": {
+    "x": 0,
+    "y": -112,
+    "w": 144,
+    "h": 48,
+    "skew": "down"
+   },
+   "lights": [
+    {
+     "x": 16.5,
+     "y": 6,
+     "z": 56,
+     "radius": 64,
+     "color": "#ffe6bb",
+     "intensity": 0.55,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 40.5,
+     "y": 6,
+     "z": 56,
+     "radius": 64,
+     "color": "#ffe6bb",
+     "intensity": 0.55,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 62.5,
+     "y": 6,
+     "z": 56,
+     "radius": 64,
+     "color": "#ffe6bb",
+     "intensity": 0.55,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.35
+    }
+   ]
+  },
+  "obj_billboard_wide_y_default": {
+   "adSurface": {
+    "x": -144,
+    "y": -112,
+    "w": 144,
+    "h": 48,
+    "skew": "up"
+   },
+   "lights": [
+    {
+     "x": 6,
+     "y": 16.5,
+     "z": 56,
+     "radius": 64,
+     "color": "#ffe6bb",
+     "intensity": 0.55,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 6,
+     "y": 40.5,
+     "z": 56,
+     "radius": 64,
+     "color": "#ffe6bb",
+     "intensity": 0.55,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 6,
+     "y": 62.5,
+     "z": 56,
+     "radius": 64,
+     "color": "#ffe6bb",
+     "intensity": 0.55,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.35
+    }
+   ]
+  },
+  "obj_billboard_digital_x_default": {
+   "adSurface": {
+    "x": 0,
+    "y": -92,
+    "w": 64,
+    "h": 36,
+    "skew": "down"
+   },
+   "lights": [
+    {
+     "x": 20.0,
+     "y": 7,
+     "z": 41.0,
+     "radius": 72,
+     "color": "#cfe4ff",
+     "intensity": 0.6,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.6
+    }
+   ]
+  },
+  "obj_billboard_digital_y_default": {
+   "adSurface": {
+    "x": -64,
+    "y": -92,
+    "w": 64,
+    "h": 36,
+    "skew": "up"
+   },
+   "lights": [
+    {
+     "x": 7,
+     "y": 20.0,
+     "z": 41.0,
+     "radius": 72,
+     "color": "#cfe4ff",
+     "intensity": 0.6,
+     "flicker": 0,
+     "glow": true,
+     "glowScale": 0.6
+    }
+   ]
+  },
+  "obj_wall_ad_x_tembok": {
+   "adSurface": {
+    "x": -6,
+    "y": -33,
+    "w": 56,
+    "h": 28,
+    "skew": "down"
+   }
+  },
+  "obj_wall_ad_x_tempel": {
+   "adSurface": {
+    "x": 0,
+    "y": -36,
+    "w": 56,
+    "h": 28,
+    "skew": "down"
+   }
+  },
+  "obj_wall_ad_y_tembok": {
+   "adSurface": {
+    "x": -50,
+    "y": -33,
+    "w": 56,
+    "h": 28,
+    "skew": "up"
+   }
+  },
+  "obj_wall_ad_y_tempel": {
+   "adSurface": {
+    "x": -56,
+    "y": -36,
+    "w": 56,
+    "h": 28,
+    "skew": "up"
+   }
+  },
+  "obj_wall_ad_long_x_tembok": {
+   "adSurface": {
+    "x": -6,
+    "y": -35,
+    "w": 96,
+    "h": 32,
+    "skew": "down"
+   }
+  },
+  "obj_wall_ad_long_x_tempel": {
+   "adSurface": {
+    "x": 0,
+    "y": -38,
+    "w": 96,
+    "h": 32,
+    "skew": "down"
+   }
+  },
+  "obj_wall_ad_long_y_tembok": {
+   "adSurface": {
+    "x": -90,
+    "y": -35,
+    "w": 96,
+    "h": 32,
+    "skew": "up"
+   }
+  },
+  "obj_wall_ad_long_y_tempel": {
+   "adSurface": {
+    "x": -96,
+    "y": -38,
+    "w": 96,
+    "h": 32,
+    "skew": "up"
+   }
+  }
+ },
+ "exportHash": "13d4bfb8360287c4"
+}

@@ -8,6 +8,9 @@ import { ACHIEVEMENTS } from '../systems/AchievementSystem';
 import { totalQty } from '../systems/InventorySystem';
 import { createOrder } from '../systems/OnlineOrderSystem';
 import { storyDay } from '../systems/StorySystem';
+import { activeGardiAct, gardiBlocker, isGardiUnlocked } from '../systems/GardiStorySystem';
+import { GARDI_ACT_COUNT, GARDI_CLUES, GARDI_TITLE } from '../data/gardi';
+import { createGardiState } from '../core/GameState';
 import { TUTORIAL_DONE } from '../systems/TutorialSystem';
 import { UPGRADES } from '../systems/UpgradeSystem';
 import { formatClock, formatRupiah } from '../utils/formatting';
@@ -384,7 +387,80 @@ export function openDebugPanel(ui: UIManager, ctx: GameContext, hooks: DebugHook
         }),
       ),
       section(tr('Pelanggan bernama'), ...rows),
+      tabGardi(s),
     ];
+  };
+
+  /** Side story Gardi: buka, lompat babak, beri petunjuk, lalu munculkan ODGJ untuk menguji dialognya. */
+  const tabGardi = (s: Readonly<GameState>): HTMLElement => {
+    const g = s.gardi;
+    const active = activeGardiAct(s);
+    const blocker = gardiBlocker(s);
+    const blockerText: Record<NonNullable<typeof blocker>, string> = {
+      locked: tr('terkunci (cerita Dapur Kardi belum selesai)'),
+      done: tr('selesai'),
+      clue: tr('menunggu petunjuk'),
+      'same-day': tr('sudah ada dialog hari ini'),
+    };
+    const setAct = (n: number): void =>
+      edit('gardi-babak', (d) => {
+        const st = createGardiState();
+        st.unlockedDay = d.gardi.unlockedDay || d.calendar.day;
+        for (let i = 1; i <= n; i++) st.actDays[i] = Math.max(1, d.calendar.day - 1);
+        st.act = n;
+        st.done = n >= GARDI_ACT_COUNT;
+        // Petunjuk babak yang dilompati ikut dianggap sudah didengar, supaya catatan tetap utuh.
+        for (const c of GARDI_CLUES) {
+          if (c.forAct > n + 1) continue;
+          if (c.forAct <= n) d.story.news[c.id] ??= { status: 'dibaca', receivedDay: d.calendar.day };
+          if (d.gardi.clues[c.id] !== undefined || c.forAct <= n) st.clues[c.id] = d.gardi.clues[c.id] ?? d.calendar.day;
+        }
+        d.gardi = st;
+      });
+    return section(
+      tr('🏮 {title}', { title: GARDI_TITLE }),
+      el('p', {
+        className: 'debug-note',
+        text: tr('Babak selesai {act}/{total} · babak aktif: {next} · status: {status}', {
+          act: g.act,
+          total: GARDI_ACT_COUNT,
+          next: active ? String(active.id) : '-',
+          status: blocker ? blockerText[blocker] : tr('siap (munculkan ODGJ, selesaikan minigame)'),
+        }),
+      }),
+      el('div', {
+        className: 'debug-actions',
+        children: [
+          button(isGardiUnlocked(s) ? tr('Dapur Kardi sudah selesai') : tr('Selesaikan cerita Dapur Kardi'), () =>
+            edit('dapur-selesai', (d) => {
+              if (d.story.ending) return;
+              d.story.choice = 'gotong';
+              d.story.choiceDay = d.calendar.day;
+              d.story.ending = 'gotong_royong';
+              d.story.endingSeen = true;
+              d.story.chapters[7] ??= d.calendar.day;
+            }),
+          ),
+          button(tr('Beri petunjuk babak aktif'), () =>
+            edit('gardi-petunjuk', (d) => {
+              const clue = GARDI_CLUES.find((c) => c.forAct === d.gardi.act + 1);
+              if (!clue) return;
+              d.story.news[clue.id] = { status: 'dibaca', receivedDay: d.calendar.day };
+              d.gardi.clues[clue.id] = d.calendar.day;
+            }),
+          ),
+          button(tr('Izinkan dialog lagi hari ini'), () =>
+            edit('gardi-hari', (d) => {
+              d.gardi.lastSceneDay = 0;
+              if (d.gardi.act > 0) d.gardi.actDays[d.gardi.act] = Math.max(1, d.calendar.day - 1);
+            }),
+          ),
+          button(tr('🧍 ODGJ'), () => say(hooks.challenge('odgj'))),
+        ],
+      }),
+      row(tr('Babak selesai'), ...Array.from({ length: GARDI_ACT_COUNT + 1 }, (_, n) => button(String(n), () => setAct(n)))),
+      el('p', { className: 'debug-note', text: tr('Dialog cerita muncul setelah minigame ODGJ berhasil (atau Lewati). Kabar petunjuk dibawa Bu Surti, Mas Bayu, dan Pak Gito sehari setelah babak sebelumnya.') }),
+    );
   };
 
   // ---------- Tantangan ----------

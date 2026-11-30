@@ -36,12 +36,20 @@ Editor tidak ikut ke hasil build game (`npm run build`).
      dianggap dimiliki, sebelum tempat yang tertutup gerobak/tenda dibuang). Tanpa kotak, game menghitung sendiri dari posisi gerobak & penjual.
      Kursi, antrean, jalur pelanggan, aspal, dan alas objek selalu dikecualikan; tempat yang tertutup
      gerobak/tenda dibuang supaya penjual tetap terlihat. Disimpan sebagai `zones` di JSON peta.
-6. Tab **Lokasi**: centang agar pemain bisa memilih peta ini sebagai lokasi usaha, isi nama, tagline,
+6. **Billboard (I)**: billboard iklan (lihat `docs/ADS.md`). Pilih jenis (kecil, besar, digital, iklan dinding),
+   ukuran, arah muka papan (↙ kiri-bawah / ↘ kanan-bawah), varian (iklan dinding: *tembok* berdiri sendiri,
+   *tempel* dipasang rapat di depan dinding bangunan), Ad Slot (hanya slot dengan rasio yang cocok), aktif/nonaktif,
+   dan kualitas gambar; lalu klik peta. Id `bb-<peta>-<n>` dibuat otomatis. Pilih billboard dengan alat Pilih untuk
+   mengubah semua pengaturan itu, melihat pratinjau (placeholder yang sama dengan game), dan hasil pemeriksaan
+   penempatan. Billboard tidak muncul di palet Objek supaya selalu punya id & konfigurasi iklan.
+7. Tab **Lokasi**: centang agar pemain bisa memilih peta ini sebagai lokasi usaha, isi nama, tagline,
    sewa, pengali hari, jam ramai/sepi, dll.
-7. Tab **Cek**: error harus beres sebelum bisa disimpan (pemeriksaan memakai `parseMapData` milik
+8. Tab **Cek**: error harus beres sebelum bisa disimpan (pemeriksaan memakai `parseMapData` milik
    game). Peringatan boleh diabaikan, tapi baca dulu: misalnya upgrade "Bangku tambahan" yang belum
-   punya kursi di peta ini.
-8. **Simpan ke project** (Ctrl+S).
+   punya kursi di peta ini. Billboard yang menghalangi jalur/kursi/antrean, membuat pelanggan tergambar di urutan
+   yang salah, atau id-nya sudah dipakai peta lain = error. Billboard di atas jalan, dekat gerobak, atau menumpuk
+   objek lain = peringatan.
+9. **Simpan ke project** (Ctrl+S). Server editor memeriksa ulang (termasuk id billboard unik lintas peta).
 
 Lalu buka game (muat ulang tab game bila sudah terbuka) dan pindah lokasi lewat chip 📍 di bawah jam (saat Persiapan).
 

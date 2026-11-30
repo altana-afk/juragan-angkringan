@@ -51,6 +51,7 @@ function toMeta(meta: AtlasDoc['sprites'][string]['meta']): ArtMeta {
     ...(meta.lights ? { lights: meta.lights.map((l: AtlasLight) => ({ ...l, color: hexColor(l.color) })) } : {}),
     ...(meta.smoke ? { smoke: meta.smoke } : {}),
     ...(meta.cableAnchors ? { cableAnchors: meta.cableAnchors } : {}),
+    ...(meta.adSurface ? { adSurface: meta.adSurface } : {}),
   };
 }
 

@@ -8,7 +8,7 @@ export const GAME_CONFIG = {
   /** Nama sementara proyek — cukup ubah di sini untuk mengganti judul di seluruh game. */
   title: 'Juragan Angkringan',
   subtitle: 'Simulator',
-  version: '0.24.0',
+  version: '0.25.0',
   stage: tr('Pemeriksaan akhir redesign'),
   backgroundColor: '#140f1f',
 

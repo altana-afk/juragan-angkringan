@@ -609,3 +609,103 @@ Pelanggan acak bisa diajak bicara. Tanpa efek ekonomi (uang, stok, popularitas t
 
 - Mode Canvas tidak mendukung tint, jadi cahaya lampu di sana putih (bukan kuning hangat) dan sengaja dibuat redup.
 - Ikon bahan & menu di panel HTML masih pola piksel lama (tidak termasuk aset dunia).
+
+## Billboard Advertising — Milestone 1: objek billboard & integrasi peta ✅ (belum dirilis, versi tetap 0.24.0)
+
+Rencana & aturan lengkap: `docs/ADS.md`. Tidak ada pop-up/fullscreen/suara/hadiah klik; save tetap v14.
+
+| Item | Status | Catatan |
+| --- | --- | --- |
+| 4 jenis billboard × 2 arah (+ ukuran lebar/panjang) | ✅ | 12 jenis objek di `objectTypes.ts`; pixel art `tools/pixel-art/billboards.py` → `src/assets/art/props/billboards.*` |
+| Area iklan isometrik | ✅ | `src/ads/billboard/shear.ts`: geser per kolom tanpa interpolasi, tekstur kanvas (WebGL & Canvas) |
+| Placeholder dekoratif | ✅ | Iklan fiktif kampung (Sedot WC, Kopi Jos, Les Privat, Servis HP, Jamu); nonaktif = "DISEWAKAN" |
+| Konfigurasi `ad` di JSON peta | ✅ | slot, enabled, quality, visibility.minRatio; divalidasi `parseMapData`; katalog `src/data/adSlots.json` |
+| BillboardManager & BillboardRenderer | ✅ | Dibuat oleh `WorldBuilder` (try/catch), tekstur dipakai bersama & dibuang aman, area di luar kamera disembunyikan, kualitas ikut mode hemat |
+| Penempatan 8 lokasi | ✅ | `tools/pixel-art/place_billboards.py`; jumlah berbeda per lokasi (1–3) |
+| Editor peta: alat Billboard (I) | ✅ | Pasang/hapus/pindah/arah/ukuran/jenis/slot/aktif/pratinjau/cek |
+| Pemeriksaan penempatan | ✅ | `placement.ts`: jalur pelanggan, urutan gambar, jalan, jarak gerobak; dipakai test & tab Cek |
+
+### Verifikasi
+- 493 test lulus (469 lama + 24 di `tests/billboards.test.ts`). 3 test lama yang gagal di salinan Windows ikut diperbaiki:
+  2 test editor kini menormalkan CRLF, 1 atlas `props` basi (suntingan `poles.png`) ikut terpack ulang.
+- `tsc`, build, `tests/e2e/smoke.py`, dan `tests/e2e/billboards.py` (8 lokasi × desktop/ponsel × WebGL/Canvas) lulus.
+
+## Billboard Advertising — Milestone 2: iklan dinamis di game ✅ (belum dirilis)
+
+Detail: `docs/ADS.md`. Bawaan **mati** (nol permintaan jaringan); `?adsdemo` = sumber demo lokal; backend lewat `VITE_ADS_CONFIG_URL` (M3).
+
+| Item | Status | Catatan |
+| --- | --- | --- |
+| AdManager (latar belakang, tidak menunda game) | ✅ | konfigurasi → validasi → unduh slot yang dipakai → cache → buka → perkecil |
+| AdValidator | ✅ | batas aman, HTTPS, allowedHosts, tolak alamat privat (SSRF), tanda tangan PNG/JPEG/WebP, ukuran |
+| AdCache | ✅ | Cache Storage + indeks localStorage terpisah dari save, TTL ≤ akhir kampanye, LRU 40 file / 8 MB |
+| AdRotation | ✅ | prioritas + bobot, interval ≥ 10 dtk, tukar hanya bila gambar siap |
+| Offline fallback | ✅ | cache yang berlaku → placeholder; coba ulang 5 dtk…5 mnt lalu tunggu `online`; jatah 40/jam |
+| AdAnalytics | ✅ | render & visible (diagnostik), tanda offline/demo, bukan impresi berbayar |
+| Service worker | ✅ | iklan tidak lewat cache game; `ads-demo` tidak di-precache |
+
+### Verifikasi
+- 520 test lulus (27 baru di `tests/ads.test.ts`). `tsc`, build, `smoke.py`, `billboards.py`, `ads.py` lulus
+  (desktop/ponsel × WebGL/Canvas: tayang, rotasi, cache offline, tanpa jaringan, iklan mati).
+
+## Billboard Advertising — Milestone 3: backend iklan ✅ (belum dirilis)
+
+Detail: `docs/ADS.md`. `server/ads/` (Node tanpa dependensi baru), `npm run ads:server`.
+
+| Item | Status | Catatan |
+| --- | --- | --- |
+| API publik & admin | ✅ | config, creatives, placements, request, impression; overview, billboards, providers, analytics, settings, slots |
+| Keamanan | ✅ | rate limit, CORS allowlist, scrypt + token HMAC, peran admin/viewer, validasi, batas body, timeout, anti-replay, AES-GCM untuk kredensial, HTTPS wajib di produksi |
+| Provider | ✅ | AdProviderAdapter + MockAdProvider (DEMO, tanpa pendapatan) |
+| Metrik terpisah | ✅ | request/fill (server), render/visible (diagnostik game), impresi valid (hanya provider), estimasi pendapatan (eCPM resmi; kosong untuk demo) |
+| Game ↔ backend | ✅ | `disabledBillboards` dari dashboard, laporan permintaan per peta, diagnostik tiap menit (gagal → antre ulang) |
+
+### Verifikasi
+- 543 test lulus (20 di `tests/adsServer.test.ts`, 3 tambahan di `tests/ads.test.ts`). `tsc`, build, `smoke.py`, `billboards.py`, `ads.py`, `ads_backend.py` lulus.
+
+### Berikutnya
+- Milestone 4: riset & integrasi jaringan iklan sungguhan (hanya bila kebijakannya mengizinkan iklan di dalam dunia game).
+- Keputusan hosting backend (butuh server Node.js; Firebase Spark tidak cukup).
+
+## Billboard Advertising — Milestone 5: dashboard admin ✅ (belum dirilis)
+
+Detail: `docs/ADS.md` bagian Milestone 5. Kode `server/ads/dashboard/`, build `npm run admin:build`, dibuka di `<backend>/admin/`.
+
+| Item | Status | Catatan |
+| --- | --- | --- |
+| 6 halaman | ✅ | Ringkasan (grafik), Billboard, Jaringan Iklan, Penempatan, Analitik (CSV), Pengaturan |
+| Login & peran | ✅ | admin bisa mengubah; viewer hanya melihat (kontrol ubah tidak ditampilkan); sesi habis → login |
+| DATA DEMO | ✅ | spanduk selama provider aktif MockAdProvider; eCPM terkunci; estimasi pendapatan kosong |
+| ID / EN | ✅ | kamus `en.ts` diuji lengkap; nama lokasi dari data game |
+| Tampilan | ✅ | HP: satu kolom + menu laci; desktop ≥ 900 px: sidebar; tanpa scroll horizontal; target sentuh ≥ 44 px |
+| Backend | ✅ | `GET /api/admin/creatives`, file statis `/admin/` (CSP ketat, aman dari path traversal), POST dari asal sendiri diterima |
+
+### Verifikasi
+- 554 test lulus (11 baru: 4 di `tests/adsServer.test.ts`, 7 di `tests/adminDashboard.test.ts`). `tsc`, build game & dashboard lulus;
+  build game tidak memuat kode dashboard.
+- E2E `tests/e2e/admin_dashboard.py`: 93/93 pemeriksaan (desktop 1280×800 & HP 390×844), tanpa error console / pelanggaran CSP.
+
+### Berikutnya
+- Milestone 4: riset jaringan iklan yang mengizinkan iklan di dalam dunia game HTML5; integrasi hanya bila terverifikasi.
+
+## Pembaruan 0.25.0: Side story "Angkringan Terakhir: Gardi Widjaya" ✅
+
+Cerita sampingan tentang NPC ODGJ (id internal tetap `odgj`): mantan pedagang angkringan Gardi Widjaya dan istrinya, Laras Primudya.
+
+| Item | Status | Catatan |
+| --- | --- | --- |
+| Prasyarat | ✅ | Terbuka otomatis saat `story.ending` terisi (cerita Dapur Kardi selesai). Tidak ada status penyelesaian baru; Dapur Kardi tidak diubah. |
+| Data | ✅ | `src/data/gardiStory.json` (+ `src/i18n/en/data/gardiStory.json`), dibaca `src/data/gardi.ts`: 5 babak, 4 petunjuk, nama, resep kesukaan Laras (`jagung_bakar`). |
+| Sistem | ✅ | `src/systems/GardiStorySystem.ts` (murni): `nextGardiScene`, `completeGardiScene`, `refreshGardi`, `gardiBeats`, `gardiJournal`. |
+| Petunjuk | ✅ | Masuk kanal kabar kampung (`NEWS`, field `gardiAct`): Bu Surti (babak 2 & 5), Mas Bayu (3, foto lama), Pak Gito (4, kebakaran festival). Datang paling cepat sehari setelah babak sebelumnya; tidak dibaca 5 hari → diringkas tetapi tetap terhitung. |
+| Dialog | ✅ | Setelah minigame ODGJ berhasil (Ikuti iramanya, Telepon berantai, atau Lewati) dan panel hasil ditutup. ODGJ menunggu sampai dialog selesai, lalu pergi seperti biasa. Maks. satu dialog cerita per hari. Babak dicatat hanya jika dialog ditutup sampai akhir (Esc/tutup game → diputar lagi di kunjungan berikutnya). Ditangani ambulans atau pergi sendiri jam 22.00 → tanpa dialog. |
+| Tidak berubah | ✅ | Jadwal & peluang kedatangan ODGJ, minigame, hadiah/porsi yang diberikan, jam pergi 22.00, cerita & hadiah Dapur Kardi. |
+| Catatan | ✅ | Tab 🏮 di Kabar Kampung (muncul setelah babak 1): babak selesai, satu arahan halus untuk babak berikutnya, petunjuk (foto, catatan resep + status menu). |
+| UI bersama | ✅ | `DialoguePanel`: `onChoose` boleh mengembalikan `{ lines, choices }` (percakapan bertahap), `onDone(finished)`. `ChallengePanel`: `onClosed`. `ChallengeLayer.calmGuest`. |
+| Save v15 | ✅ | `gardi` (unlockedDay, act, actDays, clues, lastSceneDay, done). Migrasi v14 → v15; `sanitizeGardiState` merapikan data rusak setiap dimuat. |
+| Debug | ✅ | Tab Cerita → bagian 🏮: selesaikan Dapur Kardi, beri petunjuk, lompat babak, izinkan dialog lagi, munculkan ODGJ. |
+
+### Verifikasi
+- `tests/gardi.test.ts` (13 test) + `gardiStory` di uji kelengkapan terjemahan. `tsc` lulus.
+- Uji browser (desktop 1280×800 & ponsel 390×844, ID & EN): lima babak berurutan, catatan, Esc → babak diulang,
+  sebelum unlock tanpa dialog, jam 22.00 tanpa dialog; tanpa error konsol.

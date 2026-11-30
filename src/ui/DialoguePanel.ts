@@ -27,14 +27,26 @@ export interface DialogueOptions {
   readonly lines: readonly string[];
   /** Judul kabar (opsional), tampil kecil di atas teks. */
   readonly title?: string | null;
-  /** Dipanggil sekali saat panel ditutup (baris habis atau dilewati). */
-  readonly onDone?: () => void;
+  /**
+   * Dipanggil sekali saat panel ditutup. `finished` = true jika ditutup lewat baris terakhir/jawaban terakhir,
+   * false jika dilewati (Esc) atau ditutup paksa.
+   */
+  readonly onDone?: (finished: boolean) => void;
   /** Pilihan jawaban pemain (maks. 3) yang muncul setelah baris terakhir. */
   readonly choices?: readonly string[];
-  /** Jawaban dipilih: kembalikan balasan pembicara (ditampilkan berurutan, lalu panel ditutup). */
-  readonly onChoose?: (index: number) => readonly string[];
+  /**
+   * Jawaban dipilih: kembalikan balasan pembicara (ditampilkan berurutan, lalu panel ditutup),
+   * atau `{ lines, choices }` untuk balasan yang diikuti pilihan jawaban berikutnya (percakapan bertahap).
+   */
+  readonly onChoose?: (index: number) => readonly string[] | DialogueBranch;
   /** Label di samping nama tampil netral (mis. pekerjaan warga), bukan merah. */
   readonly tagTone?: 'neutral';
+}
+
+/** Balasan yang diikuti pilihan jawaban lagi. */
+export interface DialogueBranch {
+  readonly lines: readonly string[];
+  readonly choices?: readonly string[];
 }
 
 let current: { close: () => void } | null = null;
@@ -115,18 +127,19 @@ export function openDialogue(ui: UIManager, options: DialogueOptions): void {
 
   const choose = (i: number): void => {
     if (!choosing || !choices[i]) return;
-    const reply = options.onChoose?.(i) ?? [];
+    const result = options.onChoose?.(i) ?? [];
+    const branch: DialogueBranch = Array.isArray(result) ? { lines: result as readonly string[] } : (result as DialogueBranch);
     setText(said, tr('Kamu: “{text}”', { text: choices[i] }));
     said.hidden = false;
     choosing = false;
-    choices = [];
+    choices = (branch.choices ?? []).slice(0, 3);
     choiceRow.hidden = true;
     next.hidden = false;
-    if (reply.length === 0) {
-      close();
+    if (branch.lines.length === 0) {
+      close(true);
       return;
     }
-    lines = reply;
+    lines = branch.lines;
     index = 0;
     lastShown = false;
     render();
@@ -156,19 +169,19 @@ export function openDialogue(ui: UIManager, options: DialogueOptions): void {
     text.classList.add('is-in');
   };
 
-  const close = (): void => {
+  const close = (finished = false): void => {
     if (!current) return;
     current = null;
     window.removeEventListener('keydown', onKey, true);
     root.classList.remove('is-visible');
     window.setTimeout(() => root.remove(), 220);
     release();
-    options.onDone?.();
+    options.onDone?.(finished);
   };
 
   const advance = (): void => {
     if (choosing) return;
-    if (index >= lines.length - 1) close();
+    if (index >= lines.length - 1) close(true);
     else {
       index++;
       render();
@@ -212,7 +225,7 @@ export function openDialogue(ui: UIManager, options: DialogueOptions): void {
     advance();
   });
   window.addEventListener('keydown', onKey, true);
-  current = { close };
+  current = { close: () => close(false) };
   render();
   ui.layers.hud.append(root);
   requestAnimationFrame(() => {

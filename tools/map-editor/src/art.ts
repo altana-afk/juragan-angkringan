@@ -12,6 +12,9 @@ import type { TerrainId } from '../../../src/world/terrain';
 import type { EditorMap, EObject } from './model';
 import { cartCenter, seatingKeys } from '../../../src/world/seating';
 import { validateAtlas, type AtlasDoc } from '../../../src/graphics/assets/atlas';
+import { placeholderFor } from '../../../src/ads/AdFallback';
+import { isBillboardType, billboardInfo } from '../../../src/ads/billboard/billboardTypes';
+import { shearRgba } from '../../../src/ads/billboard/shear';
 
 const ATLAS_DOCS = import.meta.glob<unknown>('../../../src/assets/atlas/*.json', { eager: true, import: 'default' });
 const ATLAS_URLS = import.meta.glob<string>('../../../src/assets/atlas/*.png', { eager: true, query: '?url', import: 'default' });
@@ -49,6 +52,12 @@ async function loadAtlasSprites(onProgress: (label: string) => void): Promise<vo
     ctx.drawImage(img, 0, 0);
     const data = ctx.getImageData(0, 0, img.width, img.height).data;
     for (const [key, s] of Object.entries(doc.sprites)) {
+      if (key.startsWith('adph_')) {
+        // Placeholder area iklan: simpan resolusi penuh (digeser & diperkecil saat digambar, sama seperti game).
+        const [fx, fy, fw, fh] = doc.frames[s.frame] as readonly [number, number, number, number];
+        adSources.set(key, { width: fw, height: fh, data: copyRect(data, img.width, fx, fy, fw, fh) });
+        continue;
+      }
       if (!key.startsWith('obj_')) continue;
       const [fx, fy, fw, fh] = doc.frames[s.frame] as readonly [number, number, number, number];
       const ox = ((s.anchor[0] % 2) + 2) % 2;
@@ -86,6 +95,39 @@ export interface Sprite {
 }
 
 const sprites = new Map<string, Sprite>();
+/** Gambar datar placeholder iklan (resolusi penuh atlas). */
+const adSources = new Map<string, { width: number; height: number; data: Uint8ClampedArray }>();
+const adSheared = new Map<string, HTMLCanvasElement>();
+
+function copyRect(data: Uint8ClampedArray, stride: number, x: number, y: number, w: number, h: number): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let j = 0; j < h; j++) out.set(data.subarray(((y + j) * stride + x) * 4, ((y + j) * stride + x + w) * 4), j * w * 4);
+  return out;
+}
+
+/**
+ * Isi area iklan billboard untuk pratinjau editor (placeholder yang sama dengan game, digeser sama persis).
+ * Koordinat di skala editor (1 ubin = 32×16), relatif posisi alas objek. null jika bukan billboard / atlas belum ada.
+ */
+export function billboardSurface(o: EObject): { canvas: HTMLCanvasElement; dx: number; dy: number; w: number; h: number } | null {
+  if (!isBillboardType(o.type) || !o.id) return null;
+  const surface = sprites.get(objectTextureKey(o.type, o.variant))?.meta.adSurface;
+  if (!surface) return null;
+  const key = placeholderFor(o.id, billboardInfo(o.type).surface, o.ad?.enabled ?? true);
+  const cacheKey = `${key}:${surface.skew}`;
+  let canvas = adSheared.get(cacheKey);
+  if (!canvas) {
+    const src = adSources.get(key);
+    if (!src || src.width !== surface.w || src.height !== surface.h) return null;
+    const out = shearRgba(src, surface.skew);
+    canvas = document.createElement('canvas');
+    canvas.width = out.width;
+    canvas.height = out.height;
+    canvas.getContext('2d')?.putImageData(new ImageData(new Uint8ClampedArray(out.data), out.width, out.height), 0, 0);
+    adSheared.set(cacheKey, canvas);
+  }
+  return { canvas, dx: surface.x / 2, dy: surface.y / 2, w: canvas.width / 2, h: canvas.height / 2 };
+}
 
 export function toCanvas(pc: PixelCanvas): HTMLCanvasElement {
   const canvas = document.createElement('canvas');

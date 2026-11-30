@@ -1,5 +1,6 @@
 import './styles/main.css';
 import * as Phaser from 'phaser';
+import { getAdManager } from './ads/adRuntime';
 import { GAME_CONFIG, isDebugMode } from './config/gameConfig';
 import { GRAPHICS } from './config/graphicsSettings';
 import { MOTION } from './config/motionSettings';
@@ -126,7 +127,7 @@ const game = bootstrap();
 
 // Mode debug: buka akses ke instance game (window.__game) dan daftar teks yang belum diterjemahkan
 // (window.__i18nMissing()) dari console browser.
-if (isDebugMode()) Object.assign(window, { __game: game, __i18nMissing: missingTranslations });
+if (isDebugMode()) Object.assign(window, { __game: game, __i18nMissing: missingTranslations, __ads: getAdManager });
 
 // Bersihkan saat hot-reload Vite agar tidak ada dua instance game.
 if (import.meta.hot) {

@@ -126,7 +126,7 @@ const TEXT_OBJECT_KEYS = new Set(['talk', 'lastPage']);
 const isTextKey = (k: string, v: J): boolean => TEXT_KEYS.has(k) && (!isRec(v) || TEXT_OBJECT_KEYS.has(k));
 const DATA_FILES = [
   'advertising', 'branchStaff', 'branchUpgrades', 'branches', 'customers', 'deliveryModes', 'events', 'ingredients', 'locations',
-  'namedCustomers', 'news', 'npcDialogue', 'npcResidents', 'onlineEvents', 'onlineOrders', 'recipes', 'storyChapters', 'upgrades',
+  'gardiStory', 'namedCustomers', 'news', 'npcDialogue', 'npcResidents', 'onlineEvents', 'onlineOrders', 'recipes', 'storyChapters', 'upgrades',
 ];
 
 type J = unknown;

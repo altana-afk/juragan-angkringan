@@ -79,6 +79,7 @@ export class MainMenuScene extends Phaser.Scene {
     const { home } = this.world;
     this.cameras.main.centerOn(home.x + Math.sin(time / 5200) * 34, home.y - 12 + Math.cos(time / 7300) * 12);
     this.lighting.update(time);
+    this.world.billboards?.update(this.cameras.main, time);
   }
 
   private startGame(mode: 'new' | 'continue'): void {

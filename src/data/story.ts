@@ -6,6 +6,7 @@ import newsRawBase from './news.json';
 import newsRawEn from '../i18n/en/data/news.json';
 import { localizeData } from '../i18n/i18n';
 import { allyById } from './challenges';
+import { GARDI_CLUES } from './gardi';
 
 // Teks data dalam bahasa aktif (tumpangan terjemahan Inggris di src/i18n/en/data/).
 const chaptersRaw = localizeData(chaptersRawBase, chaptersRawEn);
@@ -55,6 +56,11 @@ export interface NewsDef {
   readonly requires: readonly string[];
   readonly requiresStage: { readonly who: NamedId; readonly stage: RelationStage } | null;
   readonly opensDecision: boolean;
+  /**
+   * Petunjuk side story Gardi (0.25.0): babak yang dibukanya. Kabar ini hanya datang setelah cerita
+   * Dapur Kardi selesai dan babak sebelumnya selesai (lihat `pendingNews`). null = kabar cerita utama.
+   */
+  readonly gardiAct: number | null;
 }
 
 export type ChoiceId = 'bertahan' | 'gotong' | 'warisan' | 'jual';
@@ -120,7 +126,7 @@ export function namedById(id: NamedId): NamedCustomerDef {
 
 function parseNews(): NewsDef[] {
   const ids = new Set<string>();
-  const list = newsRaw.news.map((n) => {
+  const list: NewsDef[] = newsRaw.news.map((n): NewsDef => {
     if (ids.has(n.id)) fail(`kabar ganda ${n.id}`);
     ids.add(n.id);
     if (!NAMED_CUSTOMERS.some((c) => c.id === n.speaker)) fail(`${n.id}: pembicara ${n.speaker} tidak dikenal`);
@@ -131,8 +137,19 @@ function parseNews(): NewsDef[] {
       requires: raw.requires ?? [],
       requiresStage: raw.requiresStage ? { who: raw.requiresStage.who, stage: stage(raw.requiresStage.stage, n.id) } : null,
       opensDecision: raw.opensDecision === true,
+      gardiAct: null,
     };
   });
+  // Petunjuk Gardi memakai kanal kabar kampung yang sama (pembicara mampir, gelembung "...", log, ringkasan 5 hari).
+  for (const c of GARDI_CLUES) {
+    if (ids.has(c.id)) fail(`kabar ganda ${c.id}`);
+    ids.add(c.id);
+    if (!NAMED_CUSTOMERS.some((n) => n.id === c.speaker)) fail(`${c.id}: pembicara ${c.speaker} tidak dikenal`);
+    list.push({
+      id: c.id, day: 1, speaker: c.speaker, important: false, title: c.title, lines: c.lines, summary: c.summary,
+      requires: [], requiresStage: null, opensDecision: false, gardiAct: c.forAct,
+    });
+  }
   for (const n of list) for (const r of n.requires) if (!ids.has(r)) fail(`${n.id}: syarat kabar ${r} tidak ada`);
   return list;
 }

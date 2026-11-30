@@ -2,11 +2,13 @@
  * Status editor: peta yang disunting, pilihan, alat aktif, riwayat urungkan, tampilan kamera.
  */
 import type { Point } from '../../../src/iso/IsoMath';
+import type { BillboardQuality } from '../../../src/ads/billboard/BillboardConfig';
+import type { BillboardFacing, BillboardKind, BillboardSize } from '../../../src/ads/billboard/billboardTypes';
 import type { ObjectTypeId } from '../../../src/world/objectTypes';
 import type { TerrainId } from '../../../src/world/terrain';
 import type { EditorMap } from './model';
 
-export type Tool = 'select' | 'terrain' | 'object' | 'anchor';
+export type Tool = 'select' | 'terrain' | 'object' | 'anchor' | 'billboard';
 export type BrushMode = 'brush' | 'rect' | 'fill';
 export type AnchorMode = 'camera' | 'lot' | 'spawn' | 'seat' | 'queue' | 'zoneStaff' | 'zonePet';
 
@@ -79,6 +81,16 @@ export class EditorState {
   objVariant = 'round';
   objRequires = '';
   anchorMode: AnchorMode = 'seat';
+  /** Pengaturan alat Billboard untuk billboard berikutnya yang dipasang. */
+  bb: { kind: BillboardKind; size: BillboardSize; facing: BillboardFacing; variant: string; slot: string; enabled: boolean; quality: BillboardQuality } = {
+    kind: 'large',
+    size: 'standar',
+    facing: 'sw',
+    variant: 'tembok',
+    slot: '',
+    enabled: true,
+    quality: 'auto',
+  };
   draft: Draft = null;
   snap = 0.05;
   layers: Layers = { grid: false, footprints: false, anchors: true, upgrades: true };

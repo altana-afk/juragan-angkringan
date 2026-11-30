@@ -65,7 +65,20 @@ export type BuiltinObjectTypeId =
   | 'flower_bed'
   | 'guard_post'
   | 'stadium'
-  | 'team_flags';
+  | 'team_flags'
+  // Billboard iklan (lihat src/ads/billboard/billboardTypes.ts). _x = papan di sumbu x (menghadap kiri-bawah), _y = sumbu y.
+  | 'billboard_small_x'
+  | 'billboard_small_y'
+  | 'billboard_large_x'
+  | 'billboard_large_y'
+  | 'billboard_wide_x'
+  | 'billboard_wide_y'
+  | 'billboard_digital_x'
+  | 'billboard_digital_y'
+  | 'wall_ad_x'
+  | 'wall_ad_y'
+  | 'wall_ad_long_x'
+  | 'wall_ad_long_y';
 
 /** Id objek kustom selalu diawali "c_" (mis. c_gerobak_bakso). */
 export type CustomObjectTypeId = `c_${string}`;
@@ -157,6 +170,18 @@ const BUILTIN_OBJECT_TYPES: Readonly<Record<BuiltinObjectTypeId, ObjectTypeDef>>
   guard_post: def({ id: 'guard_post', label: 'Pos jaga', footprint: { w: 20, d: 20 }, depthMode: 'center', variants: ['default'], blocking: true }),
   stadium: def({ id: 'stadium', label: 'Stadion', footprint: { w: 64, d: 176 }, depthMode: 'center', variants: ['default'], blocking: true }),
   team_flags: def({ id: 'team_flags', label: 'Umbul-umbul suporter', footprint: { w: 4, d: 48 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  billboard_small_x: def({ id: 'billboard_small_x', label: 'Billboard kecil', footprint: { w: 28, d: 6 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  billboard_small_y: def({ id: 'billboard_small_y', label: 'Billboard kecil', footprint: { w: 6, d: 28 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  billboard_large_x: def({ id: 'billboard_large_x', label: 'Billboard besar', footprint: { w: 56, d: 6 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  billboard_large_y: def({ id: 'billboard_large_y', label: 'Billboard besar', footprint: { w: 6, d: 56 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  billboard_wide_x: def({ id: 'billboard_wide_x', label: 'Billboard besar (lebar)', footprint: { w: 80, d: 6 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  billboard_wide_y: def({ id: 'billboard_wide_y', label: 'Billboard besar (lebar)', footprint: { w: 6, d: 80 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  billboard_digital_x: def({ id: 'billboard_digital_x', label: 'Billboard digital', footprint: { w: 40, d: 6 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  billboard_digital_y: def({ id: 'billboard_digital_y', label: 'Billboard digital', footprint: { w: 6, d: 40 }, depthMode: 'center', variants: ['default'], blocking: true }),
+  wall_ad_x: def({ id: 'wall_ad_x', label: 'Iklan dinding', footprint: { w: 32, d: 6 }, depthMode: 'center', variants: ['tembok', 'tempel'], blocking: true }),
+  wall_ad_y: def({ id: 'wall_ad_y', label: 'Iklan dinding', footprint: { w: 6, d: 32 }, depthMode: 'center', variants: ['tembok', 'tempel'], blocking: true }),
+  wall_ad_long_x: def({ id: 'wall_ad_long_x', label: 'Iklan dinding (panjang)', footprint: { w: 52, d: 6 }, depthMode: 'center', variants: ['tembok', 'tempel'], blocking: true }),
+  wall_ad_long_y: def({ id: 'wall_ad_long_y', label: 'Iklan dinding (panjang)', footprint: { w: 6, d: 52 }, depthMode: 'center', variants: ['tembok', 'tempel'], blocking: true }),
   seller: def({ id: 'seller', label: 'Penjual', footprint: { w: 0, d: 0 }, depthMode: 'center', variants: ['default'], blocking: false, fx: ['idle'] }),
 };
 

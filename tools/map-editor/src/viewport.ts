@@ -6,7 +6,7 @@ import { mapWorldBounds, tileToWorld, worldToTile, type Point } from '../../../s
 import { entityDepth, objectDepth } from '../../../src/world/depth';
 import { objectType, type ObjectTypeId } from '../../../src/world/objectTypes';
 import { TERRAINS, type TerrainId } from '../../../src/world/terrain';
-import { bakeGroundImage, fireSprite, spritesForObject, terrainSwatch, type GroundImage } from './art';
+import { bakeGroundImage, billboardSurface, fireSprite, spritesForObject, terrainSwatch, type GroundImage } from './art';
 import { toRaw, type EObject } from './model';
 import { buildNavGrid, NAV_CELL, type NavGrid } from '../../../src/systems/life/NavGrid';
 import { parseMapData } from '../../../src/world/MapData';
@@ -350,6 +350,8 @@ export class Viewport {
     ctx.globalAlpha = alpha;
     ctx.drawImage(sprite.canvas, Math.round(pos.x - sprite.anchorX), Math.round(pos.y - sprite.anchorY));
     if (front) ctx.drawImage(front.canvas, Math.round(pos.x - front.anchorX), Math.round(pos.y - front.anchorY));
+    const ad = billboardSurface(o);
+    if (ad) ctx.drawImage(ad.canvas, pos.x + ad.dx, pos.y + ad.dy, ad.w, ad.h);
     if (o.type === 'stove') {
       const fire = fireSprite();
       if (fire) ctx.drawImage(fire.canvas, Math.round(pos.x - fire.anchorX), Math.round(pos.y - fire.anchorY));

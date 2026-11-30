@@ -51,6 +51,8 @@ export interface ChallengeOptions {
   readonly onResolve: (result: ChallengeResult) => string;
   /** Panel ditutup tanpa keputusan (tamu tetap menunggu). */
   readonly onCancel?: () => void;
+  /** Panel ditutup setelah hasil keluar (tombol "Lanjut berjualan"), mis. untuk dialog cerita setelah minigame. */
+  readonly onClosed?: () => void;
 }
 
 let current: { close: () => void } | null = null;
@@ -97,6 +99,7 @@ export function openChallenge(ui: UIManager, options: ChallengeOptions): void {
     window.setTimeout(() => root.remove(), 200);
     release();
     if (!resolved) options.onCancel?.();
+    else options.onClosed?.();
   };
 
   const onKey = (e: KeyboardEvent): void => {

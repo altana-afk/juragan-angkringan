@@ -240,6 +240,20 @@ export class ChallengeLayer {
     if (immediate) arrive();
   }
 
+  /**
+   * Tamu sudah tenang tapi belum pergi (dialog cerita Gardi, 0.25.0): balon "!!!" disembunyikan dan
+   * tidak bisa diketuk. Mengembalikan posisi ubin tamu agar penjual bisa menghadap ke arahnya.
+   */
+  calmGuest(kind: 'odgj' | 'ormas'): { x: number; y: number } | null {
+    const g = this.guests.get(kind);
+    if (!g || g.leaving) return null;
+    this.hideBubble(g);
+    g.icon.setVisible(false);
+    if (g.bubble.input) g.bubble.input.enabled = false;
+    const leader = g.actors[0];
+    return leader ? { x: leader.x, y: leader.y } : null;
+  }
+
   /** Tamu pergi lewat jalan masuk (tenang/diantar warga/selesai). */
   dismiss(kind: 'odgj' | 'ormas', withNeighbors = false): void {
     const g = this.guests.get(kind);

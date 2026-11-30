@@ -33,7 +33,8 @@ describe('editor peta: baca & tulis', () => {
 
   it('format tulisan sama dengan file yang ada (kecuali angka seperti 10.0 → 10)', () => {
     for (const file of MAP_FILES) {
-      const text = readFileSync(`src/data/maps/${file}`, 'utf8');
+      // Git di Windows (autocrlf) menyimpan file dengan CRLF; editor selalu menulis LF.
+      const text = readFileSync(`src/data/maps/${file}`, 'utf8').replace(/\r\n/g, '\n');
       const out = formatMapJson(toRaw(fromRaw(JSON.parse(text))));
       expect(out.replace(/(\d)\.0(?=\D)/g, '$1')).toBe(text.replace(/(\d)\.0(?=\D)/g, '$1'));
     }
@@ -103,7 +104,7 @@ describe('editor peta: pemeriksaan', () => {
 });
 
 describe('editor peta: locations.json', () => {
-  const text = readFileSync('src/data/locations.json', 'utf8');
+  const text = readFileSync('src/data/locations.json', 'utf8').replace(/\r\n/g, '\n'); // CRLF dari git Windows
   const entry = (id: string): LocationEntry => buildEntry({ ...draftFor('Alun-Alun', null), tagline: 'Ramai malam minggu' }, id);
 
   it('menambah lokasi baru tanpa mengubah entri lain', () => {

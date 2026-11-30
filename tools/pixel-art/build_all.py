@@ -333,5 +333,7 @@ if __name__ == '__main__':
     export_props()
     export_tiles()
     export_icons()
+    import billboards
+    billboards.export()
     n = sum(len(fs) for _, _, fs in os.walk(os.path.join(ROOT, 'src', 'assets', 'art')))
     print(f'Selesai: {n} berkas di src/assets/art/')

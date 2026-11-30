@@ -207,10 +207,20 @@ export function mapEditorApi(options: { env?: Env } = {}): Plugin {
         // Validasi memakai parser asli game (objek kustom terbaru ikut dikenali).
         await syncCustomTypes();
         const { parseMapData } = (await server.ssrLoadModule('/src/world/MapData.ts')) as typeof import('../../src/world/MapData');
+        let parsedMap: ReturnType<typeof parseMapData>;
         try {
-          parseMapData(body.map);
+          parsedMap = parseMapData(body.map);
         } catch (e) {
           throw new HttpError(422, e instanceof Error ? e.message : String(e));
+        }
+        // Id billboard dipakai statistik iklan: harus unik di semua peta.
+        const { isBillboardType } = (await server.ssrLoadModule('/src/ads/billboard/billboardTypes.ts')) as typeof import('../../src/ads/billboard/billboardTypes');
+        const mine = new Set(parsedMap.objects.filter((o) => isBillboardType(o.type)).map((o) => o.id));
+        for (const raw of await listMaps()) {
+          const other = raw as { id?: unknown; objects?: { id?: unknown }[] };
+          if (other.id === id) continue;
+          const dup = (other.objects ?? []).find((o) => typeof o.id === 'string' && mine.has(o.id));
+          if (dup) throw new HttpError(422, `Id billboard "${String(dup.id)}" sudah dipakai di peta "${String(other.id)}"`);
         }
 
         const file = join(mapsDir, `${id}.json`);

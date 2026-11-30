@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "title": "Angkringan Terakhir",
+  "description": "Pria yang sering bersenandung di dekat gerobak, dan selalu pergi sebelum jam sepuluh malam.",
+  "names": [
+    {
+      "id": "unknown",
+      "name": "???"
+    },
+    {
+      "id": "known",
+      "name": "Pak Gardi"
+    },
+    {
+      "id": "full",
+      "name": "Gardi Widjaya"
+    },
+    {
+      "id": "wife",
+      "name": "Laras Primudya"
+    }
+  ],
+  "favoriteRecipe": "jagung_bakar",
+  "revealAct": 3,
+  "epilogue": [
+    {
+      "id": "done",
+      "text": "Pak Gardi masih mampir ke angkringanmu. Ia masih bersenandung, masih pamit menjelang jam sepuluh. Sekarang kamu tahu ke mana ia pergi."
+    }
+  ],
+  "acts": [
+    {
+      "id": 1,
+      "title": "Pelanggan yang Selalu Pergi",
+      "clue": null,
+      "condition": "Tenangkan pria yang bersenandung di dekat gerobak saat dia datang lagi.",
+      "summary": "Pria yang sering bersenandung di dekat gerobak menyebut sebuah nama: Laras. Setelah itu ia pamit pulang, seperti biasa sebelum jam sepuluh malam.",
+      "script": [
+        {
+          "speaker": "gardi",
+          "lines": [
+            "Hehehe... enak...",
+            "Dulu... dia juga suka makanan seperti ini..."
+          ]
+        },
+        {
+          "speaker": "player",
+          "text": "Dia? Siapa yang kamu maksud?"
+        },
+        {
+          "speaker": "gardi",
+          "lines": [
+            "Laras...",
+            "Sudah malam... aku harus pulang..."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Pedagang yang Terlupakan",
+      "clue": "gardi_warung",
+      "condition": "Dengarkan cerita warga tentang angkringan lama di kampung, lalu tunggu dia datang lagi.",
+      "summary": "Dulu ia juga punya gerobak angkringan dengan satu lampu kecil di depannya. Lampu itu dipasang oleh seseorang yang ia sebut \"dia\". Mereka berjualan berdua.",
+      "script": [
+        {
+          "speaker": "gardi",
+          "lines": [
+            "Dulu... aku juga punya gerobak...",
+            "Ada lampu kecil di depannya...",
+            "Dia yang memasang... katanya supaya orang bisa melihat jalan..."
+          ]
+        },
+        {
+          "speaker": "player",
+          "text": "Kamu dahulu juga pedagang angkringan?"
+        },
+        {
+          "speaker": "gardi",
+          "lines": [
+            "Hehehe... iya...",
+            "Kami berdua..."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Nama di Balik Kenangan",
+      "clue": "gardi_foto",
+      "condition": "Mas Bayu sedang membereskan laci gerobak Mbah Kardi. Mungkin ada yang tertinggal di sana.",
+      "summary": "Namanya Gardi Widjaya. Perempuan yang tersenyum di foto lama itu adalah istrinya, Laras Primudya.",
+      "script": [
+        {
+          "speaker": "gardi",
+          "lines": [
+            "(Kamu memperlihatkan foto lama dari laci gerobak.)",
+            "Laras... cantik, ya?",
+            "Dia selalu tersenyum kalau difoto..."
+          ]
+        },
+        {
+          "speaker": "player",
+          "text": "Apakah orang yang ada di foto ini kamu?"
+        },
+        {
+          "speaker": "gardi",
+          "lines": [
+            "Itu... aku...",
+            "Gardi...",
+            "Namaku... Gardi Widjaya..."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Malam yang Tidak Pernah Berakhir",
+      "clue": "gardi_kebakaran",
+      "condition": "Pak Gito sering mangkal sampai larut. Mungkin dia ingat sesuatu tentang malam itu.",
+      "summary": "Malam festival itu tenda sirkus terbakar. Gardi menemukan Laras di dekat bianglala dan membawanya ke rumah sakit. Laras tidak pernah pulang lagi.",
+      "script": [
+        {
+          "speaker": "gardi",
+          "lines": [
+            "Ramai sekali malam itu...",
+            "Orang-orang berlari...",
+            "Aku mencari dia... aku memanggil namanya...",
+            "Aku menemukannya di dekat roda besar..."
+          ]
+        },
+        {
+          "speaker": "player",
+          "text": "Bianglala?"
+        },
+        {
+          "speaker": "gardi",
+          "lines": [
+            "Aku sudah membawanya pergi...",
+            "Tapi... dia tidak pernah pulang lagi..."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Satu Porsi untuk Laras",
+      "clue": "gardi_resep",
+      "condition": "Bu Surti masih menyimpan satu cerita lagi tentang Gardi.",
+      "summary": "Dulu Gardi menutup angkringannya jam sepuluh malam untuk menjenguk Laras di rumah sakit. Kini, setiap jam sepuluh malam, ia pergi ke makam Laras. Kebiasaan itu tidak pernah hilang.",
+      "early": {
+        "beforeMinute": 1290,
+        "lines": [
+          "Sebentar lagi jam sepuluh...",
+          "Aku harus pergi..."
+        ]
+      },
+      "script": [
+        {
+          "speaker": "gardi",
+          "lines": [
+            "Sudah jam sepuluh...",
+            "Aku harus pergi..."
+          ]
+        },
+        {
+          "speaker": "player",
+          "text": "Menemui Laras?"
+        },
+        {
+          "speaker": "gardi",
+          "lines": [
+            "Hehehe...",
+            "Kamu ingat namanya...",
+            "Dulu... dia selalu menungguku pulang...",
+            "Sekarang... giliranku yang mengunjunginya..."
+          ]
+        },
+        {
+          "speaker": "player",
+          "text": "Hati-hati di jalan, Pak Gardi."
+        },
+        {
+          "speaker": "gardi",
+          "lines": [
+            "(Pak Gardi mengangguk pelan, lalu berjalan ke ujung gang sambil bersenandung.)"
+          ]
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "gardi_warung",
+      "forAct": 2,
+      "speaker": "surti",
+      "icon": "🏮",
+      "title": "Angkringan kecil di belakang pasar",
+      "lines": [
+        "Kamu pernah dengar nama Gardi? Dulu ada angkringan kecil di belakang pasar, dekat pos ronda.",
+        "Pemiliknya Gardi. Gerobaknya kecil, lampunya cuma satu, digantung di depan.",
+        "Kurang terkenal. Orang sini kan larinya ke gerobak Mbah Kardi. Tapi Gardi nggak pernah iri, malah suka titip salam.",
+        "Dia selalu berdua sama istrinya, Laras. Yang satu bakar jagung, yang satu seduh teh. Kompak sekali.",
+        "Mereka nggak punya keluarga lain di sini. Cuma berdua, saling jaga. Sudah lama sekali saya nggak lihat mereka."
+      ],
+      "summary": "Bu Surti bercerita tentang Gardi, pedagang angkringan kecil di belakang pasar yang kalah ramai dari gerobak Mbah Kardi. Ia selalu berjualan berdua dengan istrinya, Laras. Mereka tidak punya keluarga lain.",
+      "description": "Gerobak kecil dengan satu lampu di depan, di belakang pasar dekat pos ronda. Gardi dan istrinya, Laras, selalu berjualan berdua dan tidak punya keluarga lain di kampung."
+    },
+    {
+      "id": "gardi_foto",
+      "forAct": 3,
+      "speaker": "bayu",
+      "icon": "📷",
+      "title": "Foto lama di laci gerobak",
+      "lines": [
+        "Waktu beresin laci gerobak Pakde, saya nemu ini. Foto lama, sudah menguning.",
+        "Dua orang di depan gerobak angkringan kecil. Lampunya satu, digantung agak miring. Perempuannya tersenyum lebar sekali.",
+        "Di baliknya ada tulisan tangan Pakde: \"Gardi dan Laras. Pembeli pertama mereka: aku.\"",
+        "Lucu, ya. Pakde malah jadi pelanggan saingannya sendiri.",
+        "Saya nggak kenal mereka. Kamu simpan saja. Siapa tahu ada yang kenal wajahnya."
+      ],
+      "summary": "Mas Bayu menemukan foto lama di laci gerobak: Gardi dan Laras di depan angkringan kecil mereka. Di baliknya, tulisan tangan Mbah Kardi.",
+      "description": "Foto yang menguning. Seorang pria muda berdiri di samping gerobak sederhana dengan satu lampu yang digantung miring. Di sebelahnya, Laras tersenyum lebar. Di baliknya tertulis: \"Gardi dan Laras. Pembeli pertama mereka: aku.\""
+    },
+    {
+      "id": "gardi_kebakaran",
+      "forAct": 4,
+      "speaker": "gito",
+      "icon": "🎡",
+      "title": "Malam festival pasar malam",
+      "lines": [
+        "Kamu tahu kenapa pasar malam di lapangan selatan nggak pernah digelar sebesar dulu lagi?",
+        "Bertahun-tahun lalu ada festival besar. Pedagang dari mana-mana buka lapak, termasuk angkringannya Gardi dan Laras. Mereka berharap malam itu bisa ramai.",
+        "Dan memang ramai. Antrean di gerobak mereka panjang. Saya sendiri ikut antre jagung bakarnya.",
+        "Lalu tenda sirkus terbakar. Apinya cepat sekali. Orang-orang lari, saling dorong, nggak ada yang sempat lihat ke bawah.",
+        "Laras waktu itu sedang mengantar pesanan ke meja dekat wahana. Dia terjebak di tengah orang-orang.",
+        "Gardi meninggalkan gerobaknya begitu saja. Dia mencari sambil memanggil-manggil nama Laras, dan menemukannya terduduk lemas di dekat bianglala.",
+        "Saya yang mengantar mereka ke rumah sakit. Gardi memeluk Laras di jok belakang sepanjang jalan."
+      ],
+      "summary": "Pak Gito ingat malam festival pasar malam: tenda sirkus terbakar, orang-orang berdesakan, dan Laras terjebak saat mengantar pesanan. Gardi menemukannya lemas di dekat bianglala, lalu Pak Gito mengantar mereka ke rumah sakit.",
+      "description": "Festival ramai, gerobak Gardi dan Laras laris. Tenda sirkus terbakar dan pengunjung berdesakan. Laras terjebak saat mengantar pesanan. Gardi meninggalkan gerobaknya, menemukan Laras lemas di dekat bianglala, dan membawanya ke rumah sakit."
+    },
+    {
+      "id": "gardi_resep",
+      "forAct": 5,
+      "speaker": "surti",
+      "icon": "📝",
+      "title": "Catatan di dekat nisan",
+      "lines": [
+        "Saya baru ingat soal Gardi. Waktu Laras dirawat di rumah sakit, Gardi tetap jualan sendirian.",
+        "Tapi jam sepuluh malam dia selalu tutup, walaupun masih ramai. Katanya mau menjenguk Laras.",
+        "Laras dirawat lama. Makin hari makin lemah. Lalu suatu pagi... dia nggak pulang lagi.",
+        "Sejak itu Gardi seperti kehilangan arah. Gerobaknya berhenti, rumahnya kosong, dan dia jalan ke mana-mana sambil bersenandung.",
+        "Penjaga makam di ujung kampung bilang, setiap malam lewat jam sepuluh ada bapak tua duduk di makam Laras. Kadang dia membawa sepotong jagung bakar.",
+        "Ini titipan penjaga makam. Kertas lama yang terselip dekat nisan. Sepertinya tulisan Gardi."
+      ],
+      "summary": "Bu Surti bercerita bahwa Gardi dulu selalu tutup jam sepuluh malam untuk menjenguk Laras di rumah sakit, sampai Laras meninggal. Kini setiap malam ada bapak tua yang duduk di makam Laras. Ia menitipkan catatan resep yang ditemukan dekat nisan.",
+      "description": "Jagung bakar untuk Laras. Jagung dibakar di atas arang sampai bijinya berbunyi, lalu dioles cabai yang ditumbuk halus. Jangan terlalu pedas, nanti dia minta minum terus. Bakar paling akhir setelah gerobak tutup, supaya masih hangat waktu dibawa pulang."
+    }
+  ]
+}
