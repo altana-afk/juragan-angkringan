@@ -2,8 +2,7 @@
  * Status editor: peta yang disunting, pilihan, alat aktif, riwayat urungkan, tampilan kamera.
  */
 import type { Point } from '../../../src/iso/IsoMath';
-import type { BillboardQuality } from '../../../src/ads/billboard/BillboardConfig';
-import type { BillboardFacing, BillboardKind, BillboardSize } from '../../../src/ads/billboard/billboardTypes';
+import type { BillboardFacing, BillboardKind, BillboardSize } from '../../../src/world/billboard/billboardTypes';
 import type { ObjectTypeId } from '../../../src/world/objectTypes';
 import type { TerrainId } from '../../../src/world/terrain';
 import type { EditorMap } from './model';
@@ -82,14 +81,11 @@ export class EditorState {
   objRequires = '';
   anchorMode: AnchorMode = 'seat';
   /** Pengaturan alat Billboard untuk billboard berikutnya yang dipasang. */
-  bb: { kind: BillboardKind; size: BillboardSize; facing: BillboardFacing; variant: string; slot: string; enabled: boolean; quality: BillboardQuality } = {
+  bb: { kind: BillboardKind; size: BillboardSize; facing: BillboardFacing; variant: string } = {
     kind: 'large',
     size: 'standar',
     facing: 'sw',
     variant: 'tembok',
-    slot: '',
-    enabled: true,
-    quality: 'auto',
   };
   draft: Draft = null;
   snap = 0.05;

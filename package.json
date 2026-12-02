@@ -1,6 +1,6 @@
 {
   "name": "juragan-angkringan-simulator",
-  "version": "0.25.0",
+  "version": "0.24.0",
   "description": "Game simulasi bisnis angkringan 2D isometrik berbasis web (Phaser 3 + TypeScript + Vite)",
   "scripts": {
     "dev": "vite",
@@ -14,11 +14,7 @@
     "check": "npm run typecheck && npm run test && vite build",
     "test:e2e": "python3 tests/e2e/smoke.py http://localhost:4173",
     "assets:art": "python tools/pixel-art/build_all.py",
-    "assets:pack": "node --experimental-strip-types tools/assets/pack.ts",
-    "ads:server": "node --experimental-strip-types --env-file-if-exists=server/ads/.env server/ads/main.ts",
-    "ads:hash-password": "node --experimental-strip-types server/ads/hash-password.ts",
-    "admin:dev": "vite --config vite.admin.config.ts",
-    "admin:build": "vite build --config vite.admin.config.ts"
+    "assets:pack": "node --experimental-strip-types tools/assets/pack.ts"
   },
   "license": "UNLICENSED",
   "dependencies": {

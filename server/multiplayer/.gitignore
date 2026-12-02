@@ -1,0 +1,4 @@
+.dev.vars
+.wrangler/
+node_modules/
+.e2e-state.json

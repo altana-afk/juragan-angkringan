@@ -236,7 +236,6 @@ export class AngkringanScene extends Phaser.Scene {
     this.cameraController.update(delta);
     this.sales?.update(delta);
     this.lighting.update(time);
-    this.world.billboards?.update(this.cameras.main, time);
     if (this.debugPanel) this.updateDebug();
   }
 

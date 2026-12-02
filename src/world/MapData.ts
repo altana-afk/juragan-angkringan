@@ -1,6 +1,4 @@
 import type { Point } from '../iso/IsoMath';
-import { BILLBOARD_ID_PATTERN, parseBillboardAd, type BillboardAdConfig } from '../ads/billboard/BillboardConfig';
-import { billboardInfo, isBillboardType } from '../ads/billboard/billboardTypes';
 import { objectType, isObjectTypeId, type ObjectTypeId } from './objectTypes';
 import { TERRAINS, isTerrainId, type TerrainDef, type TerrainId } from './terrain';
 
@@ -13,8 +11,6 @@ export interface MapObjectData {
   readonly variant: string;
   /** Objek hanya muncul jika upgrade ini dimiliki. */
   readonly requires?: string;
-  /** Konfigurasi iklan (hanya untuk jenis billboard; selalu terisi untuk billboard). */
-  readonly ad?: BillboardAdConfig;
 }
 
 export interface SeatAnchor {
@@ -149,19 +145,7 @@ export function parseMapData(raw: unknown): MapData {
     usedIds.add(objectId);
     const requires = typeof entry.requires === 'string' ? entry.requires : undefined;
     const base: MapObjectData = requires ? { id: objectId, type, x, y, variant, requires } : { id: objectId, type, x, y, variant };
-    if (!isBillboardType(type)) {
-      if (entry.ad !== undefined) throw new MapDataError(id, `objek #${index} (${type}) bukan billboard tetapi punya "ad"`);
-      return base;
-    }
-    // Billboard: id wajib & unik lintas peta (dipakai statistik iklan), konfigurasi iklan tervalidasi.
-    if (typeof entry.id !== 'string' || !BILLBOARD_ID_PATTERN.test(entry.id)) {
-      throw new MapDataError(id, `billboard #${index} wajib punya id berawalan "bb-" (huruf kecil, angka, tanda hubung)`);
-    }
-    try {
-      return { ...base, ad: parseBillboardAd(entry.ad, billboardInfo(type).aspect, `billboard ${objectId}`) };
-    } catch (e) {
-      throw new MapDataError(id, (e as Error).message);
-    }
+    return base;
   });
 
   if (!isRecord(raw.anchors) || !isRecord(raw.anchors.cameraHome)) {

@@ -77,6 +77,15 @@ export async function logOut(): Promise<void> {
   await signOut(auth);
 }
 
+/**
+ * Token ID Firebase pemain yang sedang masuk (untuk server Multiplayer, yang memverifikasinya
+ * dengan kunci publik Google). null jika belum masuk. Firebase memperbarui token otomatis.
+ */
+export async function idToken(forceRefresh = false): Promise<string | null> {
+  await ready;
+  return auth.currentUser ? auth.currentUser.getIdToken(forceRefresh) : null;
+}
+
 export interface CloudSaveDoc {
   text: string;
   day: number;

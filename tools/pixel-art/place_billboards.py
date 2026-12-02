@@ -1,7 +1,7 @@
 """
-Penempatan awal billboard iklan di peta lokasi (objek ber-id "bb-<peta>-<n>"). Idempoten: billboard
+Penempatan awal billboard dekoratif di peta lokasi (objek ber-id "bb-<peta>-<n>"). Idempoten: billboard
 lama dengan awalan itu diganti. Jumlah per lokasi sengaja berbeda mengikuti suasana tempatnya:
-  - Jalan Kampung: papan besar di lapangan, iklan tempel di rumah warga, papan kecil di ujung jalan
+  - Jalan Kampung: papan besar di lapangan, poster tempel di rumah warga, papan kecil di ujung jalan
   - Dekat Kampus / Dekat Stadion: lebih ramai (papan digital / papan lebar)
   - Seberang RSJ & Depan Mabes: tenang, sedikit papan
 
@@ -11,9 +11,6 @@ pelanggan, urutan gambar, jalan, dan jarak dari gerobak). Posisi bisa dirapikan 
 from __future__ import annotations
 
 from place_upgrades import load, save
-
-SLOT = {'billboard_small': 'papan-2x1', 'billboard_large': 'papan-2x1', 'billboard_wide': 'papan-3x1',
-        'billboard_digital': 'layar-16x9', 'wall_ad': 'papan-2x1', 'wall_ad_long': 'papan-3x1'}
 
 # peta → [(jenis tanpa sumbu, sumbu, x, y, varian atau None)]
 PLAN = {
@@ -65,7 +62,6 @@ def main() -> None:
             if variant:
                 o['variant'] = variant
             o['id'] = f'{prefix}{i}'
-            o['ad'] = {'slot': SLOT[base], 'enabled': True, 'quality': 'auto', 'visibility': {'minRatio': 0.5}}
             m['objects'].append(o)
         save(mid, m)
         print(f'{mid}: {len(items)} billboard')

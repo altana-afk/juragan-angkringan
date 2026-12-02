@@ -16,7 +16,7 @@ import type { LocationEntry } from './locationsFile';
 import { blankMap, fromRaw, MAP_ID_PATTERN, resizeMap, slugify, TERRAIN_IDS, toRaw, type EditorMap } from './model';
 import { anchorHelp, renderCheckPane, renderEditPane, renderLocationPane, renderMapPane, SEAT_UPGRADES, UPGRADES, type PanelHooks } from './panels';
 import { EditorState, type ChangeKind, type Sel, type Tool } from './state';
-import { collectBillboardIds, collectLayoutUpgrades, validateMap, type Issue, type IssueRef } from './validate';
+import { collectLayoutUpgrades, validateMap, type Issue, type IssueRef } from './validate';
 import { Viewport } from './viewport';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -162,7 +162,6 @@ async function boot(): Promise<void> {
       upgrades: upgradeNames,
       layoutUpgrades: layoutUpgrades(),
       seatUpgrades: SEAT_UPGRADES,
-      otherBillboardIds: collectBillboardIds(diskMaps.filter((m) => m.id !== state.fileId)),
     });
     locationIssues = locationProblems(locDraft);
     const errors = issues.filter((i) => i.level === 'error').length + locationIssues.length;
@@ -261,7 +260,7 @@ async function boot(): Promise<void> {
     terrain: 'Klik/seret mengecat · klik kanan ambil tanah',
     object: 'Klik pasang objek · ganti jenis di panel kanan',
     anchor: '',
-    billboard: 'Klik pasang billboard · atur jenis, arah & Ad Slot di panel kanan',
+    billboard: 'Klik pasang billboard · atur jenis & arah di panel kanan',
   };
   const updateTool = (): void => {
     for (const b of toolButtons) b.setAttribute('aria-pressed', String(b.dataset.tool === state.tool));

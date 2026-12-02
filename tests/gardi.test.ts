@@ -95,7 +95,7 @@ describe('data cerita Gardi', () => {
   it('naskah menjadi urutan kalimat Gardi → jawaban pemain, persis seperti rancangan', () => {
     const act1 = gardiBeats(GARDI_ACTS[0]!, OPEN + 60);
     expect(act1).toEqual([
-      { lines: ['Hehehe... enak...', 'Dulu... dia juga suka makanan seperti ini...'], reply: 'Dia? Siapa yang kamu maksud?' },
+      { lines: ['Hehehe... enak...', 'Dulu... dia juga suka makanan seperti ini...'], reply: 'Dia? Maksud anda siapa?' },
       { lines: ['Laras...', 'Sudah malam... aku harus pulang...'], reply: null },
     ]);
     const act3 = gardiBeats(GARDI_ACTS[2]!, OPEN + 60);

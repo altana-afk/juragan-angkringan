@@ -129,6 +129,11 @@ export class CloudSync {
     const fb = await this.load();
     await (create ? fb.signUpEmail(email, password) : fb.signInEmail(email, password));
   }
+  /** Token login untuk server Multiplayer (null jika belum masuk). */
+  async idToken(forceRefresh = false): Promise<string | null> {
+    if (!this.user) return null;
+    return (await this.load()).idToken(forceRefresh);
+  }
   async resetPassword(email: string): Promise<void> {
     await (await this.load()).resetPassword(email);
   }

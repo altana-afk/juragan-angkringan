@@ -66,7 +66,7 @@ export type BuiltinObjectTypeId =
   | 'guard_post'
   | 'stadium'
   | 'team_flags'
-  // Billboard iklan (lihat src/ads/billboard/billboardTypes.ts). _x = papan di sumbu x (menghadap kiri-bawah), _y = sumbu y.
+  // Billboard dekoratif (lihat src/world/billboard/billboardTypes.ts). _x = papan di sumbu x (menghadap kiri-bawah), _y = sumbu y.
   | 'billboard_small_x'
   | 'billboard_small_y'
   | 'billboard_large_x'

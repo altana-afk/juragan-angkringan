@@ -1,0 +1,4 @@
+# Salin menjadi .dev.vars (diabaikan git) untuk `npm run dev`. JANGAN commit .dev.vars.
+# Buat nilai acak, misalnya: node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"
+TICKET_SECRET=ganti-dengan-teks-acak-minimal-32-karakter-xxxxxxxx
+DEV_AUTH_SECRET=ganti-dengan-teks-acak-dev-xxxxxxxx

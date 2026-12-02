@@ -4,6 +4,7 @@ import { openAudioSettings } from '../ui/AudioSettingsPanel';
 import * as Phaser from 'phaser';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { MainMenuUI } from '../ui/MainMenuUI';
+import { mpConfigured } from '../multiplayer/client/MpApi';
 import { CameraController } from '../world/CameraController';
 import { LightingSystem } from '../world/LightingSystem';
 import { getMap } from '../world/maps';
@@ -49,6 +50,8 @@ export class MainMenuScene extends Phaser.Scene {
       getSave: () => ctx.saves.summary(),
       cloud: ctx.cloud,
       persistent: ctx.persistentStorage,
+      // Multiplayer: modulnya dimuat hanya saat dibuka, jadi Single-player tidak terpengaruh.
+      onMultiplayer: mpConfigured() ? () => this.openMultiplayer() : undefined,
     });
 
     this.cameras.main.fadeIn(500, 20, 15, 31);
@@ -79,7 +82,24 @@ export class MainMenuScene extends Phaser.Scene {
     const { home } = this.world;
     this.cameras.main.centerOn(home.x + Math.sin(time / 5200) * 34, home.y - 12 + Math.cos(time / 7300) * 12);
     this.lighting.update(time);
-    this.world.billboards?.update(this.cameras.main, time);
+  }
+
+  private openMultiplayer(): void {
+    if (this.starting) return;
+    const ctx = getContext(this);
+    const ui = getUI(this);
+    this.menu.setBusy(true);
+    track('multiplayer_open');
+    void import('../ui/multiplayer/MultiplayerScreen')
+      .then(({ openMultiplayer }) => {
+        this.menu.hide();
+        const screen = openMultiplayer(ui, { cloud: ctx.cloud, onClose: () => this.menu.show() });
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => screen.destroy());
+      })
+      .catch(() => {
+        this.menu.setBusy(false);
+        ui.toast(tr('Gagal membuka Multiplayer. Periksa koneksi internet.'), 'warning');
+      });
   }
 
   private startGame(mode: 'new' | 'continue'): void {

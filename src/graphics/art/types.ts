@@ -1,6 +1,6 @@
 import type { Vec3, SpriteArt } from '../IsoPainter';
 import type { Color } from '../color';
-import type { AdSurface } from '../../ads/billboard/shear';
+import type { AdSurface } from '../../world/billboard/shear';
 
 /** Sumber cahaya yang menempel pada sebuah sprite, posisinya dalam unit relatif alas objek. */
 export interface LightAnchor {

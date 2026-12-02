@@ -28,6 +28,8 @@ export interface MainMenuActions {
   getSave: () => SaveSummary | null;
   /** False jika browser tidak bisa menyimpan progres. */
   persistent: boolean;
+  /** Buka mode Multiplayer (tidak ada = tombol disembunyikan, mis. server belum diatur). */
+  onMultiplayer?: () => void;
 }
 
 /** Layar menu utama (DOM) di atas pemandangan angkringan malam. */
@@ -188,6 +190,17 @@ export class MainMenuUI implements UIComponent {
         }),
       );
     }
+    if (this.actions.onMultiplayer) {
+      const open = this.actions.onMultiplayer;
+      buttons.push(
+        el('button', {
+          className: 'btn btn-secondary btn-multiplayer',
+          attrs: { type: 'button', title: tr('Main bersama pemain lain dalam satu dunia (butuh internet & akun)') },
+          children: [el('span', { text: '🌐', attrs: { 'aria-hidden': 'true' } }), el('span', { text: tr('Multiplayer') })],
+          onClick: () => open(),
+        }),
+      );
+    }
     this.actionsEl.replaceChildren(...buttons);
 
     const info: (HTMLElement | string)[] = [];
@@ -291,6 +304,12 @@ export class MainMenuUI implements UIComponent {
 
   hide(): void {
     this.root.classList.remove('is-visible');
+  }
+
+  /** Tampilkan lagi (mis. setelah layar Multiplayer ditutup). */
+  show(): void {
+    this.root.classList.add('is-visible');
+    this.setBusy(false);
   }
 
   destroy(): void {

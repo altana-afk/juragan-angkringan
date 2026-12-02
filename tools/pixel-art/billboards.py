@@ -6,7 +6,7 @@ Setiap jenis digambar langsung untuk dua arah (bukan dicerminkan, supaya arah ca
   * sumbu y  → papan memanjang di sumbu y, muka menghadap kanan-bawah layar (se)
 
 Muka papan adalah bidang isometrik (miring 2:1). Area iklan ("adSurface") digambar dengan rumus geser
-yang sama persis dengan src/ads/billboard/shear.ts, supaya gambar iklan / placeholder yang digeser di game
+yang sama persis dengan src/world/billboard/shear.ts, supaya poster yang digeser di game
 pas piksel demi piksel. Metadata adSurface relatif terhadap jangkar sprite (sudut alas objek):
   x, y  = kiri-atas kotak pembatas area iklan (piksel seni)
   w, h  = ukuran gambar iklan sebelum digeser

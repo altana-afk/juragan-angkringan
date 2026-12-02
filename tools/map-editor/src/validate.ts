@@ -3,8 +3,7 @@
  * tapi kemungkinan ada yang terlewat). Memakai parseMapData asli dari game.
  */
 import type { Point } from '../../../src/iso/IsoMath';
-import { billboardPlacementIssues } from '../../../src/ads/billboard/placement';
-import { isBillboardType } from '../../../src/ads/billboard/billboardTypes';
+import { billboardPlacementIssues } from '../../../src/world/billboard/placement';
 import { parseMapData, type MapData } from '../../../src/world/MapData';
 import { objectType } from '../../../src/world/objectTypes';
 import { MAP_ID_PATTERN, toRaw, type EditorMap } from './model';
@@ -31,8 +30,6 @@ export interface ValidationContext {
   layoutUpgrades: ReadonlySet<string>;
   /** Upgrade yang menjanjikan tambahan kursi (id → jumlah kursi, dari upgrades.json). */
   seatUpgrades?: ReadonlyMap<string, number>;
-  /** Id billboard di peta lain (id billboard harus unik di semua peta). */
-  otherBillboardIds?: ReadonlyMap<string, string>;
 }
 
 const inside = (map: EditorMap, p: Point): boolean => p.x >= 0 && p.y >= 0 && p.x <= map.width && p.y <= map.height;
@@ -83,12 +80,7 @@ export function validateMap(map: EditorMap, ctx: ValidationContext): Issue[] {
     }
   }
 
-  // Billboard: id unik lintas peta + penempatan (jalur pelanggan, urutan gambar, jalan, gerobak).
-  for (const o of map.objects) {
-    if (!isBillboardType(o.type) || !o.id) continue;
-    const other = ctx.otherBillboardIds?.get(o.id);
-    if (other) err(`Id billboard "${o.id}" sudah dipakai di peta "${other}".`, { kind: 'object', uid: o.uid });
-  }
+  // Billboard: penempatan (jalur pelanggan, urutan gambar, jalan, gerobak).
   if (parsed) {
     for (const i of billboardPlacementIssues(parsed)) {
       const o = map.objects.find((x) => x.id === i.billboardId);
@@ -155,16 +147,6 @@ export function validateMap(map: EditorMap, ctx: ValidationContext): Issue[] {
     }
   }
   return issues;
-}
-
-/** Id billboard di peta-peta lain → id peta. */
-export function collectBillboardIds(maps: readonly { id: string; raw: unknown }[]): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const m of maps) {
-    const r = m.raw as { objects?: { id?: unknown; type?: unknown }[] };
-    for (const o of r.objects ?? []) if (typeof o.id === 'string' && typeof o.type === 'string' && isBillboardType(o.type)) out.set(o.id, m.id);
-  }
-  return out;
 }
 
 /** Kumpulkan upgrade yang menambah objek/kursi di peta-peta lain. */

@@ -33,7 +33,7 @@ export interface BillboardRecord extends BillboardTypeInfo {
   readonly placeholder: string;
 }
 
-export function toRecord(mapId: string, o: MapObjectData): BillboardRecord {
+export function toRecord(mapId: string, o: MapObjectData & { readonly ad?: BillboardAdConfig }): BillboardRecord {
   if (!o.ad) throw new Error(`Billboard ${o.id} tanpa konfigurasi iklan`);
   const info = billboardInfo(o.type);
   const def = objectType(o.type);

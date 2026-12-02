@@ -1,7 +1,5 @@
 import { MOTION } from '../config/motionSettings';
-import { BillboardManager } from '../ads/billboard/BillboardManager';
-import { BillboardRenderer } from '../ads/billboard/BillboardRenderer';
-import { getAdManager } from '../ads/adRuntime';
+import { BillboardDecor } from './billboard/BillboardDecor';
 import { activeObjects } from './MapData';
 import { totalEffects } from '../systems/UpgradeSystem';
 import * as Phaser from 'phaser';
@@ -33,8 +31,8 @@ export interface WorldView {
   /** Titik fokus kamera (dunia). */
   readonly home: Point;
   readonly lights: readonly WorldLight[];
-  /** Isi area iklan billboard (null jika peta tanpa billboard atau gagal dibuat). Panggil update() tiap frame. */
-  readonly billboards: BillboardRenderer | null;
+  /** Poster dekoratif di muka billboard (null jika gagal dibuat). */
+  readonly billboards: BillboardDecor | null;
   /** Ubin di bawah titik dunia, atau null jika di luar peta. */
   pickTile(worldX: number, worldY: number): Point | null;
   /** Tampilkan / sembunyikan kursor ubin. */
@@ -251,15 +249,12 @@ export function buildWorld(scene: Phaser.Scene, map: MapData, upgrades: readonly
   const cursor = addArtImage(scene, 0, 0, FX_KEYS.tileCursor).setDepth(DEPTH.tileCursor).setAlpha(0.75).setVisible(false);
   created.push(cursor);
 
-  // Billboard: bingkai sudah digambar di atas sebagai objek biasa; di sini isi area iklannya.
-  // Kegagalan sistem iklan tidak boleh menghentikan permainan.
-  let billboards: BillboardRenderer | null = null;
+  // Billboard: bingkai sudah digambar di atas sebagai objek biasa; di sini poster dekoratifnya.
+  let billboards: BillboardDecor | null = null;
   try {
-    const manager = new BillboardManager(map, upgrades);
-    // Iklan dinamis (bila diaktifkan) dimuat di latar belakang; tanpa itu billboard menampilkan placeholder.
-    if (manager.list().length) billboards = new BillboardRenderer(scene, manager, getAdManager());
+    billboards = new BillboardDecor(scene, map, upgrades);
   } catch (err) {
-    console.warn('[WorldBuilder] billboard dilewati', err);
+    console.warn('[WorldBuilder] poster billboard dilewati', err);
   }
 
   const bounds = mapWorldBounds(map.width, map.height, WORLD_EXTRA_TOP, GROUND_BASE_DEPTH + 4);

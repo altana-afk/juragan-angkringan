@@ -1,0 +1,249 @@
+/**
+ * Operasi database global (D1): profil, daftar room, pembuatan room, keanggotaan, penguncian.
+ * Semua query memakai indeks (lihat migrations/0001_init.sql) dan LIMIT — tidak ada pembacaan seluruh tabel.
+ */
+import { MP_CONFIG } from '../../../../src/multiplayer/shared/config';
+import { ROOM_ID_ALPHABET, type RoomListItem } from '../../../../src/multiplayer/shared/lobby';
+import type { D1Like } from '../db/types';
+
+export interface ProfileRow {
+  uid: string;
+  username: string;
+  username_checked_at: number;
+  last_room_id: string | null;
+}
+
+export interface RoomRow {
+  id: string;
+  name: string;
+  owner_uid: string;
+  password_hash: string | null;
+  capacity: number;
+  member_count: number;
+  online_count: number;
+  status: 'active' | 'archived';
+  time_scale: number;
+  created_at: number;
+  last_active_at: number;
+}
+
+export type AddMemberResult = 'joined' | 'already' | 'full' | 'missing';
+
+/** Kunci akun setelah 5 password salah dalam 15 menit, selama sisa jendela itu. */
+export const LOCKOUT = { maxFailures: 5, windowMs: 15 * 60_000 } as const;
+
+export function newRoomId(random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): string {
+  const bytes = random(10);
+  let id = '';
+  for (const b of bytes) id += ROOM_ID_ALPHABET[b % ROOM_ID_ALPHABET.length];
+  return id;
+}
+
+function isConstraintError(e: unknown): boolean {
+  const msg = String((e as Error)?.message ?? e);
+  return /constraint|CHECK|UNIQUE|PRIMARY KEY/i.test(msg);
+}
+
+export class LobbyStore {
+  constructor(private readonly db: D1Like) {}
+
+  // ----- Profil -----
+
+  async getProfile(uid: string): Promise<ProfileRow | null> {
+    return this.db.prepare('SELECT uid, username, username_checked_at, last_room_id FROM mp_profiles WHERE uid = ?').bind(uid).first<ProfileRow>();
+  }
+
+  async upsertProfile(uid: string, username: string, now: number): Promise<void> {
+    await this.db
+      .prepare(
+        `INSERT INTO mp_profiles (uid, username, username_checked_at, last_room_id, created_at, updated_at)
+         VALUES (?1, ?2, ?3, NULL, ?3, ?3)
+         ON CONFLICT(uid) DO UPDATE SET username = excluded.username, username_checked_at = excluded.username_checked_at, updated_at = excluded.updated_at`,
+      )
+      .bind(uid, username, now)
+      .run();
+  }
+
+  async setLastRoom(uid: string, roomId: string, now: number): Promise<void> {
+    await this.db.prepare('UPDATE mp_profiles SET last_room_id = ?2, updated_at = ?3 WHERE uid = ?1').bind(uid, roomId, now).run();
+  }
+
+  // ----- Room -----
+
+  async getRoom(id: string): Promise<RoomRow | null> {
+    return this.db.prepare('SELECT * FROM rooms WHERE id = ?').bind(id).first<RoomRow>();
+  }
+
+  async myRoomIds(uid: string): Promise<string[]> {
+    const res = await this.db.prepare('SELECT room_id FROM room_members WHERE uid = ? ORDER BY joined_at DESC LIMIT 50').bind(uid).all<{ room_id: string }>();
+    return res.results.map((r) => r.room_id);
+  }
+
+  async listRooms(uid: string, limit = 30): Promise<RoomListItem[]> {
+    const lim = Math.min(Math.max(limit, 1), 50);
+    const res = await this.db
+      .prepare(
+        `SELECT r.id, r.name, r.password_hash IS NOT NULL AS has_password, r.capacity, r.member_count, r.online_count,
+                r.created_at, r.last_active_at, p.username AS owner_name,
+                EXISTS (SELECT 1 FROM room_members m WHERE m.room_id = r.id AND m.uid = ?1) AS is_member
+         FROM rooms r JOIN mp_profiles p ON p.uid = r.owner_uid
+         WHERE r.status = 'active'
+         ORDER BY r.last_active_at DESC
+         LIMIT ?2`,
+      )
+      .bind(uid, lim)
+      .all<{
+        id: string;
+        name: string;
+        has_password: number;
+        capacity: number;
+        member_count: number;
+        online_count: number;
+        created_at: number;
+        last_active_at: number;
+        owner_name: string;
+        is_member: number;
+      }>();
+    const rows = res.results.map((r) => ({
+      id: r.id,
+      name: r.name,
+      hasPassword: Boolean(r.has_password),
+      capacity: r.capacity,
+      memberCount: r.member_count,
+      onlineCount: r.online_count,
+      ownerName: r.owner_name,
+      createdAt: r.created_at,
+      lastActiveAt: r.last_active_at,
+      isMember: Boolean(r.is_member),
+    }));
+    // Room milik sendiri yang tidak masuk 30 teratas tetap ditampilkan.
+    const mine = await this.myRoomIds(uid);
+    const missing = mine.filter((id) => !rows.some((r) => r.id === id)).slice(0, 10);
+    for (const id of missing) {
+      const r = await this.getRoom(id);
+      if (!r || r.status !== 'active') continue;
+      const owner = await this.getProfile(r.owner_uid);
+      rows.push({
+        id: r.id,
+        name: r.name,
+        hasPassword: r.password_hash !== null,
+        capacity: r.capacity,
+        memberCount: r.member_count,
+        onlineCount: r.online_count,
+        ownerName: owner?.username ?? '?',
+        createdAt: r.created_at,
+        lastActiveAt: r.last_active_at,
+        isMember: true,
+      });
+    }
+    return rows;
+  }
+
+  async countOwnedActive(uid: string): Promise<number> {
+    const row = await this.db.prepare("SELECT COUNT(*) AS n FROM rooms WHERE owner_uid = ? AND status = 'active'").bind(uid).first<{ n: number }>();
+    return row?.n ?? 0;
+  }
+
+  async countActiveRooms(): Promise<number> {
+    const row = await this.db.prepare("SELECT COUNT(*) AS n FROM rooms WHERE status = 'active'").first<{ n: number }>();
+    return row?.n ?? 0;
+  }
+
+  /**
+   * Buat room + jadikan pembuat sebagai anggota pertama, dalam SATU transaksi (batch).
+   * Pemeriksaan batas dilakukan sebelum batch; batas kapasitas dijaga CHECK di database.
+   */
+  async createRoom(input: {
+    ownerUid: string;
+    name: string;
+    passwordHash: string | null;
+    capacity: number;
+    timeScale: number;
+    now: number;
+    maxActiveRooms: number;
+  }): Promise<{ ok: true; id: string } | { ok: false; reason: 'too_many_rooms' | 'server_room_limit' }> {
+    if ((await this.countOwnedActive(input.ownerUid)) >= MP_CONFIG.room.maxOwnedPerUser) return { ok: false, reason: 'too_many_rooms' };
+    if ((await this.countActiveRooms()) >= input.maxActiveRooms) return { ok: false, reason: 'server_room_limit' };
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const id = newRoomId();
+      try {
+        await this.db.batch([
+          this.db
+            .prepare(
+              `INSERT INTO rooms (id, name, owner_uid, password_hash, capacity, member_count, online_count, status, time_scale, created_at, last_active_at)
+               VALUES (?1, ?2, ?3, ?4, ?5, 0, 0, 'active', ?6, ?7, ?7)`,
+            )
+            .bind(id, input.name, input.ownerUid, input.passwordHash, input.capacity, input.timeScale, input.now),
+          this.db.prepare("INSERT INTO room_members (room_id, uid, role, joined_at) VALUES (?1, ?2, 'owner', ?3)").bind(id, input.ownerUid, input.now),
+          this.db.prepare("INSERT INTO audit_log (at, uid, room_id, action, detail) VALUES (?1, ?2, ?3, 'room_create', ?4)").bind(input.now, input.ownerUid, id, JSON.stringify({ capacity: input.capacity, password: input.passwordHash !== null })),
+        ]);
+        return { ok: true, id };
+      } catch (e) {
+        // Tabrakan ID (sangat jarang) → coba ID lain. Error lain diteruskan.
+        if (!isConstraintError(e) || attempt === 2) throw e;
+      }
+    }
+    throw new Error('unreachable');
+  }
+
+  /** Hapus room yang baru dibuat jika room (Durable Object) gagal diinisialisasi. */
+  async deleteRoomRow(id: string): Promise<void> {
+    await this.db.batch([this.db.prepare('DELETE FROM room_members WHERE room_id = ?').bind(id), this.db.prepare('DELETE FROM rooms WHERE id = ?').bind(id)]);
+  }
+
+  async isMember(roomId: string, uid: string): Promise<boolean> {
+    const row = await this.db.prepare('SELECT 1 AS ok FROM room_members WHERE room_id = ? AND uid = ?').bind(roomId, uid).first<{ ok: number }>();
+    return Boolean(row);
+  }
+
+  /** Tambah anggota. Kapasitas dijaga database (trigger + CHECK), jadi aman dari balapan. */
+  async addMember(roomId: string, uid: string, now: number): Promise<AddMemberResult> {
+    const room = await this.getRoom(roomId);
+    if (!room || room.status !== 'active') return 'missing';
+    if (await this.isMember(roomId, uid)) return 'already';
+    if (room.member_count >= room.capacity) return 'full';
+    try {
+      await this.db.batch([
+        this.db.prepare("INSERT INTO room_members (room_id, uid, role, joined_at) VALUES (?1, ?2, 'member', ?3)").bind(roomId, uid, now),
+        this.db.prepare("INSERT INTO audit_log (at, uid, room_id, action) VALUES (?1, ?2, ?3, 'room_join')").bind(now, uid, roomId),
+      ]);
+      return 'joined';
+    } catch (e) {
+      if (!isConstraintError(e)) throw e;
+      return (await this.isMember(roomId, uid)) ? 'already' : 'full';
+    }
+  }
+
+  // ----- Penguncian password -----
+
+  async lockedOut(roomId: string, uid: string, now: number): Promise<boolean> {
+    const row = await this.db.prepare('SELECT count, window_start FROM join_failures WHERE room_id = ? AND uid = ?').bind(roomId, uid).first<{ count: number; window_start: number }>();
+    return Boolean(row && now - row.window_start < LOCKOUT.windowMs && row.count >= LOCKOUT.maxFailures);
+  }
+
+  async recordFailure(roomId: string, uid: string, now: number): Promise<void> {
+    await this.db
+      .prepare(
+        `INSERT INTO join_failures (room_id, uid, count, window_start) VALUES (?1, ?2, 1, ?3)
+         ON CONFLICT(room_id, uid) DO UPDATE SET
+           count = CASE WHEN ?3 - window_start >= ?4 THEN 1 ELSE count + 1 END,
+           window_start = CASE WHEN ?3 - window_start >= ?4 THEN ?3 ELSE window_start END`,
+      )
+      .bind(roomId, uid, now, LOCKOUT.windowMs)
+      .run();
+  }
+
+  async clearFailures(roomId: string, uid: string): Promise<void> {
+    await this.db.prepare('DELETE FROM join_failures WHERE room_id = ? AND uid = ?').bind(roomId, uid).run();
+  }
+
+  // ----- Status online (diperbarui oleh room saat pemain masuk/keluar) -----
+
+  async setOnline(roomId: string, onlineCount: number, now: number): Promise<void> {
+    await this.db.prepare('UPDATE rooms SET online_count = ?2, last_active_at = ?3 WHERE id = ?1').bind(roomId, Math.max(0, Math.min(25, onlineCount)), now).run();
+  }
+
+  async audit(now: number, uid: string | null, roomId: string | null, action: string, detail?: unknown): Promise<void> {
+    await this.db.prepare('INSERT INTO audit_log (at, uid, room_id, action, detail) VALUES (?, ?, ?, ?, ?)').bind(now, uid, roomId, action, detail === undefined ? null : JSON.stringify(detail)).run();
+  }
+}

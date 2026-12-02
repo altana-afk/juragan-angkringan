@@ -19,6 +19,15 @@ const KIND: Record<string, BillboardRow['kind']> = {
   wall_ad_long: 'wall',
 };
 
+const DEFAULT_SLOT: Record<string, string> = {
+  billboard_small: 'papan-2x1',
+  billboard_large: 'papan-2x1',
+  billboard_wide: 'papan-3x1',
+  billboard_digital: 'layar-16x9',
+  wall_ad: 'papan-2x1',
+  wall_ad_long: 'papan-3x1',
+};
+
 export function defaultData(): StoreData {
   return {
     version: 1,
@@ -61,7 +70,9 @@ export function readMapBillboards(mapsDir: string): Omit<BillboardRow, 'override
       const kind = KIND[base];
       if (!kind) continue;
       const ad = (o.ad ?? {}) as Record<string, unknown>;
-      out.push({ id: o.id, mapId: map.id, type: o.type, kind, slot: typeof ad.slot === 'string' ? ad.slot : '', mapEnabled: ad.enabled !== false });
+      // Peta tidak lagi menyimpan konfigurasi "ad": slot diturunkan dari jenis billboard.
+      const slot = typeof ad.slot === 'string' ? ad.slot : DEFAULT_SLOT[base] ?? '';
+      out.push({ id: o.id, mapId: map.id, type: o.type, kind, slot, mapEnabled: ad.enabled !== false });
     }
   }
   return out;

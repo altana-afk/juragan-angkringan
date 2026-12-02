@@ -5,7 +5,7 @@ import customersRaw from '../../../src/data/customers.json';
 import upgradesRaw from '../../../src/data/upgrades.json';
 import { isCustomObjectTypeId, listObjectTypeIds, objectType, type ObjectTypeId } from '../../../src/world/objectTypes';
 import { TERRAINS } from '../../../src/world/terrain';
-import { isBillboardType } from '../../../src/ads/billboard/billboardTypes';
+import { isBillboardType } from '../../../src/world/billboard/billboardTypes';
 import { deleteSelection, duplicateSelection, finishDraft } from './actions';
 import { billboardDetails, billboardToolPanel } from './billboardPanel';
 import { objectThumb, terrainSwatch } from './art';
@@ -177,7 +177,7 @@ function objectPanel(state: EditorState, hooks: PanelHooks): Out {
   };
   const fill = (q: string): void => {
     const match = (id: ObjectTypeId): boolean => objectType(id).label.toLowerCase().includes(q.toLowerCase()) || id.includes(q.toLowerCase());
-    // Billboard punya alat sendiri (I) supaya selalu mendapat id & konfigurasi iklan.
+    // Billboard punya alat sendiri (I) supaya selalu mendapat id unik.
     const ids = listObjectTypeIds().filter((id) => !isBillboardType(id) && match(id));
     customGrid.replaceChildren(
       h(

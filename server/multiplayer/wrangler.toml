@@ -1,0 +1,63 @@
+# Server Multiplayer Juragan Angkringan — konfigurasi Cloudflare.
+#
+# PENTING: file ini TIDAK menjalankan deployment apa pun. Bagian atas dipakai `npm run dev`
+# (lokal, tanpa akun Cloudflare). Untuk deploy ke akunmu, ikuti
+# docs/multiplayer/CLOUDFLARE_DEPLOYMENT.md (isi database_id hasil `wrangler d1 create`).
+name = "juragan-mp"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Login dev lokal: dua tab/perangkat bisa diuji tanpa Firebase. Secret ada di .dev.vars.
+[vars]
+ENVIRONMENT = "development"
+AUTH_MODE = "dev"
+FIREBASE_PROJECT_ID = "juragan-angkringan"
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
+TIME_SCALE = "96"
+MAX_ACTIVE_ROOMS = "10"
+ADMIN_UIDS = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "juragan_mp_dev"
+database_id = "00000000-0000-0000-0000-000000000000"   # lokal saja; ganti saat deploy
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "RoomDO"
+
+# Paket Free hanya mendukung Durable Object berbasis SQLite.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO"]
+
+# ---------------------------------------------------------------------------
+# Lingkungan "dev" di akun Cloudflare (Firebase asli, terpisah dari produksi).
+# Deploy manual: npx wrangler deploy --env dev  (setelah persetujuan pemilik)
+# ---------------------------------------------------------------------------
+[env.dev]
+name = "juragan-mp-dev"
+
+[env.dev.vars]
+ENVIRONMENT = "staging"
+AUTH_MODE = "firebase"
+FIREBASE_PROJECT_ID = "juragan-angkringan"
+ALLOWED_ORIGINS = "https://altana-afk.github.io"
+TIME_SCALE = "96"
+MAX_ACTIVE_ROOMS = "5"
+ADMIN_UIDS = ""
+
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "juragan_mp_dev"
+database_id = "54fc5e11-4078-4e23-98f6-a902f92d8d8a"
+migrations_dir = "migrations"
+
+[[env.dev.durable_objects.bindings]]
+name = "ROOM"
+class_name = "RoomDO"
+
+[[env.dev.migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO"]

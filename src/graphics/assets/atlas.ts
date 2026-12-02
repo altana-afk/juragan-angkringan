@@ -12,7 +12,7 @@
  * pada skala 1/2 di dunia game (1 ubin = 32x16 unit dunia).
  */
 
-import { isAdSurface, type AdSurface } from '../../ads/billboard/shear';
+import { isAdSurface, type AdSurface } from '../../world/billboard/shear';
 
 export const ATLAS_VERSION = 1;
 
@@ -34,7 +34,7 @@ export interface AtlasSpriteMeta {
   /** Titik asap (unit dunia relatif alas objek). */
   readonly smoke?: { readonly x: number; readonly y: number; readonly z: number };
   readonly cableAnchors?: readonly { readonly x: number; readonly y: number; readonly z: number }[];
-  /** Area iklan billboard (piksel seni relatif jangkar), lihat src/ads/billboard/shear.ts. */
+  /** Area iklan billboard (piksel seni relatif jangkar), lihat src/world/billboard/shear.ts. */
   readonly adSurface?: AdSurface;
 }
 

@@ -123,7 +123,8 @@
           "id": "sini",
           "text": "Make yourself at home.",
           "lines": [
-            "Careful saying that. I might ask you for grilled fish."
+            "Ooh, in that case I want two portions of nasi kucing for free.",
+            "Hehehe, just kidding."
           ]
         }
       ]
@@ -204,7 +205,8 @@
       "id": "daily_kasir",
       "label": "cashier life",
       "lines": [
-        "Someone paid with forty five-hundred coins today.",
+        "Someone paid with five-hundred coins today. Guess how many?",
+        "FORTY OF THEM!!",
         "The line behind him could have started a savings club."
       ]
     },

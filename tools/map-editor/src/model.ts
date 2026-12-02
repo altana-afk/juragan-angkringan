@@ -3,8 +3,6 @@
  * Murni (tanpa DOM) supaya bisa diuji dengan vitest.
  */
 import type { Point } from '../../../src/iso/IsoMath';
-import { DEFAULT_MIN_VISIBLE_RATIO, QUALITIES, defaultSlotFor, serializeAd, type BillboardQuality } from '../../../src/ads/billboard/BillboardConfig';
-import { billboardInfo, isBillboardType } from '../../../src/ads/billboard/billboardTypes';
 import { objectType, isObjectTypeId, type ObjectTypeId } from '../../../src/world/objectTypes';
 import { TERRAINS, isTerrainId, type TerrainId } from '../../../src/world/terrain';
 
@@ -19,28 +17,6 @@ export interface EObject {
   explicitVariant: boolean;
   id?: string;
   requires?: string;
-  /** Konfigurasi iklan (hanya billboard). */
-  ad?: EAd;
-}
-
-/** Salinan konfigurasi iklan yang bisa diubah editor (divalidasi ulang oleh parseMapData saat menyimpan). */
-export interface EAd {
-  slot: string;
-  enabled: boolean;
-  quality: BillboardQuality;
-  visibility: { minRatio: number };
-}
-
-/** Baca blok `ad` dengan toleran (data rusak tetap bisa dibuka & diperbaiki; tab Cek melaporkan masalahnya). */
-export function looseAd(raw: unknown, type: ObjectTypeId): EAd {
-  const r = isRecord(raw) ? raw : {};
-  const vis = isRecord(r.visibility) ? r.visibility : {};
-  return {
-    slot: typeof r.slot === 'string' ? r.slot : defaultSlotFor(billboardInfo(type).aspect),
-    enabled: typeof r.enabled === 'boolean' ? r.enabled : true,
-    quality: QUALITIES.includes(r.quality as BillboardQuality) ? (r.quality as BillboardQuality) : 'auto',
-    visibility: { minRatio: typeof vis.minRatio === 'number' ? vis.minRatio : DEFAULT_MIN_VISIBLE_RATIO },
-  };
 }
 
 /** Id billboard berikutnya untuk peta ini (bb-<peta>-1, bb-<peta>-2, …). */
@@ -164,7 +140,6 @@ export function fromRaw(raw: unknown): EditorMap {
     const obj: EObject = { uid: nextUid(), type: o.type, x: num(o.x), y: num(o.y), variant, explicitVariant: typeof o.variant === 'string' };
     if (typeof o.id === 'string' && o.id) obj.id = o.id;
     if (typeof o.requires === 'string' && o.requires) obj.requires = o.requires;
-    if (isBillboardType(o.type)) obj.ad = looseAd(o.ad, o.type);
     objects.push(obj);
   }
 
@@ -219,7 +194,6 @@ export function toRaw(map: EditorMap): Record<string, unknown> {
     if (o.explicitVariant || o.variant !== objectType(o.type).variants[0]) out.variant = o.variant;
     if (o.id) out.id = o.id;
     if (o.requires) out.requires = o.requires;
-    if (o.ad) out.ad = serializeAd(o.ad);
     return out;
   });
 

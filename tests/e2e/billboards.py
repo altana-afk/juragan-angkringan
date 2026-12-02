@@ -1,7 +1,7 @@
 """
-E2E billboard iklan (Milestone 1): semua lokasi × desktop/ponsel × WebGL/Canvas.
-Memeriksa: area iklan billboard tergambar di setiap peta, disembunyikan saat di luar kamera,
-tidak ada error console, dan game tetap jalan. Tangkapan layar disimpan ke folder keluaran.
+E2E billboard dekoratif: semua lokasi × desktop/ponsel × WebGL/Canvas.
+Memeriksa: poster billboard tergambar di setiap peta, tidak ada error console, dan game tetap jalan.
+Tangkapan layar disimpan ke folder keluaran.
 
 Pakai:
     npm run build && npx vite preview --port 4173
@@ -14,22 +14,17 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173'
 OUT = sys.argv[2] if len(sys.argv) > 2 else 'qa-shots/billboards'
 LOCS = ['main-street', 'kampus', 'pasar', 'stasiun', 'pasar-malam', 'dekat-stadion-bola', 'dekat-rsj', 'dekat-mabes']
 
-# Pindah lokasi, lalu arahkan kamera ke billboard pertama. Mengembalikan jumlah area iklan & rasio terlihat.
+# Pindah lokasi, lalu arahkan kamera ke billboard pertama. Mengembalikan jumlah poster yang digambar.
 SHOW = """([map, mins]) => new Promise((res) => { const g = window.__game; const c = g.registry.get('gameContext');
   c.store.update('qa', (d) => { d.mapId = map; d.lastMoveDay = 0; d.tutorial = 99; d.calendar.clockMinutes = mins; d.weather = 'cerah'; });
   document.querySelectorAll('.modal').forEach((m) => m.remove());
   const s = g.scene.getScene('AngkringanScene');
   s.events.once('create', () => setTimeout(() => {
     const bb = s.world.billboards; if (!bb) return res({ count: 0 });
-    const first = bb.manager.list()[0]; const cam = s.cameras.main;
-    cam.centerOn((first.x + first.footprint.w / 2 - first.y - first.footprint.d / 2) * 16, (first.x + first.y) * 8 - 30);
-    setTimeout(() => res({ count: bb.count(), id: first.id, ratio: bb.manager.visibleRatio(first.id) }), 500);
+    const first = s.world.map.objects.find((o) => o.type.startsWith('billboard_') || o.type.startsWith('wall_ad'));
+    if (first) s.cameras.main.centerOn((first.x - first.y) * 16, (first.x + first.y) * 8 - 30);
+    setTimeout(() => res({ count: bb.count() }), 500);
   }, 900)); s.scene.restart(); })"""
-# Perbesar & geser kamera ke sisi peta yang berseberangan: area iklan harus tidak terlihat (tidak digambar).
-AWAY = """(id) => new Promise((res) => { const s = window.__game.scene.getScene('AngkringanScene');
-  const r = s.world.billboards.manager.get(id); const bx = (r.x - r.y) * 16; const by = (r.x + r.y) * 8;
-  const cam = s.cameras.main; cam.setZoom(8); cam.centerOn(bx > 0 ? -300 : 300, by > 200 ? 60 : 340);
-  setTimeout(() => res(s.world.billboards.manager.visibleRatio(id)), 500); })"""
 
 
 async def run(browser, renderer, name, viewport, mobile):
@@ -50,12 +45,7 @@ async def run(browser, renderer, name, viewport, mobile):
         r = await page.evaluate(SHOW, [loc, 21 * 60 if loc == 'pasar-malam' else 17 * 60])
         await page.screenshot(path=os.path.join(OUT, f'{renderer}-{name}-{loc}.png'))
         if r['count'] < 1:
-            errors.append(f'{loc}: tidak ada area iklan billboard')
-            continue
-        if r['ratio'] <= 0:
-            errors.append(f'{loc}: billboard {r["id"]} di tengah kamera tetapi dianggap tidak terlihat')
-        if await page.evaluate(AWAY, r['id']) != 0:
-            errors.append(f'{loc}: billboard di luar kamera masih dianggap terlihat')
+            errors.append(f'{loc}: tidak ada poster billboard')
     # Game tetap berjalan: tombol utama masih bisa dipakai.
     if not await page.is_visible('.action-bar'):
         errors.append('bar aksi hilang')
