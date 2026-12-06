@@ -488,6 +488,10 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
                 className: 'item-meta',
                 text: tr('Di toko utama: {have}', { have }),
               }),
+              el('div', {
+                className: 'item-meta',
+                text: tr('Di cabang ini: {n}', { n: totalQty(b.stock[r.id]) }),
+              }),
             ],
           }),
           el('div', {

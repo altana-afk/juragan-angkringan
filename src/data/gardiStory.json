@@ -39,8 +39,10 @@
         {
           "speaker": "gardi",
           "lines": [
-            "Hehehe... enak...",
-            "Dulu... dia juga suka makanan seperti ini..."
+            "... enak...",
+            "enak sekali.... ",
+            "Dulu...",
+            "... dia juga suka makanan seperti ini..."
           ]
         },
         {
@@ -51,7 +53,8 @@
           "speaker": "gardi",
           "lines": [
             "Laras...",
-            "Sudah malam... aku harus pulang..."
+            "Terima kasih ya...",
+            "... saya pamit dulu"
           ]
         }
       ]
@@ -73,12 +76,13 @@
         },
         {
           "speaker": "player",
-          "text": "Kamu dahulu juga pedagang angkringan?"
+          "text": "Dahulu anda juga pedagang angkringan?"
         },
         {
           "speaker": "gardi",
           "lines": [
-            "Hehehe... iya...",
+            "Hehehe...",
+            "... iya",
             "Kami berdua..."
           ]
         }
@@ -94,19 +98,32 @@
         {
           "speaker": "gardi",
           "lines": [
-            "(Kamu memperlihatkan foto lama dari laci gerobak.)",
-            "Laras... cantik, ya?",
+            "(Kamu memperlihatkan foto lama.)",
+            "Dialah Laras...",
+            "cantik, ya?",
             "Dia selalu tersenyum kalau difoto..."
           ]
         },
         {
           "speaker": "player",
-          "text": "Apakah orang yang ada di foto ini kamu?"
+          "text": "Apakah orang yang ada di foto ini anda?"
         },
         {
           "speaker": "gardi",
           "lines": [
-            "Itu... aku...",
+            "Waktu pertama kami berjualan",
+            "Dia...",
+            "... tersenyum sangat lebar..."
+          ]
+        },
+        {
+          "speaker": "player",
+          "text": "Siapa orang di sebelah wanita itu?"
+        },
+        {
+          "speaker": "gardi",
+          "lines": [
+            "...",
             "Gardi...",
             "Namaku... Gardi Widjaya..."
           ]
@@ -123,10 +140,12 @@
         {
           "speaker": "gardi",
           "lines": [
-            "Ramai sekali malam itu...",
-            "Orang-orang berlari...",
+            "Malam itu ramai sekali...",
+            "Orang-orang berlarian kesana kemari...",
             "Aku mencari dia... aku memanggil namanya...",
-            "Aku menemukannya di dekat roda besar..."
+            "... dan aku menemukannya...",
+            "tergeletak...",
+            "... di dekat roda besar..."
           ]
         },
         {
@@ -137,6 +156,8 @@
           "speaker": "gardi",
           "lines": [
             "Aku sudah membawanya pergi...",
+            "Mobil itu bergerak sangat cepat...",
+            "... membawa dia agar selamat...",
             "Tapi... dia tidak pernah pulang lagi..."
           ]
         }

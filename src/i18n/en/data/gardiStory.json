@@ -15,9 +15,9 @@
       "condition": "Calm the man humming near the cart the next time he comes.",
       "summary": "The man who often hums near the cart said a name: Laras. Then he said goodbye and went home, as he always does before ten at night.",
       "script": [
-        { "lines": ["Hehehe... tasty...", "She... used to like food like this too..."] },
+        { "lines": ["... tasty...", "so tasty.... ", "Back then...", "... she used to like food like this too..."] },
         { "text": "She? Who do you mean?" },
-        { "lines": ["Laras...", "It's late... I have to go home..."] }
+        { "lines": ["Laras...", "Thank you...", "... I'll be going now"] }
       ]
     },
     {
@@ -27,8 +27,8 @@
       "summary": "He once had an angkringan cart too, with one small lamp in front. The lamp was hung by someone he only calls \"she\". They ran the stall together.",
       "script": [
         { "lines": ["I... had a cart once too...", "There was a little lamp in front...", "She hung it... so people could see the road, she said..."] },
-        { "text": "You used to run an angkringan too?" },
-        { "lines": ["Hehehe... yes...", "The two of us..."] }
+        { "text": "Did you use to run an angkringan too?" },
+        { "lines": ["Hehehe...", "... yes", "The two of us..."] }
       ]
     },
     {
@@ -37,9 +37,11 @@
       "condition": "Mas Bayu is clearing out the drawer of Mbah Kardi's cart. Something might have been left behind.",
       "summary": "His name is Gardi Widjaya. The smiling woman in the old photo is his wife, Laras Primudya.",
       "script": [
-        { "lines": ["(You show him the old photo from the cart drawer.)", "Laras... pretty, isn't she?", "She always smiled for photos..."] },
+        { "lines": ["(You show him the old photo.)", "That's Laras...", "pretty, isn't she?", "She always smiled for photos..."] },
         { "text": "Is the man in this photo you?" },
-        { "lines": ["That's... me...", "Gardi...", "My name is... Gardi Widjaya..."] }
+        { "lines": ["The first time we sold together", "She...", "... smiled so widely..."] },
+        { "text": "Who is the man next to her?" },
+        { "lines": ["...", "Gardi...", "My name is... Gardi Widjaya..."] }
       ]
     },
     {
@@ -48,9 +50,9 @@
       "condition": "Pak Gito often waits for passengers until late. Maybe he remembers something about that night.",
       "summary": "On the night of the festival, the circus tent caught fire. Gardi found Laras near the Ferris wheel and took her to the hospital. Laras never came home again.",
       "script": [
-        { "lines": ["It was so crowded that night...", "People were running...", "I looked for her... I called her name...", "I found her near the big wheel..."] },
+        { "lines": ["That night was so crowded...", "People were running everywhere...", "I looked for her... I called her name...", "... and I found her...", "lying there...", "... near the big wheel..."] },
         { "text": "The Ferris wheel?" },
-        { "lines": ["I took her away from there...", "But... she never came home again..."] }
+        { "lines": ["I took her away from there...", "The car went so fast...", "... to get her somewhere safe...", "But... she never came home again..."] }
       ]
     },
     {

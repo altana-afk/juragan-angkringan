@@ -593,6 +593,7 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   'Kirim': 'Send',
   'Harga {0}': 'Price {0}',
   'Di toko utama: {have}': 'At the main shop: {have}',
+  'Di cabang ini: {n}': 'At this branch: {n}',
   '{title} · {length}': '{title} · {length}',
   'Tidak ada minuman siap jual di toko utama.': 'No ready-to-sell drinks at the main shop.',
   'Tidak ada makanan siap jual di toko utama.': 'No ready-to-sell food at the main shop.',
