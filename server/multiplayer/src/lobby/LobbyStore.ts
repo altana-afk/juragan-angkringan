@@ -194,7 +194,11 @@ export class LobbyStore {
 
   /** Hapus room yang baru dibuat jika room (Durable Object) gagal diinisialisasi. */
   async deleteRoomRow(id: string): Promise<void> {
-    await this.db.batch([this.db.prepare('DELETE FROM room_members WHERE room_id = ?').bind(id), this.db.prepare('DELETE FROM rooms WHERE id = ?').bind(id)]);
+    await this.db.batch([
+      this.db.prepare('DELETE FROM room_bots WHERE room_id = ?').bind(id),
+      this.db.prepare('DELETE FROM room_members WHERE room_id = ?').bind(id),
+      this.db.prepare('DELETE FROM rooms WHERE id = ?').bind(id),
+    ]);
   }
 
   async isMember(roomId: string, uid: string): Promise<boolean> {
@@ -302,6 +306,8 @@ export class LobbyStore {
   /** Hapus permanen baris room (anggota, penguncian, room). Log audit & admin tetap disimpan. */
   async purgeRoomRow(id: string): Promise<void> {
     await this.db.batch([
+      // room_bots mereferensikan rooms(id): harus dihapus lebih dulu agar foreign key tidak menggagalkan penghapusan.
+      this.db.prepare('DELETE FROM room_bots WHERE room_id = ?').bind(id),
       this.db.prepare('DELETE FROM room_members WHERE room_id = ?').bind(id),
       this.db.prepare('DELETE FROM join_failures WHERE room_id = ?').bind(id),
       this.db.prepare('UPDATE mp_profiles SET last_room_id = NULL WHERE last_room_id = ?').bind(id),
@@ -311,8 +317,94 @@ export class LobbyStore {
 
   /** Keluarkan anggota (larangan permanen) agar slot kapasitas kembali kosong. Pemilik room tidak dikeluarkan. */
   async removeMember(roomId: string, uid: string): Promise<boolean> {
-    const res = await this.db.prepare("DELETE FROM room_members WHERE room_id = ? AND uid = ? AND role <> 'owner'").bind(roomId, uid).run();
-    return res.meta.changes > 0;
+    const [res] = await this.db.batch([
+      this.db.prepare("DELETE FROM room_members WHERE room_id = ? AND uid = ? AND role <> 'owner'").bind(roomId, uid),
+      // Bila yang dilarang adalah bot, slot bot ikut dilepas (runner room menghapus bot itu di alarm berikutnya).
+      this.db.prepare('DELETE FROM room_bots WHERE room_id = ? AND uid = ?').bind(roomId, uid),
+    ]);
+    return (res?.meta.changes ?? 0) > 0;
+  }
+
+  // ----- Bot pemain (docs/multiplayer/BOT.md) -----
+
+  /** Buat profil akun bot (tanpa login). Idempotent. */
+  async createBotProfile(uid: string, username: string, now: number): Promise<void> {
+    await this.db
+      .prepare('INSERT INTO mp_profiles (uid, username, username_checked_at, last_room_id, created_at, updated_at) VALUES (?1, ?2, ?3, NULL, ?3, ?3) ON CONFLICT(uid) DO NOTHING')
+      .bind(uid, username, now)
+      .run();
+  }
+
+  /** Hapus profil bot yang gagal ditugaskan, agar username-nya tidak terkunci. Hanya uid bot tanpa keanggotaan room. */
+  async deleteBotProfile(uid: string): Promise<void> {
+    if (!uid.startsWith('bot_')) return;
+    await this.db.prepare('DELETE FROM mp_profiles WHERE uid = ?1 AND NOT EXISTS (SELECT 1 FROM room_members WHERE uid = ?1) AND NOT EXISTS (SELECT 1 FROM room_bots WHERE uid = ?1)').bind(uid).run();
+  }
+
+  /** Tugaskan bot ke room. Kapasitas sama dengan pemain biasa: room penuh → 'full'. */
+  async assignBot(roomId: string, uid: string, now: number): Promise<AddMemberResult> {
+    const room = await this.getRoom(roomId);
+    if (!room || room.status !== 'active') return 'missing';
+    if (await this.isMember(roomId, uid)) return 'already';
+    if (room.member_count >= room.capacity) return 'full';
+    try {
+      await this.db.batch([
+        this.db.prepare("INSERT INTO room_members (room_id, uid, role, joined_at) VALUES (?1, ?2, 'member', ?3)").bind(roomId, uid, now),
+        this.db.prepare('INSERT INTO room_bots (room_id, uid, assigned_at) VALUES (?1, ?2, ?3)').bind(roomId, uid, now),
+      ]);
+      return 'joined';
+    } catch (e) {
+      if (!isConstraintError(e)) throw e;
+      return (await this.isMember(roomId, uid)) ? 'already' : 'full';
+    }
+  }
+
+  /** UID bot yang masih punya slot di room ini. */
+  async assignedBotUids(roomId: string): Promise<Set<string>> {
+    const res = await this.db.prepare('SELECT uid FROM room_bots WHERE room_id = ?').bind(roomId).all<{ uid: string }>();
+    return new Set(res.results.map((r) => r.uid));
+  }
+
+  /** Slot bot di room beserta username-nya (untuk panel admin). */
+  async assignedBots(roomId: string): Promise<{ uid: string; username: string }[]> {
+    const res = await this.db
+      .prepare('SELECT b.uid, COALESCE(p.username, b.uid) AS username FROM room_bots b LEFT JOIN mp_profiles p ON p.uid = b.uid WHERE b.room_id = ? ORDER BY b.assigned_at')
+      .bind(roomId)
+      .all<{ uid: string; username: string }>();
+    return res.results;
+  }
+
+  /** Keluarkan bot tertentu dari room (oleh admin). Mengembalikan false jika uid itu bukan bot di room ini. */
+  async unassignBot(roomId: string, uid: string, now: number): Promise<boolean> {
+    const row = await this.db.prepare('SELECT 1 AS ok FROM room_bots WHERE room_id = ? AND uid = ?').bind(roomId, uid).first<{ ok: number }>();
+    if (!row) return false;
+    await this.db.batch([
+      this.db.prepare('DELETE FROM room_members WHERE room_id = ? AND uid = ?').bind(roomId, uid),
+      this.db.prepare('DELETE FROM room_bots WHERE room_id = ? AND uid = ?').bind(roomId, uid),
+      this.db.prepare("INSERT INTO audit_log (at, uid, room_id, action) VALUES (?1, ?2, ?3, 'bot_unassign')").bind(now, uid, roomId),
+    ]);
+    return true;
+  }
+
+  /** Apakah username sudah dipakai akun lain (profil yang sudah dikenal server). */
+  async usernameTaken(username: string): Promise<boolean> {
+    const row = await this.db.prepare('SELECT 1 AS ok FROM mp_profiles WHERE lower(username) = lower(?)').bind(username).first<{ ok: number }>();
+    return Boolean(row);
+  }
+
+  /**
+   * Lepas satu slot bot (yang paling lama ditugaskan) agar pemain asli bisa masuk room yang penuh.
+   * Mengembalikan uid bot yang dilepas, atau null jika tidak ada bot di room ini.
+   */
+  async releaseOneBot(roomId: string, now: number): Promise<string | null> {
+    const row = await this.db.prepare('SELECT uid FROM room_bots WHERE room_id = ? ORDER BY assigned_at LIMIT 1').bind(roomId).first<{ uid: string }>();
+    if (!row) return null;
+    await this.db.batch([
+      this.db.prepare('DELETE FROM room_members WHERE room_id = ? AND uid = ?').bind(roomId, row.uid),
+      this.db.prepare('DELETE FROM room_bots WHERE room_id = ? AND uid = ?').bind(roomId, row.uid),
+      this.db.prepare("INSERT INTO audit_log (at, uid, room_id, action) VALUES (?1, ?2, ?3, 'bot_release')").bind(now, row.uid, roomId),
+    ]);
+    return row.uid;
   }
 
   async adminLog(entry: { at: number; adminUid: string; roomId: string | null; targetUid: string | null; action: string; detail?: unknown }): Promise<void> {

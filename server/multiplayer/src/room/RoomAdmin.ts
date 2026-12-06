@@ -31,6 +31,9 @@ interface ContractRow {
   escrow: number;
 }
 
+/** Akun bot dibuat dengan uid berawalan `bot_` (AdminApi.addBot); akun Firebase/dev tidak pernah begitu. */
+export const isBotUid = (uid: string): boolean => uid.startsWith('bot_');
+
 export class RoomAdmin {
   constructor(
     private readonly core: RoomCore,
@@ -60,6 +63,7 @@ export class RoomAdmin {
       joinedAt: row.joined_at,
       lastSeenAt: row.last_seen_at,
       ban: this.core.banOf(row.uid),
+      bot: isBotUid(row.uid),
     };
   }
 

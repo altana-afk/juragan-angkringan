@@ -382,6 +382,22 @@ export const ROOM_MIGRATIONS: readonly string[] = [
   ALTER TABLE stall_days ADD COLUMN promo_sold INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE stall_days ADD COLUMN promo_revenue INTEGER NOT NULL DEFAULT 0;
   `,
+  // v16 — Bot: pemain server-side. session_end > 0 = sedang online; state_json = ConnState terakhir.
+  `
+  CREATE TABLE IF NOT EXISTS bots (
+    uid          TEXT PRIMARY KEY,
+    username     TEXT NOT NULL,
+    persona_json TEXT NOT NULL,
+    state_json   TEXT,
+    session_end  INTEGER NOT NULL DEFAULT 0,
+    next_tick    INTEGER NOT NULL DEFAULT 0
+  );
+  `,
+  // v17 — Bot: dijeda admin (paused = 1 → tidak online) & ingatan strategi (jeda per bidang).
+  `
+  ALTER TABLE bots ADD COLUMN paused INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE bots ADD COLUMN memory_json TEXT;
+  `,
 ];
 
 export function currentSchemaVersion(sql: SqlLike): number {

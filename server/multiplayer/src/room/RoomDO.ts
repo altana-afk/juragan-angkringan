@@ -11,11 +11,12 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { MP_CONFIG } from '../../../../src/multiplayer/shared/config';
-import type { RoomStorageLike } from '../db/types';
+import type { RoomStorageLike, SqlLike } from '../db/types';
 import { LobbyStore } from '../lobby/LobbyStore';
 import type { Env } from '../env';
-import { RoomAdmin } from './RoomAdmin';
+import { isBotUid, RoomAdmin } from './RoomAdmin';
 import { RoomCore, type ConnState, type RoomConn, type RoomInit } from './RoomCore';
+import { addBot, deleteBot, hasBots, kickBot, listBots, removeBot, runBots, setBotPaused, updateBotPersona } from './BotRunner';
 
 function wrap(ws: WebSocket): RoomConn {
   return {
@@ -42,6 +43,19 @@ export class RoomDO extends DurableObject<Env> {
       },
     });
     this.admin = new RoomAdmin(this.core, ctx.storage as unknown as RoomStorageLike);
+  }
+
+  private sqlStore(): SqlLike {
+    return (this.ctx.storage as unknown as RoomStorageLike).sql;
+  }
+
+  /**
+   * Pastikan alarm bot terjadwal bila room punya bot. Alarm bisa hilang setelah room diarsipkan lalu dipulihkan,
+   * pemulihan titik-waktu, atau alarm yang gagal berulang kali; tanpa ini bot berhenti selamanya.
+   */
+  private async ensureBotAlarm(): Promise<void> {
+    if (!this.core.isInitialized() || this.core.isArchived() || !hasBots(this.sqlStore())) return;
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 1000);
   }
 
   private async settle(): Promise<void> {
@@ -83,6 +97,7 @@ export class RoomDO extends DurableObject<Env> {
       const [client, server] = [pair[0], pair[1]];
       this.ctx.acceptWebSocket(server);
       this.core.accept(wrap(server), { uid, username });
+      await this.ensureBotAlarm();
       await this.settle();
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -147,7 +162,49 @@ export class RoomDO extends DurableObject<Env> {
     if (req.method === 'POST' && path === 'archive') return Response.json(this.admin.archive(adminUid));
     if (req.method === 'POST' && path === 'restore') {
       this.admin.restore(adminUid);
+      await this.ensureBotAlarm();
       return Response.json({ ok: true });
+    }
+    // Bot (docs/multiplayer/BOT.md). Slot D1 sudah dipastikan Worker sebelum operasi ini dipanggil.
+    if (req.method === 'GET' && path === 'bots') {
+      await this.ensureBotAlarm();
+      return Response.json({ bots: listBots(this.sqlStore(), Date.now()) });
+    }
+    if (req.method === 'POST' && path === 'bot/add') {
+      const b = body as { uid?: unknown; username?: unknown; seed?: unknown; startingCapital?: unknown; template?: unknown };
+      if (typeof b.uid !== 'string' || typeof b.username !== 'string' || typeof b.seed !== 'number') return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
+      const capital = typeof b.startingCapital === 'number' && Number.isInteger(b.startingCapital) && b.startingCapital >= 0 ? b.startingCapital : undefined;
+      const persona = addBot(this.core, this.sqlStore(), { uid: b.uid, username: b.username, seed: b.seed, startingCapital: capital, template: typeof b.template === 'string' ? b.template : undefined }, Date.now());
+      // Alarm segera: runBots akan menjadwalkan sesi berikutnya.
+      await this.ctx.storage.setAlarm(Date.now() + 1000);
+      return Response.json({ ok: true, persona });
+    }
+    if (req.method === 'POST' && path === 'bot/remove') {
+      const b = body as { uid?: unknown };
+      if (typeof b.uid !== 'string') return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
+      return Response.json({ ok: removeBot(this.core, this.sqlStore(), b.uid, Date.now()) });
+    }
+    if (req.method === 'POST' && path === 'bot/delete') {
+      // Hapus bot dari room: keluar (bila masih bot aktif), progres direset, lalu baris pemain & dompetnya dihapus.
+      const b = body as { uid?: unknown };
+      if (typeof b.uid !== 'string' || !isBotUid(b.uid)) return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
+      const uid = b.uid;
+      return Response.json({ ok: deleteBot(this.core, this.sqlStore(), uid, Date.now(), () => this.admin.act(adminUid, uid, { action: 'reset' })) });
+    }
+    if (req.method === 'POST' && path === 'bot/pause') {
+      const b = body as { uid?: unknown; paused?: unknown };
+      if (typeof b.uid !== 'string' || typeof b.paused !== 'boolean') return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
+      const ok = setBotPaused(this.core, this.sqlStore(), b.uid, b.paused, Date.now());
+      if (ok && !b.paused) await this.ctx.storage.setAlarm(Date.now() + 1000);
+      return Response.json({ ok });
+    }
+    if (req.method === 'POST' && path === 'bot/persona') {
+      const b = body as { uid?: unknown; patch?: unknown };
+      if (typeof b.uid !== 'string' || !b.patch || typeof b.patch !== 'object') return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
+      const res = updateBotPersona(this.sqlStore(), b.uid, b.patch as Record<string, unknown>, Date.now());
+      // Jadwal sesi bisa berubah → alarm dihitung ulang segera.
+      if (res.ok) await this.ctx.storage.setAlarm(Date.now() + 1000);
+      return Response.json(res);
     }
     const player = /^player\/([A-Za-z0-9_-]{1,128})$/.exec(path);
     if (player) {
@@ -156,9 +213,37 @@ export class RoomDO extends DurableObject<Env> {
         const detail = this.admin.player(uid);
         return detail ? Response.json(detail) : new Response('no_player', { status: 404 });
       }
-      return Response.json(this.admin.act(adminUid, uid, body));
+      const result = this.admin.act(adminUid, uid, body);
+      // Bot tidak punya soket, jadi `disconnect` tidak menyentuhnya: akhiri sesinya di sini (larangan dicek runner).
+      if (result.ok && body.action === 'kick') kickBot(this.core, this.sqlStore(), uid);
+      return Response.json(result);
     }
     return new Response('not found', { status: 404 });
+  }
+
+  /** Alarm: menjalankan bot yang sudah waktunya (sesi online / tindakan) lalu menjadwalkan alarm berikutnya. */
+  override async alarm(): Promise<void> {
+    if (!this.core.isInitialized()) return;
+    const now = Date.now();
+    const roomId = this.core.roomInfo().id;
+    // Gagal membaca D1 (gangguan sementara / kuota) tidak boleh membuat bot terhapus: anggap semua masih punya slot.
+    let isAssigned: (uid: string) => boolean = () => true;
+    try {
+      const assigned = await new LobbyStore(this.env.DB).assignedBotUids(roomId);
+      isAssigned = (uid) => assigned.has(uid);
+    } catch (e) {
+      console.error('bot_slots_read_failed', e);
+    }
+    let next: number | null;
+    try {
+      next = runBots(this.core, this.sqlStore(), now, isAssigned);
+    } catch (e) {
+      // Alarm yang terus melempar error dihentikan Cloudflare setelah beberapa kali coba; jadwalkan ulang sendiri.
+      console.error('bot_run_failed', e);
+      next = now + 5 * 60_000;
+    }
+    if (next !== null) await this.ctx.storage.setAlarm(Math.max(next, now + 1000));
+    await this.settle();
   }
 
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {

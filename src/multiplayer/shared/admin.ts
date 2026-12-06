@@ -54,6 +54,8 @@ export interface AdminPlayer {
   joinedAt: number;
   lastSeenAt: number;
   ban: AdminBan | null;
+  /** Akun bot (hanya terlihat admin; pemain lain tidak pernah menerima tanda ini). */
+  bot?: boolean;
 }
 
 export interface AdminPlayerDetail extends AdminPlayer {
@@ -66,6 +68,53 @@ export interface AdminPlayerDetail extends AdminPlayer {
 export interface AdminRoomPlayers {
   room: { id: string; name: string; capacity: number; ownerUid: string; startingCapital: number; archived: boolean };
   players: AdminPlayer[];
+}
+
+/** Bot di room (docs/multiplayer/BOT.md). Tampilan admin saja; persona lengkap tidak ditampilkan. */
+export interface AdminBotSummary {
+  uid: string;
+  username: string;
+  online: boolean;
+  /** Akhir sesi online berjalan (ms), 0 bila sedang offline. */
+  sessionEnd: number;
+  /** Resep favorit (id resep). */
+  favorites: string[];
+  sessionsPerDay: number;
+  /** Jam WIB bot mulai bangun. */
+  wakeHour: number;
+  /** Dijeda admin: tidak online sampai dilanjutkan. */
+  paused: boolean;
+  /** Persona lengkap (null untuk slot `missing`). */
+  persona: AdminBotPersona | null;
+  /** Sesi online hari ini (WIB) menurut jadwal; di luar sesi bot memang offline. */
+  schedule: { start: number; end: number }[];
+  /** Awal sesi berikutnya (null bila dijeda). */
+  nextSession: number | null;
+  /** Slot bot ada di lobby (D1) tetapi data bot tidak ada di room; hanya bisa dikeluarkan. */
+  missing?: boolean;
+}
+
+/** Bidang minat bot (sama dengan server/multiplayer/src/bot/persona.ts). */
+export const ADMIN_BOT_INTERESTS = ['upgrade', 'move', 'recipe', 'land', 'market', 'shares', 'group', 'staff'] as const;
+
+/** Persona bot yang bisa dilihat & diubah admin. */
+export interface AdminBotPersona {
+  seed: number;
+  markup: number;
+  favorites: string[];
+  restockBelow: number;
+  batch: number;
+  wakeHour: number;
+  sessionsPerDay: number;
+  sessionMinutes: number;
+  tickMinutes: number;
+  ambition: number;
+  risk: number;
+  interests: Record<(typeof ADMIN_BOT_INTERESTS)[number], number>;
+  maxPlots: number;
+  maxOwnRecipes: number;
+  maxLicenses: number;
+  template?: string;
 }
 
 export interface AdminLogEntry {

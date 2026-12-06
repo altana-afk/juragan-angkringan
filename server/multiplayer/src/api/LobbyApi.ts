@@ -210,7 +210,16 @@ export class LobbyApi {
         }
         await store.clearFailures(roomId, me.uid);
       }
-      const added = await store.addMember(roomId, me.uid, now);
+      let added = await store.addMember(roomId, me.uid, now);
+      if (added === 'full') {
+        // Slot bot dilepas agar pemain asli bisa masuk (docs/multiplayer/BOT.md).
+        const released = await store.releaseOneBot(roomId, now);
+        if (released !== null) {
+          added = await store.addMember(roomId, me.uid, now);
+          // Bot yang dilepas langsung keluar dari room. Jika gagal, alarm room membersihkannya (slot D1 sudah dilepas).
+          await this.deps.rooms.admin(roomId, 'POST', 'bot/remove', 'system', { uid: released }).catch((e) => console.error('bot_release_notify_failed', e));
+        }
+      }
       if (added === 'full') throw new HttpError(409, 'room_full', 'Room sudah penuh.');
       if (added === 'missing') throw new HttpError(404, 'not_found', 'Room tidak ditemukan.');
       if (added === 'joined') {

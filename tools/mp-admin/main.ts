@@ -10,6 +10,10 @@ import type { CloudUser } from '../../src/cloud/firebase';
 import {
   ADMIN_ARCHIVE_DAYS,
   type AdminActionResult,
+  type AdminBotPersona,
+  type AdminBotSummary,
+  ADMIN_BOT_INTERESTS,
+  ADMIN_MAX_STARTING_CAPITAL,
   type AdminLogEntry,
   type AdminPlayer,
   type AdminPlayerAction,
@@ -20,9 +24,10 @@ import {
   type KickMode,
 } from '../../src/multiplayer/shared/admin';
 import { MP_CONFIG } from '../../src/multiplayer/shared/config';
+import { BOT_TEMPLATES, BOT_TEMPLATE_BY_ID } from '../../src/multiplayer/shared/botTemplates';
 import { ADMIN_EVENT_LIMITS, EVENT_DEFS, FESTIVAL_LOCATIONS, TRADE_GOODS, type WorldEvent } from '../../src/multiplayer/shared/events/worldEvents';
 import { GOOD_BY_ID } from '../../src/multiplayer/shared/production/productionRules';
-import { LOCATION_BY_ID } from '../../src/multiplayer/shared/stall/stallRules';
+import { LOCATION_BY_ID, RECIPE_BY_ID } from '../../src/multiplayer/shared/stall/stallRules';
 import { MS_PER_GAME_DAY } from '../../src/multiplayer/shared/worldClock';
 import { PRODUCTION_CONFIG } from '../../src/multiplayer/shared/production/productionRules';
 import { BUILDING_BY_ID } from '../../src/multiplayer/shared/world/buildings';
@@ -114,6 +119,9 @@ const state = {
   rooms: [] as AdminRoom[],
   roomId: null as string | null,
   room: null as AdminRoomPlayers | null,
+  bots: [] as AdminBotSummary[],
+  /** Pesan bila daftar bot gagal dimuat (mis. server belum diperbarui). */
+  botsError: null as string | null,
   log: [] as AdminLogEntry[],
   roomTab: 'players' as 'players' | 'log',
   loading: false,
@@ -169,6 +177,14 @@ async function loadRoom(id: string): Promise<void> {
   const [room, log] = await Promise.all([api<AdminRoomPlayers>('GET', `/api/admin/rooms/${id}/players`), api<{ entries: AdminLogEntry[] }>('GET', `/api/admin/log?room=${id}&limit=60`)]);
   state.room = room;
   state.log = log.entries;
+  // Daftar bot memakai rute terpisah; gagal memuat bot tidak boleh menghalangi tampilan room.
+  try {
+    state.bots = (await api<{ bots: AdminBotSummary[] }>('GET', `/api/admin/rooms/${id}/bots`)).bots;
+    state.botsError = null;
+  } catch (e) {
+    state.bots = [];
+    state.botsError = botErrorMessage(e);
+  }
 }
 async function refresh(): Promise<void> {
   try {
@@ -258,6 +274,184 @@ function roomsPane(): HTMLElement {
   );
 }
 
+/** Server yang belum memuat fitur bot menjawab 404 "Alamat API admin tidak dikenal" untuk rute /bots. */
+const SERVER_OUTDATED = 'Server multiplayer belum mendukung bot. Deploy ulang server (npm run mp:deploy) lalu muat ulang panel.';
+function botErrorMessage(e: unknown): string {
+  return e instanceof ApiError && e.status === 404 && /alamat api admin/i.test(e.message) ? SERVER_OUTDATED : (e as Error).message;
+}
+
+/** Jam WIB (HH.MM) dari timestamp. */
+function wib(ms: number): string {
+  return new Date(ms + 7 * 3_600_000).toISOString().slice(11, 16).replace(':', '.');
+}
+
+/** Jadwal online hari ini + sesi berikutnya. Bot memang offline di luar sesi ini (bukan error). */
+function scheduleText(b: AdminBotSummary): string {
+  if (b.paused) return 'dijeda';
+  const today = b.schedule.map((s) => `${wib(s.start)}–${wib(s.end)}`).join(', ');
+  const next = b.online ? `online sampai ${wib(b.sessionEnd)}` : b.nextSession ? `online berikutnya ${wib(b.nextSession)} WIB` : '';
+  return `${next}${today ? ` · sesi hari ini: ${today}` : ''}`;
+}
+
+/** Kartu bot di room: daftar, status online, dan tombol tambah/keluarkan. */
+function botsCard(r: AdminRoomPlayers): HTMLElement {
+  const list = state.bots.length
+    ? h(
+        'ul',
+        { class: 'list' },
+        ...state.bots.map((b) =>
+          h(
+            'li',
+            {},
+            h('span', { class: 'badge' }, b.missing ? 'tidak aktif' : b.paused ? 'dijeda' : b.online ? 'online' : 'offline'),
+            ' ',
+            h('strong', {}, b.username),
+            h(
+              'span',
+              { class: 'muted' },
+              b.missing
+                ? ' · slot ada di lobby, data bot tidak ada di room. Keluarkan lalu tambah lagi.'
+                : ` · ${b.persona?.template ? `${BOT_TEMPLATE_BY_ID.get(b.persona.template)?.name ?? b.persona.template} · ` : ''}${b.favorites.map((f) => RECIPE_BY_ID.get(f)?.name ?? f).join(', ')} · ${b.sessionsPerDay} sesi/hari · ${scheduleText(b)}`,
+            ),
+            ' ',
+            b.missing ? null : h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void pauseBot(b) }, b.paused ? 'Lanjutkan' : 'Jeda'),
+            b.missing || !b.persona ? null : h('button', { class: 'btn btn-ghost btn-sm', onclick: () => openPersona(b) }, 'Persona…'),
+            h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void removeBot(b) }, 'Keluarkan'),
+          ),
+        ),
+      )
+    : h('p', { class: state.botsError ? 'danger-note' : 'empty' }, state.botsError ?? 'Belum ada bot di room ini.');
+  const add = r.room.archived || state.botsError === SERVER_OUTDATED ? null : h('button', { class: 'btn btn-sm', onclick: () => openAddBot() }, 'Tambah bot…');
+  return h('div', { class: 'card' }, h('h3', {}, `Bot (${state.bots.length})`), list, add);
+}
+
+/** Tambah satu bot ke room. Username boleh dikosongkan (dibuat otomatis oleh server). */
+function openAddBot(): void {
+  const name = h('input', { maxlength: '20', placeholder: 'Kosongkan untuk otomatis', autocomplete: 'off', 'aria-label': 'Username bot' });
+  const capital = h('input', { type: 'number', min: '0', max: String(ADMIN_MAX_STARTING_CAPITAL), step: '1000', placeholder: 'Kosongkan = modal awal room', 'aria-label': 'Modal awal bot' });
+  const groups = [...new Set(BOT_TEMPLATES.map((t) => t.group))];
+  const template = h(
+    'select',
+    { 'aria-label': 'Template persona' },
+    ...groups.map((g) => h('optgroup', { label: g }, ...BOT_TEMPLATES.filter((t) => t.group === g).map((t) => h('option', { value: t.id }, t.name)))),
+  ) as HTMLSelectElement;
+  template.value = 'seimbang';
+  const desc = h('p', { class: 'muted small' }, BOT_TEMPLATE_BY_ID.get(template.value)?.description ?? '');
+  template.addEventListener('change', () => (desc.textContent = BOT_TEMPLATE_BY_ID.get(template.value)?.description ?? ''));
+  const btn = h('button', { class: 'btn btn-primary' }, 'Tambah bot');
+  const close = sheet('Tambah bot', [
+    h('p', { class: 'muted' }, 'Bot mengikuti aturan yang sama dengan pemain. Jika room penuh, bot tidak bisa masuk.'),
+    h('label', { class: 'field' }, h('span', {}, `Template persona (${BOT_TEMPLATES.length} pilihan)`), template),
+    desc,
+    h('label', { class: 'field' }, h('span', {}, 'Username'), name),
+    h('label', { class: 'field' }, h('span', {}, 'Modal awal (Rp)'), capital),
+    btn,
+  ]);
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      const body: Record<string, unknown> = { template: template.value };
+      if (name.value.trim()) body.username = name.value.trim();
+      if (capital.value.trim() !== '') body.startingCapital = Number(capital.value);
+      const r = await api<{ username: string }>('POST', `/api/admin/rooms/${state.roomId}/bots`, body);
+      close();
+      toast(`Bot ${r.username} ditambahkan.`);
+      await refresh();
+    } catch (e) {
+      toast(botErrorMessage(e), true);
+      btn.disabled = false;
+    }
+  });
+}
+
+async function pauseBot(b: AdminBotSummary): Promise<void> {
+  try {
+    await api('POST', `/api/admin/rooms/${state.roomId}/bots/${encodeURIComponent(b.uid)}/pause`, { paused: !b.paused });
+    toast(b.paused ? `${b.username} dilanjutkan.` : `${b.username} dijeda.`);
+    await refresh();
+  } catch (e) {
+    toast(botErrorMessage(e), true);
+  }
+}
+
+const INTEREST_LABEL: Record<(typeof ADMIN_BOT_INTERESTS)[number], string> = {
+  upgrade: 'Upgrade angkringan',
+  move: 'Pindah lokasi',
+  recipe: 'Resep sendiri',
+  land: 'Tanah & bangunan',
+  market: 'Pasar',
+  shares: 'Saham',
+  group: 'Kelompok usaha',
+  staff: 'Pegawai',
+};
+
+/** Ubah persona bot. Hanya nilai yang berubah yang dikirim; server memeriksa batasnya. */
+function openPersona(b: AdminBotSummary): void {
+  const p = b.persona!;
+  const num = (key: keyof AdminBotPersona, label: string, min: number, max: number, step: number) => {
+    const input = h('input', { type: 'number', min: String(min), max: String(max), step: String(step), value: String(p[key]), 'aria-label': label });
+    return { key, input, field: h('label', { class: 'field' }, h('span', {}, `${label} (${min}–${max})`), input) };
+  };
+  const fields = [
+    num('markup', 'Markup harga', 0.5, 2, 0.05),
+    num('restockBelow', 'Masak ulang bila stok di bawah', 1, 30, 1),
+    num('batch', 'Porsi sekali masak', 1, 50, 1),
+    num('wakeHour', 'Jam bangun WIB — paling awal bot boleh online; sesi tersebar acak setelahnya', 0, 12, 1),
+    num('sessionsPerDay', 'Sesi online per hari', 1, 6, 1),
+    num('sessionMinutes', 'Lama sesi (menit)', 10, 180, 1),
+    num('tickMinutes', 'Jeda antar tindakan (menit)', 1, 30, 1),
+    num('ambition', 'Peluang langkah strategis', 0, 1, 0.05),
+    num('risk', 'Bagian saldo untuk investasi', 0, 0.9, 0.05),
+    num('maxPlots', 'Plot maksimal', 0, 3, 1),
+    num('maxOwnRecipes', 'Resep sendiri maksimal', 0, 5, 1),
+    num('maxLicenses', 'Resep berlisensi maksimal', 0, 5, 1),
+  ];
+  const interests = ADMIN_BOT_INTERESTS.map((k) => {
+    const input = h('input', { type: 'number', min: '0', max: '1', step: '0.05', value: String(p.interests[k]), 'aria-label': INTEREST_LABEL[k] });
+    return { k, input, field: h('label', { class: 'field' }, h('span', {}, `Minat: ${INTEREST_LABEL[k]} (0–1)`), input) };
+  });
+  const favorites = h('input', { value: p.favorites.join(', '), 'aria-label': 'Resep favorit' });
+  const btn = h('button', { class: 'btn btn-primary' }, 'Simpan persona');
+  const close = sheet(`Persona ${b.username}`, [
+    h('p', { class: 'muted' }, `Seed ${p.seed}. Perubahan berlaku mulai tindakan berikutnya; jadwal online dihitung ulang.`),
+    h('label', { class: 'field' }, h('span', {}, 'Resep favorit (id, pisahkan koma)'), favorites),
+    ...fields.map((f) => f.field),
+    ...interests.map((f) => f.field),
+    btn,
+  ]);
+  btn.addEventListener('click', async () => {
+    const patch: Record<string, unknown> = {};
+    for (const f of fields) if (Number(f.input.value) !== p[f.key]) patch[f.key] = Number(f.input.value);
+    const changed: Record<string, number> = {};
+    for (const f of interests) if (Number(f.input.value) !== p.interests[f.k]) changed[f.k] = Number(f.input.value);
+    if (Object.keys(changed).length) patch.interests = changed;
+    const fav = favorites.value.split(',').map((x) => x.trim()).filter(Boolean);
+    if (fav.join(',') !== p.favorites.join(',')) patch.favorites = fav;
+    if (!Object.keys(patch).length) return close();
+    btn.disabled = true;
+    try {
+      await api('POST', `/api/admin/rooms/${state.roomId}/bots/${encodeURIComponent(b.uid)}/persona`, patch);
+      close();
+      toast(`Persona ${b.username} disimpan.`);
+      await refresh();
+    } catch (e) {
+      toast(botErrorMessage(e), true);
+      btn.disabled = false;
+    }
+  });
+}
+
+async function removeBot(b: AdminBotSummary): Promise<void> {
+  if (!(await confirmDanger('Keluarkan bot?', `${b.username} akan keluar dari room dan slotnya kosong.`, 'Keluarkan'))) return;
+  try {
+    await api('POST', `/api/admin/rooms/${state.roomId}/bots/${encodeURIComponent(b.uid)}/remove`);
+    toast(`${b.username} dikeluarkan.`);
+    await refresh();
+  } catch (e) {
+    toast(botErrorMessage(e), true);
+  }
+}
+
 function roomPane(): HTMLElement {
   const r = state.room;
   if (!state.roomId || !r) return h('section', { class: 'pane' }, h('p', { class: 'empty' }, state.roomId ? 'Memuat room…' : 'Pilih room di kiri untuk melihat pemain.'));
@@ -305,7 +499,7 @@ function roomPane(): HTMLElement {
     h(
       'div',
       { class: 'detail-grid' },
-      h('div', { class: 'pane', style: 'padding:0' }, info, h('div', { class: 'card' }, h('h3', {}, `Pemain (${r.players.length})`), players)),
+      h('div', { class: 'pane', style: 'padding:0' }, info, h('div', { class: 'card' }, h('h3', {}, `Pemain (${r.players.length})`), players), botsCard(r)),
       h('div', { class: 'card' }, h('h3', {}, 'Log admin'), log),
     ),
   );
@@ -349,12 +543,52 @@ function playerRow(p: AdminPlayer): HTMLElement {
     { class: 'row', onclick: () => void openPlayer(p.uid) },
     h('span', { class: `dot${p.online ? ' on' : ''}`, 'aria-label': p.online ? 'online' : 'offline' }),
     h('span', { class: 'main' }, h('span', { class: 'title' }, p.username), h('span', { class: 'sub num' }, `${rp(p.balance)} · ${p.plots} plot · ${p.buildings} bangunan`)),
+    p.bot ? h('span', { class: 'badge' }, 'bot') : null,
     p.ban ? h('span', { class: 'badge warn' }, p.ban.until ? 'Dilarang 24j' : 'Dilarang') : null,
     h('span', { class: 'chev', 'aria-hidden': 'true' }, '›'),
   );
 }
 
 // ------------------------------------------------------------------------------------------- pemain
+
+/** Kartu khusus bot di detail pemain: keluarkan dari room (data tetap) atau hapus seluruhnya. */
+function botPlayerCard(p: AdminPlayerDetail, closeSheet: () => void): HTMLElement {
+  const active = state.bots.find((b) => b.uid === p.uid);
+  const removeOnly = async () => {
+    if (!(await confirmDanger('Keluarkan bot?', `${p.username} keluar dari room dan slotnya kosong. Progresnya tetap tersimpan di daftar pemain.`, 'Keluarkan'))) return;
+    try {
+      await api('POST', `/api/admin/rooms/${state.roomId}/bots/${encodeURIComponent(p.uid)}/remove`);
+      toast(`${p.username} dikeluarkan.`);
+      closeSheet();
+      await refresh();
+    } catch (e) {
+      toast(botErrorMessage(e), true);
+    }
+  };
+  const remove = async () => {
+    if (!(await confirmDanger('Hapus bot?', `${p.username} dikeluarkan, seluruh progresnya di room ini (saldo, plot, bangunan, angkringan, pasar, saham) dihapus, dan username-nya bisa dipakai lagi. Tidak bisa dibatalkan.`, 'Hapus', p.username))) return;
+    try {
+      await api('POST', `/api/admin/rooms/${state.roomId}/bots/${encodeURIComponent(p.uid)}/delete`);
+      toast(`${p.username} dihapus.`);
+      closeSheet();
+      await refresh();
+    } catch (e) {
+      toast(botErrorMessage(e), true);
+    }
+  };
+  return h(
+    'div',
+    { class: 'card' },
+    h('h3', {}, 'Bot'),
+    h('p', { class: 'muted small' }, active ? 'Akun ini bot yang aktif di room. Pemain lain tidak melihat tanda bot.' : 'Akun ini bot yang sudah tidak aktif (slotnya sudah dilepas); datanya masih ada.'),
+    h(
+      'div',
+      { class: 'actions' },
+      active ? h('button', { class: 'btn', onclick: () => void removeOnly() }, 'Keluarkan bot') : null,
+      h('button', { class: 'btn btn-danger', onclick: () => void remove() }, 'Hapus bot…'),
+    ),
+  );
+}
 
 async function openPlayer(uid: string): Promise<void> {
   let p: AdminPlayerDetail;
@@ -491,6 +725,7 @@ function playerDetail(p: AdminPlayerDetail, redraw: (p: AdminPlayerDetail | null
       ),
       p.ban ? h('button', { class: 'btn', onclick: () => void act({ action: 'unban' }, 'Larangan dicabut.') }, 'Cabut larangan') : null,
     ),
+    ...(p.bot ? [botPlayerCard(p, () => redraw(null))] : []),
     h(
       'div',
       { class: 'card' },

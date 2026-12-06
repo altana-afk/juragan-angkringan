@@ -20,6 +20,7 @@ import { CLOSE_CODES, parseClientMessage, type ErrorCode, type EventsMsg, type I
 import { gameMsAt, initialAnchor, type ClockAnchor } from '../../../../src/multiplayer/shared/worldClock';
 import type { RoomStorageLike } from '../db/types';
 import { migrateRoom } from './schema';
+import { onlineBotStates } from './BotRunner';
 import { WorldStore, type ActOutcome } from './WorldStore';
 import { ProductionStore } from './ProductionStore';
 import { MarketStore } from './MarketStore';
@@ -255,6 +256,8 @@ export class RoomCore {
       const s = c.getState();
       if (s && s.connId !== exceptConnId) out.push(s);
     }
+    // Bot yang sedang dalam sesi online (tanpa soket) juga dihitung sebagai online.
+    for (const s of onlineBotStates(this.storage.sql, this.now())) if (s.connId !== exceptConnId) out.push(s);
     return out;
   }
 

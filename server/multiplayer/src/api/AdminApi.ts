@@ -4,7 +4,7 @@
  * Otorisasi: token login (Firebase / dev) diverifikasi LobbyApi lebih dulu, lalu uid harus ada di secret
  * ADMIN_UIDS. Selain admin mendapat 404 (alamat admin tidak terlihat ada). Setiap perubahan dicatat di D1 admin_log.
  */
-import { ADMIN_MAX_STARTING_CAPITAL, ADMIN_UID_RE, adminNote, type AdminActionResult, type AdminCreateRoomRequest, type AdminPlayerAction } from '../../../../src/multiplayer/shared/admin';
+import { ADMIN_MAX_STARTING_CAPITAL, ADMIN_UID_RE, adminNote, type AdminActionResult, type AdminBotSummary, type AdminCreateRoomRequest, type AdminPlayerAction } from '../../../../src/multiplayer/shared/admin';
 import { MP_CONFIG } from '../../../../src/multiplayer/shared/config';
 import { normalizeRoomName, passwordProblem, roomNameProblem } from '../../../../src/multiplayer/shared/lobby';
 import { WORLD_CONFIG } from '../../../../src/multiplayer/shared/world/worldConfig';
@@ -13,6 +13,8 @@ import { hashPassword } from '../crypto/password';
 import { HttpError, json, readJson } from '../http';
 import type { LobbyStore } from '../lobby/LobbyStore';
 import type { RoomGateway } from './LobbyApi';
+import { generateUsername, isHumanLikeUsername } from '../bot/persona';
+import { BOT_TEMPLATE_BY_ID } from '../../../../src/multiplayer/shared/botTemplates';
 
 export interface AdminDeps {
   config: ServerConfig;
@@ -54,6 +56,12 @@ export class AdminApi {
     if (m === 'POST' && (match = new RegExp(`^/rooms/${ROOM}/rewind$`).exec(sub))) return this.rewind(req, me.uid, match[1]!);
     if (m === 'GET' && (match = new RegExp(`^/rooms/${ROOM}/events$`).exec(sub))) return this.forward(match[1]!, 'GET', 'events', me.uid);
     if (m === 'POST' && (match = new RegExp(`^/rooms/${ROOM}/events$`).exec(sub))) return this.eventAction(req, me.uid, match[1]!);
+    if (m === 'GET' && (match = new RegExp(`^/rooms/${ROOM}/bots$`).exec(sub))) return this.listBots(me.uid, match[1]!);
+    if (m === 'POST' && (match = new RegExp(`^/rooms/${ROOM}/bots$`).exec(sub))) return this.addBot(req, me.uid, match[1]!);
+    if (m === 'POST' && (match = new RegExp(`^/rooms/${ROOM}/bots/([A-Za-z0-9_-]{1,128})/remove$`).exec(sub))) return this.removeBot(me.uid, match[1]!, match[2]!);
+    if (m === 'POST' && (match = new RegExp(`^/rooms/${ROOM}/bots/([A-Za-z0-9_-]{1,128})/delete$`).exec(sub))) return this.deleteBot(me.uid, match[1]!, match[2]!);
+    if (m === 'POST' && (match = new RegExp(`^/rooms/${ROOM}/bots/([A-Za-z0-9_-]{1,128})/pause$`).exec(sub))) return this.pauseBot(req, me.uid, match[1]!, match[2]!);
+    if (m === 'POST' && (match = new RegExp(`^/rooms/${ROOM}/bots/([A-Za-z0-9_-]{1,128})/persona$`).exec(sub))) return this.botPersona(req, me.uid, match[1]!, match[2]!);
     if ((match = new RegExp(`^/rooms/${ROOM}/players/([^/]+)$`).exec(sub))) {
       const roomId = match[1]!;
       const target = decodeURIComponent(match[2]!);
@@ -139,6 +147,139 @@ export class AdminApi {
     if (res.status >= 400) throw new HttpError(502, 'server_error', 'Data room tidak bisa dipulihkan.');
     await this.deps.store.restoreRoom(roomId);
     await this.deps.store.adminLog({ at: this.deps.now(), adminUid, roomId, targetUid: null, action: 'room_restore', detail: { name: room.name } });
+    return json({ ok: true });
+  }
+
+  /**
+   * Tambah bot ke room (docs/multiplayer/BOT.md). Kapasitas dijaga D1 seperti pemain biasa; room penuh ditolak.
+   * Username dibuat acak bila tidak diisi, dan harus tidak mengandung "bot" serta belum dipakai.
+   */
+  private async addBot(req: Request, adminUid: string, roomId: string): Promise<Response> {
+    const room = await this.requireRoom(roomId);
+    if (room.status !== 'active') throw new HttpError(409, 'conflict', 'Room diarsipkan.');
+    const body = await readJson<{ username?: unknown; seed?: unknown; startingCapital?: unknown; template?: unknown }>(req);
+    let template: string | undefined;
+    if (body.template !== undefined && body.template !== null && body.template !== '') {
+      if (typeof body.template !== 'string' || !BOT_TEMPLATE_BY_ID.has(body.template)) throw new HttpError(400, 'bad_request', 'Template persona tidak dikenal.');
+      template = body.template;
+    }
+    let startingCapital: number | undefined;
+    if (body.startingCapital !== undefined && body.startingCapital !== null) {
+      const c = Number(body.startingCapital);
+      if (!Number.isInteger(c) || c < 0 || c > ADMIN_MAX_STARTING_CAPITAL) throw new HttpError(400, 'bad_request', `Modal awal bot harus 0–${ADMIN_MAX_STARTING_CAPITAL}.`);
+      startingCapital = c;
+    }
+    const seed = typeof body.seed === 'number' && Number.isInteger(body.seed) ? body.seed >>> 0 : Math.floor(Math.random() * 2 ** 31);
+    const store = this.deps.store;
+    let username: string | null = null;
+    if (typeof body.username === 'string' && body.username.trim() !== '') {
+      const name = body.username.trim();
+      if (!isHumanLikeUsername(name)) throw new HttpError(400, 'bad_request', 'Username bot harus 3–20 karakter (huruf, angka, _ atau .) dan tidak boleh mengandung "bot".');
+      if (await store.usernameTaken(name)) throw new HttpError(409, 'conflict', 'Username sudah dipakai.');
+      username = name;
+    } else {
+      for (let i = 0; i < 20 && username === null; i++) {
+        const candidate = generateUsername(seed + i);
+        if (isHumanLikeUsername(candidate) && !(await store.usernameTaken(candidate))) username = candidate;
+      }
+      if (username === null) throw new HttpError(409, 'conflict', 'Tidak menemukan username kosong; isi username secara manual.');
+    }
+    const uid = `bot_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    const now = this.deps.now();
+    await store.createBotProfile(uid, username, now);
+    const assigned = await store.assignBot(roomId, uid, now);
+    if (assigned !== 'joined') {
+      // Profil dibuat sebelum slot dipastikan: hapus lagi agar username tidak terkunci oleh bot yang tidak pernah masuk.
+      await store.deleteBotProfile(uid);
+      if (assigned === 'full') throw new HttpError(409, 'room_full', 'Room sudah penuh.');
+      throw new HttpError(409, 'conflict', 'Bot tidak bisa ditugaskan ke room ini.');
+    }
+    let res: { status: number; data: unknown };
+    try {
+      res = await this.deps.rooms.admin(roomId, 'POST', 'bot/add', adminUid, { uid, username, seed, ...(startingCapital !== undefined ? { startingCapital } : {}), ...(template ? { template } : {}) });
+    } catch {
+      res = { status: 502, data: null };
+    }
+    if (res.status >= 400) {
+      // Room tidak menerima bot: kembalikan slot & profil agar tidak tersisa bot tanpa persona.
+      await store.unassignBot(roomId, uid, now);
+      await store.deleteBotProfile(uid);
+      throw new HttpError(502, 'server_error', 'Room tidak menjawab perintah admin.');
+    }
+    await store.adminLog({ at: now, adminUid, roomId, targetUid: uid, action: 'bot_add', detail: { username, seed, ...(startingCapital !== undefined ? { startingCapital } : {}), ...(template ? { template } : {}) } });
+    return json({ ok: true, uid, username, persona: (res.data as { persona?: unknown }).persona ?? null });
+  }
+
+  /**
+   * Daftar bot dari room, ditambah slot bot di D1 yang tidak lagi dikenal room (mis. setelah pemulihan
+   * titik-waktu). Slot seperti itu ditandai `missing` supaya admin tetap bisa mengeluarkannya.
+   */
+  private async listBots(adminUid: string, roomId: string): Promise<Response> {
+    await this.requireRoom(roomId);
+    const res = await this.deps.rooms.admin(roomId, 'GET', 'bots', adminUid);
+    if (res.status >= 400) throw new HttpError(502, 'server_error', 'Room tidak menjawab perintah admin.');
+    const bots = ((res.data as { bots?: AdminBotSummary[] } | null)?.bots ?? []).map((b) => ({ ...b, missing: false }));
+    const known = new Set(bots.map((b) => b.uid));
+    for (const slot of await this.deps.store.assignedBots(roomId)) {
+      if (known.has(slot.uid)) continue;
+      bots.push({ uid: slot.uid, username: slot.username, online: false, sessionEnd: 0, favorites: [], sessionsPerDay: 0, wakeHour: 0, paused: false, persona: null, schedule: [], nextSession: null, missing: true });
+    }
+    return json({ bots });
+  }
+
+  /**
+   * Hapus bot sepenuhnya dari room: slot dilepas, progres & data pemainnya di room dihapus, profil bot dihapus
+   * (username bisa dipakai lagi). Hanya untuk akun bot — pemain asli tidak bisa dihapus lewat rute ini.
+   */
+  private async deleteBot(adminUid: string, roomId: string, uid: string): Promise<Response> {
+    if (!uid.startsWith('bot_')) throw new HttpError(400, 'bad_request', 'Hanya akun bot yang bisa dihapus.');
+    await this.requireRoom(roomId);
+    const now = this.deps.now();
+    const wasAssigned = await this.deps.store.unassignBot(roomId, uid, now);
+    const res = await this.deps.rooms.admin(roomId, 'POST', 'bot/delete', adminUid, { uid });
+    if (res.status >= 400) throw new HttpError(502, 'server_error', 'Room tidak menjawab perintah admin.');
+    const removed = (res.data as { ok?: boolean }).ok === true;
+    if (!wasAssigned && !removed) throw new HttpError(404, 'not_found', 'Bot tidak ditemukan di room ini.');
+    await this.deps.store.deleteBotProfile(uid);
+    await this.deps.store.adminLog({ at: now, adminUid, roomId, targetUid: uid, action: 'bot_delete', detail: null });
+    return json({ ok: true });
+  }
+
+  /** Jeda (bot keluar & tidak online) atau lanjutkan bot. Slot room tetap dipegang bot. */
+  private async pauseBot(req: Request, adminUid: string, roomId: string, uid: string): Promise<Response> {
+    await this.requireRoom(roomId);
+    const body = await readJson<{ paused?: unknown }>(req);
+    if (typeof body.paused !== 'boolean') throw new HttpError(400, 'bad_request', 'Isi paused harus true atau false.');
+    const res = await this.deps.rooms.admin(roomId, 'POST', 'bot/pause', adminUid, { uid, paused: body.paused });
+    if (res.status >= 400) throw new HttpError(502, 'server_error', 'Room tidak menjawab perintah admin.');
+    if ((res.data as { ok?: boolean }).ok !== true) throw new HttpError(404, 'not_found', 'Bot tidak ditemukan di room ini.');
+    await this.deps.store.adminLog({ at: this.deps.now(), adminUid, roomId, targetUid: uid, action: body.paused ? 'bot_pause' : 'bot_resume', detail: null });
+    return json({ ok: true });
+  }
+
+  /** Ubah persona bot. Nilai di luar batas ditolak dengan nama field-nya. */
+  private async botPersona(req: Request, adminUid: string, roomId: string, uid: string): Promise<Response> {
+    await this.requireRoom(roomId);
+    const patch = await readJson<Record<string, unknown>>(req);
+    const res = await this.deps.rooms.admin(roomId, 'POST', 'bot/persona', adminUid, { uid, patch });
+    if (res.status >= 400) throw new HttpError(502, 'server_error', 'Room tidak menjawab perintah admin.');
+    const data = res.data as { ok: boolean; code?: string; field?: string; persona?: unknown };
+    if (!data.ok && data.code === 'not_found') throw new HttpError(404, 'not_found', 'Bot tidak ditemukan di room ini.');
+    if (!data.ok) throw new HttpError(400, 'bad_request', `Nilai persona tidak valid: ${data.field ?? '?'}.`);
+    await this.deps.store.adminLog({ at: this.deps.now(), adminUid, roomId, targetUid: uid, action: 'bot_persona', detail: patch });
+    return json({ ok: true, persona: data.persona });
+  }
+
+  /** Keluarkan bot dari room: slot D1 dilepas dulu, lalu room menutup sesinya. Jika room gagal, alarm room membersihkannya. */
+  private async removeBot(adminUid: string, roomId: string, uid: string): Promise<Response> {
+    await this.requireRoom(roomId);
+    const now = this.deps.now();
+    const wasAssigned = await this.deps.store.unassignBot(roomId, uid, now);
+    const res = await this.deps.rooms.admin(roomId, 'POST', 'bot/remove', adminUid, { uid });
+    if (res.status >= 400) throw new HttpError(502, 'server_error', 'Room tidak menjawab perintah admin.');
+    const removed = (res.data as { ok?: boolean }).ok === true;
+    if (!wasAssigned && !removed) throw new HttpError(404, 'not_found', 'Bot tidak ditemukan di room ini.');
+    await this.deps.store.adminLog({ at: now, adminUid, roomId, targetUid: uid, action: 'bot_remove', detail: null });
     return json({ ok: true });
   }
 
