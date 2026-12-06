@@ -268,7 +268,8 @@ export class MultiplayerScreen implements UIComponent {
     });
   }
 
-  private openCreate(): void {
+  /** Dipakai lagi bila tombol "+ Buat room" diaktifkan (sekarang room hanya dibuat admin). */
+  openCreate(): void {
     const name = el('input', { className: 'account-input', attrs: { type: 'text', maxlength: String(MP_CONFIG.room.nameMax), placeholder: tr('Contoh: Kampung Melati'), 'aria-label': tr('Nama room'), autocomplete: 'off' } }) as HTMLInputElement;
     const password = el('input', { className: 'account-input', attrs: { type: 'password', maxlength: String(MP_CONFIG.room.passwordMax), placeholder: tr('Kosongkan jika terbuka untuk semua'), 'aria-label': tr('Password room (opsional)'), autocomplete: 'new-password' } }) as HTMLInputElement;
     let capacity: number = MP_CONFIG.room.defaultCapacity;
