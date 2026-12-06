@@ -10,4 +10,11 @@ runing.md
 tools/map-editor/backups/
 .env.local
 .env.*.local
+.env.example
+.firestore.rules
+vite.*
 dist-mp-admin/
+DOCUMENTATION/
+docs/
+Claude outputs/
+server/
