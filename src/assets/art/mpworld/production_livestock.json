@@ -1,0 +1,41 @@
+{
+ "name": "production_livestock",
+ "group": "mpworld",
+ "frameWidth": 176,
+ "frameHeight": 137,
+ "columns": 4,
+ "density": 2,
+ "frames": [
+  "peternakan_ayam_3",
+  "peternakan_ayam_3_cons",
+  "peternakan_ayam_2",
+  "peternakan_ayam_2_cons"
+ ],
+ "usage": "Bangunan produksi Multiplayer (livestock) + rangka konstruksi per ukuran plot.",
+ "anchors": {
+  "peternakan_ayam_3": [
+   86,
+   52
+  ],
+  "peternakan_ayam_3_cons": [
+   86,
+   40
+  ],
+  "peternakan_ayam_2": [
+   54,
+   50
+  ],
+  "peternakan_ayam_2_cons": [
+   54,
+   34
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "mp_bld_peternakan_ayam_3": "peternakan_ayam_3",
+  "mp_bld_peternakan_ayam_3_cons": "peternakan_ayam_3_cons",
+  "mp_bld_peternakan_ayam_2": "peternakan_ayam_2",
+  "mp_bld_peternakan_ayam_2_cons": "peternakan_ayam_2_cons"
+ },
+ "exportHash": "adb59015ab913f1f"
+}

@@ -1,0 +1,101 @@
+{
+ "name": "production_industry",
+ "group": "mpworld",
+ "frameWidth": 180,
+ "frameHeight": 150,
+ "columns": 4,
+ "density": 2,
+ "frames": [
+  "penggilingan_padi_3",
+  "penggilingan_padi_3_cons",
+  "penggilingan_padi_2",
+  "penggilingan_padi_2_cons",
+  "pabrik_tahu_3",
+  "pabrik_tahu_3_cons",
+  "pabrik_tahu_2",
+  "pabrik_tahu_2_cons",
+  "pabrik_tempe_3",
+  "pabrik_tempe_3_cons",
+  "pabrik_tempe_2",
+  "pabrik_tempe_2_cons",
+  "olahan_daging_3",
+  "olahan_daging_3_cons"
+ ],
+ "usage": "Bangunan produksi Multiplayer (industry) + rangka konstruksi per ukuran plot.",
+ "anchors": {
+  "penggilingan_padi_3": [
+   88,
+   63
+  ],
+  "penggilingan_padi_3_cons": [
+   86,
+   40
+  ],
+  "penggilingan_padi_2": [
+   56,
+   55
+  ],
+  "penggilingan_padi_2_cons": [
+   54,
+   34
+  ],
+  "pabrik_tahu_3": [
+   88,
+   63
+  ],
+  "pabrik_tahu_3_cons": [
+   86,
+   40
+  ],
+  "pabrik_tahu_2": [
+   56,
+   55
+  ],
+  "pabrik_tahu_2_cons": [
+   54,
+   34
+  ],
+  "pabrik_tempe_3": [
+   88,
+   63
+  ],
+  "pabrik_tempe_3_cons": [
+   86,
+   40
+  ],
+  "pabrik_tempe_2": [
+   56,
+   55
+  ],
+  "pabrik_tempe_2_cons": [
+   54,
+   34
+  ],
+  "olahan_daging_3": [
+   88,
+   63
+  ],
+  "olahan_daging_3_cons": [
+   86,
+   40
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "mp_bld_penggilingan_padi_3": "penggilingan_padi_3",
+  "mp_bld_penggilingan_padi_3_cons": "penggilingan_padi_3_cons",
+  "mp_bld_penggilingan_padi_2": "penggilingan_padi_2",
+  "mp_bld_penggilingan_padi_2_cons": "penggilingan_padi_2_cons",
+  "mp_bld_pabrik_tahu_3": "pabrik_tahu_3",
+  "mp_bld_pabrik_tahu_3_cons": "pabrik_tahu_3_cons",
+  "mp_bld_pabrik_tahu_2": "pabrik_tahu_2",
+  "mp_bld_pabrik_tahu_2_cons": "pabrik_tahu_2_cons",
+  "mp_bld_pabrik_tempe_3": "pabrik_tempe_3",
+  "mp_bld_pabrik_tempe_3_cons": "pabrik_tempe_3_cons",
+  "mp_bld_pabrik_tempe_2": "pabrik_tempe_2",
+  "mp_bld_pabrik_tempe_2_cons": "pabrik_tempe_2_cons",
+  "mp_bld_olahan_daging_3": "olahan_daging_3",
+  "mp_bld_olahan_daging_3_cons": "olahan_daging_3_cons"
+ },
+ "exportHash": "b8518ab6c6f03ec8"
+}

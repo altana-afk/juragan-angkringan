@@ -15,10 +15,29 @@ import { devLoginName, fetchDevToken, MpApi, mpApiBase, MpApiError, type TokenPr
 import { RoomConnection, type ConnectionStatus } from '../../multiplayer/client/RoomConnection';
 import { openAccountPanel } from '../AccountPanel';
 import { el, setText, type UIComponent } from '../dom';
+import type * as Phaser from 'phaser';
+import { MP_WORLD_SCENE, MpWorldScene, type MpWorldSceneData } from '../../multiplayer/client/MpWorldScene';
+import { WorldModel } from '../../multiplayer/client/WorldModel';
+import { formatRupiah } from '../../utils/formatting';
+import { buildingName, openPlotSheet } from './PlotSheet';
+import { openWarehouse } from './ProductionPanels';
+import { openMarket } from './MarketPanel';
+import { openInvest } from './InvestPanel';
+import { openStaff } from './StaffPanel';
+import { mpStockBoard } from './MpStockBoard';
+import { msUntilNextSettle } from '../../multiplayer/client/stallRefresh';
+import { eventChipText, openEventPanel } from './EventPanel';
+import type { InventoryMsg, InvestMsg, MarketMsg, RankMsg, StaffMsg } from '../../multiplayer/shared/protocol';
+import { MP_STALL_SCENE, MpStallScene, type MpStallSceneData } from '../../multiplayer/client/MpStallScene';
+import type { StallMsg } from '../../multiplayer/shared/protocol';
+import { LOCATION_BY_ID } from '../../multiplayer/shared/stall/stallRules';
+import { locationName, openLocationPanel, openMenuPanel, openReportPanel, openUpgradePanel, reputationText, type StallPanelCtx } from './StallPanels';
 import type { UIManager } from '../UIManager';
 
 export interface MultiplayerOptions {
   cloud: CloudSync | null;
+  /** Scene menu utama: dipakai untuk menjalankan scene dunia produksi dan menidurkan menu. */
+  host: Phaser.Scene;
   /** Dipanggil setelah layar ditutup (kembali ke menu utama). */
   onClose: () => void;
 }
@@ -48,6 +67,10 @@ function errorText(e: unknown): string {
     case 'bad_request':
       return tr('Data tidak valid. Periksa lagi isian kamu.');
     case 'network':
+      // Server lokal yang belum dinyalakan bukan masalah internet: sebut alamat & perintahnya.
+      if (import.meta.env.DEV && /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.)/.test(mpApiBase())) {
+        return tr('Server Multiplayer lokal ({url}) belum jalan. Jalankan "npm run mp:dev" di terminal lain.', { url: mpApiBase() });
+      }
       return tr('Tidak bisa terhubung ke server Multiplayer. Periksa internet kamu.');
     default:
       return tr('Terjadi kesalahan di server. Coba lagi nanti.');
@@ -71,6 +94,16 @@ export class MultiplayerScreen implements UIComponent {
   private username = '';
   private lastRoomId: string | null = null;
   private conn: RoomConnection | null = null;
+  private model: WorldModel | null = null;
+  private roomName = '';
+  /** Angkringan yang sedang dibuka (uid pemilik) & data terakhirnya dari server. */
+  private stallOwner: string | null = null;
+  /** Selama angkringan terbuka: minta data terbaru tiap 20 detik (penjualan, sewa & saldo dihitung server per jam game). */
+  private stallTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Permintaan `settle` tiap jam game (produksi & Asisten Produksi tetap dihitung walau pemain hanya melihat peta). */
+  private settleTimer: ReturnType<typeof setTimeout> | null = null;
+  private stallMsg: StallMsg | null = null;
+  private readonly stallRefreshers = new Set<() => void>();
   private clockTimer: ReturnType<typeof setInterval> | null = null;
   private destroyed = false;
   private offCloud: () => void = () => undefined;
@@ -194,7 +227,8 @@ export class MultiplayerScreen implements UIComponent {
         children: [
           el('h2', { className: 'mp-section-title', text: tr('Daftar room') }),
           el('button', { className: 'btn btn-secondary mp-icon-btn', text: '⟳', attrs: { type: 'button', title: tr('Muat ulang'), 'aria-label': tr('Muat ulang') }, onClick: () => void this.showLobby() }),
-          el('button', { className: 'btn btn-primary', text: tr('+ Buat room'), attrs: { type: 'button' }, onClick: () => this.openCreate() }),
+          // Aktifkan untuk mengizinkan pemain membuat room sendiri, sekarang room hanya bisa dibuat oleh admin
+          // el('button', { className: 'btn btn-primary', text: tr('+ Buat room'), attrs: { type: 'button' }, onClick: () => this.openCreate() }),
         ],
       }),
       rooms.length
@@ -345,78 +379,508 @@ export class MultiplayerScreen implements UIComponent {
 
   private enterRoom(roomId: string): void {
     this.conn?.leave();
+    this.stopWorld();
     this.lastRoomId = roomId;
-    const banner = el('div', { className: 'mp-banner', attrs: { role: 'status', 'aria-live': 'polite' } });
-    const clock = el('span', { className: 'mp-clock', text: '--:--' });
-    const online = el('span', { className: 'mp-online' });
-    const list = el('ul', { className: 'mp-player-list', attrs: { 'aria-label': tr('Pemain di room') } });
-    this.renderHeader(tr('Room'), () => this.leaveRoom());
-    this.body.replaceChildren(
-      banner,
-      el('div', { className: 'mp-room-strip', children: [clock, online] }),
-      el('p', { className: 'mp-note', text: tr('Fondasi Multiplayer: kamu bisa melihat siapa saja yang ada di room dan jam dunia bersama. Angkringan & ekonomi bersama hadir di pembaruan berikutnya.') }),
-      el('h2', { className: 'mp-section-title', text: tr('Pemain') }),
-      list,
-    );
-
-    const renderPlayers = (): void => {
-      if (!this.conn) return;
-      const players = [...this.conn.players.values()].sort((a, b) => Number(b.online) - Number(a.online) || a.joinedAt - b.joinedAt);
-      list.replaceChildren(...players.map((p) => this.playerRow(p, p.uid === this.conn?.you)));
-      const room = this.conn.room;
-      setText(online, tr('👥 {n}/{cap} online', { n: players.filter((p) => p.online).length, cap: room?.capacity ?? MP_CONFIG.room.maxCapacity }));
-    };
-    const renderClock = (): void => {
-      const now = this.conn?.worldNow();
-      if (now === null || now === undefined) return;
-      const d = toWorldDate(now);
-      setText(clock, tr('Hari {day} · {time}', { day: d.day, time: formatWorldTime(d) }));
-    };
-
-    this.conn = new RoomConnection(
-      this.api!,
-      roomId,
-      {
-        status: (status: ConnectionStatus, detail) => {
-          const text: Record<ConnectionStatus, string> = {
-            connecting: tr('Menghubungkan…'),
-            open: '',
-            reconnecting: detail?.retryInMs ? tr('Koneksi terputus. Mencoba lagi dalam {s} detik…', { s: Math.ceil(detail.retryInMs / 1000) }) : tr('Menyambung ulang…'),
-            replaced: tr('Akunmu dibuka di tab atau perangkat lain, jadi koneksi di sini dihentikan.'),
-            failed: detail?.error ? errorText(detail.error) : tr('Tidak bisa masuk ke room.'),
-            closed: '',
-          };
-          banner.className = `mp-banner is-${status}`;
-          banner.replaceChildren(
-            el('span', { text: text[status] }),
-            ...(status === 'reconnecting'
-              ? [el('button', { className: 'link-btn', text: tr('Coba sekarang'), attrs: { type: 'button' }, onClick: () => this.conn?.retryNow() })]
-              : status === 'replaced'
-                ? [el('button', { className: 'link-btn', text: tr('Masuk lagi di sini'), attrs: { type: 'button' }, onClick: () => this.enterRoom(roomId) })]
-                : status === 'failed'
-                  ? [el('button', { className: 'link-btn', text: tr('Kembali ke daftar room'), attrs: { type: 'button' }, onClick: () => void this.showLobby() })]
-                  : []),
-          );
-          if (status === 'open') renderPlayers();
-        },
-        welcome: (room, _players, firstVisit) => {
-          this.renderHeader(room.name, () => this.leaveRoom());
-          renderPlayers();
-          renderClock();
-          if (firstVisit) this.ui.toast(tr('Selamat datang di {name}!', { name: room.name }), 'success');
-        },
-        player: (player, prev) => {
-          renderPlayers();
-          if (player.uid === this.conn?.you) return;
-          // Anggota baru yang belum online tidak diberi notifikasi (cukup saat dia masuk), agar tidak dobel.
-          if (player.online && (!prev || !prev.online)) this.ui.toast(tr('{name} masuk ke room.', { name: player.username }), 'info', 2400);
-          else if (!player.online && prev?.online) this.ui.toast(tr('{name} keluar dari room.', { name: player.username }), 'info', 2400);
-        },
+    const conn = (this.conn = new RoomConnection(this.api!, roomId, {
+      status: (status, detail) => this.onStatus(roomId, status, detail),
+      welcome: (room, _players, firstVisit) => {
+        this.roomName = room.name;
+        if (this.stallOwner) this.renderStallHud();
+        else this.renderWorldHud(room.name);
+        if (firstVisit) this.ui.toast(tr('Selamat datang di {name}!', { name: room.name }), 'success');
+        this.scheduleSettle();
       },
+      player: (player, prev) => {
+        this.refreshHud();
+        if (player.uid === this.conn?.you) return;
+        // Anggota baru yang belum online tidak diberi notifikasi (cukup saat dia masuk), agar tidak dobel.
+        if (player.online && (!prev || !prev.online)) this.ui.toast(tr('{name} masuk ke room.', { name: player.username }), 'info', 2400);
+        else if (!player.online && prev?.online) this.ui.toast(tr('{name} keluar dari room.', { name: player.username }), 'info', 2400);
+      },
+      world: (msg) => this.model?.applySnapshot(msg),
+      plot: (p) => this.model?.applyPlot(p),
+      building: (b) => this.model?.applyBuilding(b),
+      buildingGone: (plotId, buildingId) => this.model?.removeBuilding(plotId, buildingId),
+      wallet: (balance) => {
+        this.model?.applyWallet(balance);
+        for (const r of this.stallRefreshers) r();
+      },
+      stall: (msg) => this.onStall(msg),
+      inv: (msg) => {
+        this.inv = msg;
+        if (this.stallOwner && this.stallOwner === this.conn?.you) this.renderStallHud();
+        for (const f of this.invRefreshers) f();
+        for (const f of this.marketRefreshers) f();
+      },
+      market: (msg) => {
+        this.market = msg;
+        for (const f of this.marketRefreshers) f();
+      },
+      rank: (msg) => {
+        this.rank = msg;
+        this.rankRefresh?.();
+      },
+      invest: (msg) => {
+        this.invest = msg;
+        for (const f of this.investRefreshers) f();
+      },
+      staff: (msg) => {
+        this.staffMsg = msg;
+        for (const f of this.staffRefreshers) f();
+      },
+    }));
+    this.model = new WorldModel(
+      () => conn.you,
+      () => conn.worldNow(),
     );
+    this.model.onChange(() => this.refreshHud());
+    // Peta produksi bersama (scene Phaser) di balik HUD.
+    if (!this.opts.host.scene.get(MP_WORLD_SCENE)) this.opts.host.scene.add(MP_WORLD_SCENE, MpWorldScene, false);
+    const data: MpWorldSceneData = { model: this.model, onSelectPlot: (id) => this.onPlotTap(id) };
+    this.opts.host.scene.launch(MP_WORLD_SCENE, data);
+    this.opts.host.scene.sleep();
+    this.root.classList.add('is-world');
+    this.renderWorldHud(tr('Menghubungkan…'));
     this.stopClock();
     // Hanya memperbarui tampilan jam setiap detik; sumber waktunya jangkar dari server.
-    this.clockTimer = setInterval(renderClock, 1000);
+    this.clockTimer = setInterval(() => this.refreshClock(), 1000);
+  }
+
+  private worldScene(): MpWorldScene | null {
+    const s = this.opts.host.scene.get(MP_WORLD_SCENE);
+    return s instanceof MpWorldScene && s.scene.isActive() ? s : null;
+  }
+
+  private onPlotTap(id: string | null): void {
+    if (!id || !this.model?.ready || !this.conn || this.ui.hasOpenModal()) return;
+    openPlotSheet(this.ui, this.model, this.conn, id, () => this.worldScene()?.select(null));
+  }
+
+  private hud: { banner: HTMLElement; clock: HTMLElement; wallet: HTMLElement; online: HTMLElement; event?: HTMLElement } | null = null;
+
+  /** Chip event dunia (M9) — teksnya diperbarui bersama jam. */
+  private eventChip(): HTMLElement {
+    const chip = el('button', { className: 'mp-event-chip', attrs: { type: 'button', hidden: 'hidden' }, onClick: () => this.conn?.room && openEventPanel(this.ui, this.conn.eventSource(), this.conn.worldNow() ?? 0) });
+    return chip;
+  }
+
+  private renderWorldHud(title: string): void {
+    const banner = this.hud?.banner ?? el('div', { className: 'mp-banner', attrs: { role: 'status', 'aria-live': 'polite' } });
+    const clock = el('span', { className: 'mp-clock', text: '--:--' });
+    const wallet = el('span', { className: 'mp-wallet', attrs: { title: tr('Saldo Multiplayer (terpisah dari Single-player)') } });
+    const online = el('span', { className: 'mp-online' });
+    const event = this.eventChip();
+    this.hud = { banner, clock, wallet, online, event };
+    this.panelEl().hidden = true;
+    this.worldHudEl().replaceChildren(
+      el('div', {
+        className: 'mp-hud-top panel',
+        children: [
+          el('button', { className: 'btn btn-secondary mp-icon-btn', text: '←', attrs: { type: 'button', title: tr('Keluar room'), 'aria-label': tr('Keluar room') }, onClick: () => this.leaveRoom() }),
+          el('div', { className: 'mp-hud-title', children: [el('strong', { text: title }), el('span', { className: 'mp-hud-sub', children: [clock, el('span', { text: ' · ' }), online] })] }),
+          wallet,
+        ],
+      }),
+      banner,
+      event,
+      el('div', {
+        className: 'mp-hud-bottom is-seven',
+        children: [
+          el('button', { className: 'btn btn-secondary', attrs: { type: 'button' }, children: [el('span', { text: '👥', attrs: { 'aria-hidden': 'true' } }), el('span', { text: tr('Pemain') })], onClick: () => this.openPlayers() }),
+          el('button', { className: 'btn btn-secondary', attrs: { type: 'button' }, children: [el('span', { text: '🗺', attrs: { 'aria-hidden': 'true' } }), el('span', { text: tr('Plot saya') })], onClick: () => this.openMyPlots() }),
+          el('button', { className: 'btn btn-secondary', attrs: { type: 'button' }, children: [el('span', { text: '📦', attrs: { 'aria-hidden': 'true' } }), el('span', { text: tr('Gudang') })], onClick: () => this.openWarehouse() }),
+          el('button', { className: 'btn btn-secondary', attrs: { type: 'button' }, children: [el('span', { text: '🏪', attrs: { 'aria-hidden': 'true' } }), el('span', { text: tr('Pasar') })], onClick: () => this.openMarket() }),
+          el('button', { className: 'btn btn-secondary', attrs: { type: 'button' }, children: [el('span', { text: '🤝', attrs: { 'aria-hidden': 'true' } }), el('span', { text: tr('Investasi') })], onClick: () => this.openInvest() }),
+          el('button', { className: 'btn btn-secondary', attrs: { type: 'button' }, children: [el('span', { text: '🧑‍🍳', attrs: { 'aria-hidden': 'true' } }), el('span', { text: tr('Pegawai') })], onClick: () => this.openStaff() }),
+          el('button', { className: 'btn btn-primary mp-hud-main', attrs: { type: 'button' }, children: [el('span', { text: '🏮', attrs: { 'aria-hidden': 'true' } }), el('span', { text: tr('Angkringanku') })], onClick: () => this.conn && this.openStall(this.conn.you) }),
+        ],
+      }),
+    );
+    this.refreshHud();
+    this.refreshClock();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Angkringan pribadi & kunjungan (M3)
+  // ---------------------------------------------------------------------------
+
+  private inv: InventoryMsg | null = null;
+  private readonly invRefreshers = new Set<() => void>();
+
+  private market: MarketMsg | null = null;
+  private readonly marketRefreshers = new Set<() => void>();
+
+  private openMarket(): void {
+    if (!this.conn) return;
+    const conn = this.conn;
+    this.market = null;
+    openMarket({
+      ui: this.ui,
+      conn,
+      you: () => this.model?.you() ?? null,
+      market: () => this.market,
+      inv: () => this.inv,
+      wallet: () => this.model?.wallet ?? 0,
+      worldNow: () => conn.worldNow(),
+      refreshers: this.marketRefreshers,
+    });
+  }
+
+  private invest: InvestMsg | null = null;
+  private readonly investRefreshers = new Set<() => void>();
+
+  private staffMsg: StaffMsg | null = null;
+  private readonly staffRefreshers = new Set<() => void>();
+
+  private openStaff(): void {
+    if (!this.conn) return;
+    this.staffMsg = null;
+    openStaff({ ui: this.ui, conn: this.conn, staff: () => this.staffMsg, wallet: () => this.model?.wallet ?? 0, refreshers: this.staffRefreshers });
+  }
+
+  private openInvest(): void {
+    if (!this.conn) return;
+    const conn = this.conn;
+    this.invest = null;
+    openInvest({ ui: this.ui, conn, invest: () => this.invest, wallet: () => this.model?.wallet ?? 0, refreshers: this.investRefreshers, model: () => this.model ?? null });
+  }
+
+  private openWarehouse(): void {
+    if (!this.conn) return;
+    const conn = this.conn;
+    openWarehouse({ ui: this.ui, conn, current: () => this.inv, worldNow: () => conn.worldNow(), refreshers: this.invRefreshers });
+  }
+
+  private stallCtx(): StallPanelCtx {
+    return {
+      ui: this.ui,
+      conn: this.conn!,
+      current: () => this.stallMsg,
+      wallet: () => this.model?.wallet ?? 0,
+      worldNow: () => this.conn?.worldNow() ?? null,
+      refreshers: this.stallRefreshers,
+    };
+  }
+
+  /** Buka angkringan milik `uid` (sendiri = mode pemilik, orang lain = kunjungan hanya-lihat). */
+  private openStall(uid: string): void {
+    if (!this.conn) return;
+    this.stallOwner = uid;
+    this.stallMsg = null;
+    this.conn.viewStall(uid);
+    this.scheduleStallRefresh();
+    document.removeEventListener('visibilitychange', this.onVisible);
+    document.addEventListener('visibilitychange', this.onVisible);
+    const host = this.opts.host;
+    if (host.scene.isActive(MP_WORLD_SCENE)) host.scene.sleep(MP_WORLD_SCENE);
+    this.renderStallHud();
+  }
+
+  /**
+   * Minta tampilan angkringan lagi tepat setelah jam game berikutnya selesai (saat server menghitung penjualan &
+   * masakan asisten). Tab tersembunyi tidak meminta; begitu terlihat lagi langsung diminta (lihat onVisible).
+   */
+  private scheduleStallRefresh(): void {
+    if (this.stallTimer) clearTimeout(this.stallTimer);
+    const conn = this.conn;
+    const now = conn?.worldNow();
+    const scale = conn?.timeScale();
+    const wait = now !== null && now !== undefined && scale ? msUntilNextSettle(now, scale) : 5_000;
+    this.stallTimer = setTimeout(() => {
+      this.stallTimer = null;
+      if (!this.stallOwner) return;
+      if (document.visibilityState === 'visible') this.conn?.viewStall(this.stallOwner);
+      this.scheduleStallRefresh();
+    }, wait);
+  }
+
+  /** Minta server menghitung produksi milikku tepat setelah tiap jam game (hanya saat tab terlihat). */
+  private scheduleSettle(): void {
+    if (this.settleTimer) clearTimeout(this.settleTimer);
+    const conn = this.conn;
+    if (!conn) return;
+    const now = conn.worldNow();
+    const scale = conn.timeScale();
+    const wait = now !== null && now !== undefined && scale ? msUntilNextSettle(now, scale) : 30_000;
+    this.settleTimer = setTimeout(() => {
+      this.settleTimer = null;
+      if (this.conn !== conn) return;
+      if (document.visibilityState === 'visible') conn.settle();
+      this.scheduleSettle();
+    }, wait);
+  }
+
+  private readonly onVisible = (): void => {
+    if (document.visibilityState === 'visible' && this.stallOwner) {
+      this.conn?.viewStall(this.stallOwner);
+      this.scheduleStallRefresh();
+    }
+  };
+
+  private onStall(msg: StallMsg): void {
+    if (msg.stall.ownerUid !== this.stallOwner) return;
+    this.stallMsg = msg;
+    const mapId = LOCATION_BY_ID.get(msg.stall.location)?.mapId ?? 'main-street';
+    const host = this.opts.host;
+    if (!host.scene.get(MP_STALL_SCENE)) host.scene.add(MP_STALL_SCENE, MpStallScene, false);
+    const scene = host.scene.get(MP_STALL_SCENE) as MpStallScene;
+    if (host.scene.isActive(MP_STALL_SCENE)) scene.show(mapId, msg.stall.upgrades);
+    else {
+      const data: MpStallSceneData = { mapId, upgrades: msg.stall.upgrades, worldNow: () => this.conn?.worldNow() ?? null, stall: () => this.stallMsg };
+      host.scene.launch(MP_STALL_SCENE, data);
+    }
+    this.renderStallHud();
+    for (const r of this.stallRefreshers) r();
+  }
+
+  private closeStall(): void {
+    if (this.stallTimer) clearTimeout(this.stallTimer);
+    document.removeEventListener('visibilitychange', this.onVisible);
+    this.stallTimer = null;
+    this.conn?.viewStall(null);
+    this.stallOwner = null;
+    this.stallMsg = null;
+    const host = this.opts.host;
+    if (host.scene.get(MP_STALL_SCENE) && host.scene.isActive(MP_STALL_SCENE)) host.scene.stop(MP_STALL_SCENE);
+    if (host.scene.isSleeping(MP_WORLD_SCENE)) host.scene.wake(MP_WORLD_SCENE);
+    this.renderWorldHud(this.roomName || tr('Room'));
+  }
+
+  private renderStallHud(): void {
+    const msg = this.stallMsg;
+    const own = this.stallOwner === this.conn?.you;
+    const owner = msg?.stall.ownerName ?? this.conn?.players.get(this.stallOwner ?? '')?.username ?? '…';
+    const wallet = el('span', { className: 'mp-wallet' });
+    const banner = this.hud?.banner ?? el('div', { className: 'mp-banner', attrs: { role: 'status', 'aria-live': 'polite' } });
+    const clock = el('span', { className: 'mp-clock', text: '--:--' });
+    const online = el('span', { className: 'mp-online' });
+    const event = this.eventChip();
+    this.hud = { banner, clock, wallet: own ? wallet : el('span'), online, event };
+    // Statistik dipecah per butir agar bisa turun baris di ponsel (tidak ada info yang terpotong).
+    const stat = (icon: string, text: string, title: string) => el('span', { className: 'mp-hud-stat', attrs: { title }, children: [el('span', { text: icon, attrs: { 'aria-hidden': 'true' } }), el('span', { text })] });
+    const stats = msg
+      ? el('span', {
+          className: 'mp-hud-stats',
+          children: [
+            stat('📍', locationName(msg.stall.location), tr('Lokasi')),
+            stat('⭐', String(msg.stall.popularity), tr('Popularitas')),
+            stat('🏅', String(msg.stall.reputation), tr('Reputasi')),
+            stat('🧾', tr('{n} terjual', { n: msg.stall.today.sold }), tr('Porsi terjual hari ini')),
+          ],
+        })
+      : el('span', { className: 'mp-hud-stats', text: tr('Memuat angkringan…') });
+    const ctx = this.stallCtx();
+    this.panelEl().hidden = true;
+    this.worldHudEl().replaceChildren(
+      el('div', {
+        className: 'mp-hud-top panel',
+        children: [
+          el('button', { className: 'btn btn-secondary mp-icon-btn', text: '←', attrs: { type: 'button', title: tr('Kembali ke dunia produksi'), 'aria-label': tr('Kembali ke dunia produksi') }, onClick: () => this.closeStall() }),
+          el('div', {
+            className: 'mp-hud-title',
+            children: [el('strong', { text: own ? tr('Angkringanku') : tr('Angkringan {name}', { name: owner }) }), el('span', { className: 'mp-hud-sub', children: [clock] }), stats],
+          }),
+          own ? wallet : el('span', { className: 'mp-visit-tag', text: tr('Berkunjung') }),
+        ],
+      }),
+      banner,
+      event,
+      ...(own && msg ? [mpStockBoard(msg, this.inv, () => this.openWarehouse())] : []),
+      el('div', {
+        className: 'mp-hud-bottom',
+        children: own
+          ? [
+              el('button', { className: 'btn btn-primary', text: tr('🍢 Menu & masak'), attrs: { type: 'button' }, onClick: () => msg && openMenuPanel(ctx, true) }),
+              el('button', { className: 'btn btn-secondary', text: tr('⬆ Upgrade'), attrs: { type: 'button' }, onClick: () => msg && openUpgradePanel(ctx) }),
+              el('button', { className: 'btn btn-secondary', text: tr('📍 Lokasi'), attrs: { type: 'button' }, onClick: () => msg && openLocationPanel(ctx) }),
+              el('button', { className: 'btn btn-secondary', text: tr('🧾 Laporan'), attrs: { type: 'button' }, onClick: () => msg && openReportPanel(ctx) }),
+            ]
+          : [
+              el('button', { className: 'btn btn-primary', text: tr('🍢 Lihat menu'), attrs: { type: 'button' }, onClick: () => msg && openMenuPanel(ctx, false) }),
+              el('button', { className: 'btn btn-secondary', text: tr('🧾 Hari ini'), attrs: { type: 'button' }, onClick: () => msg && openReportPanel(ctx) }),
+            ],
+      }),
+    );
+    this.refreshHud();
+    this.refreshClock();
+  }
+
+  private refreshHud(): void {
+    if (!this.hud || !this.conn) return;
+    const players = [...this.conn.players.values()];
+    setText(this.hud.online, tr('👥 {n}/{cap} online', { n: players.filter((p) => p.online).length, cap: this.conn.room?.capacity ?? MP_CONFIG.room.maxCapacity }));
+    setText(this.hud.wallet, this.model?.wallet === null || this.model?.wallet === undefined ? '' : `💰 ${formatRupiah(this.model.wallet)}`);
+  }
+
+  private refreshClock(): void {
+    const now = this.conn?.worldNow();
+    if (!this.hud || now === null || now === undefined) return;
+    const d = toWorldDate(now);
+    setText(this.hud.clock, tr('Hari {day} · {time}', { day: d.day, time: formatWorldTime(d) }));
+    const chip = this.hud.event;
+    if (chip) {
+      const text = this.conn ? eventChipText(this.conn.eventSource(), now) : null;
+      chip.hidden = !text;
+      if (text && chip.textContent !== text) chip.textContent = text;
+    }
+  }
+
+  private onStatus(roomId: string, status: ConnectionStatus, detail?: { retryInMs?: number; error?: MpApiError }): void {
+    const banner = this.hud?.banner;
+    if (!banner) return;
+    const text: Record<ConnectionStatus, string> = {
+      connecting: tr('Menghubungkan…'),
+      open: '',
+      reconnecting: detail?.retryInMs ? tr('Koneksi terputus. Mencoba lagi dalam {s} detik…', { s: Math.ceil(detail.retryInMs / 1000) }) : tr('Menyambung ulang…'),
+      replaced: tr('Akunmu dibuka di tab atau perangkat lain, jadi koneksi di sini dihentikan.'),
+      failed: detail?.error ? errorText(detail.error) : tr('Tidak bisa masuk ke room.'),
+      closed: '',
+    };
+    banner.className = `mp-banner is-${status}`;
+    banner.replaceChildren(
+      el('span', { text: text[status] }),
+      ...(status === 'reconnecting'
+        ? [el('button', { className: 'link-btn', text: tr('Coba sekarang'), attrs: { type: 'button' }, onClick: () => this.conn?.retryNow() })]
+        : status === 'replaced'
+          ? [el('button', { className: 'link-btn', text: tr('Masuk lagi di sini'), attrs: { type: 'button' }, onClick: () => this.enterRoom(roomId) })]
+          : status === 'failed'
+            ? [el('button', { className: 'link-btn', text: tr('Kembali ke daftar room'), attrs: { type: 'button' }, onClick: () => this.leaveRoom() })]
+            : []),
+    );
+    if (status === 'open') this.refreshHud();
+  }
+
+  private rank: RankMsg | null = null;
+  private rankRefresh: (() => void) | null = null;
+
+  private openPlayers(): void {
+    if (!this.conn) return;
+    const conn = this.conn;
+    let tab: 'players' | 'rank' = 'players';
+    let sort: 'reputation' | 'revenue' | 'sold' = 'reputation';
+    const body = el('div', { className: 'mp-form' });
+    const chip = (on: boolean, text: string, onClick: () => void) => el('button', { className: `mp-chip${on ? ' is-on' : ''}`, text, attrs: { type: 'button', 'aria-pressed': String(on) }, onClick });
+    const rankBody = (): HTMLElement[] => {
+      const r = this.rank;
+      if (!r) return [el('p', { className: 'mp-muted', text: tr('Memuat peringkat…') })];
+      const rows = [...r.rows].sort((a, b) => b[sort] - a[sort] || b.reputation - a.reputation);
+      const value = (x: RankMsg['rows'][number]) => (sort === 'reputation' ? `🏅 ${x.reputation} · ${reputationText(x.reputation)}` : sort === 'revenue' ? formatRupiah(x.revenue) : tr('{n} porsi', { n: x.sold }));
+      return [
+        el('div', {
+          className: 'mp-tabs is-three',
+          children: [
+            chip(sort === 'reputation', tr('Reputasi'), () => ((sort = 'reputation'), render())),
+            chip(sort === 'revenue', tr('Omzet'), () => ((sort = 'revenue'), render())),
+            chip(sort === 'sold', tr('Terjual'), () => ((sort = 'sold'), render())),
+          ],
+        }),
+        el('p', { className: 'mp-muted', text: tr('Omzet & porsi terjual {n} hari game terakhir.', { n: r.days }) }),
+        el('ol', {
+          className: 'mp-player-list mp-list-1col mp-rank-list',
+          children: rows.map((x, i) =>
+            el('li', {
+              className: `mp-player mp-listing${x.uid === conn.you ? ' is-me' : ''}`,
+              children: [
+                el('span', { className: 'mp-rank-no', text: i < 3 ? ['🥇', '🥈', '🥉'][i]! : String(i + 1) }),
+                el('span', { className: 'mp-player-text', children: [el('span', { className: 'mp-player-name', text: x.uid === conn.you ? tr('{name} (kamu)', { name: x.name }) : x.name }), el('span', { className: 'mp-player-meta', text: `📍 ${locationName(x.location)}` })] }),
+                el('strong', { className: 'mp-rank-val', text: value(x) }),
+              ],
+            }),
+          ),
+        }),
+      ];
+    };
+    const render = () => {
+      const tabs = el('div', {
+        className: 'mp-tabs is-two',
+        children: [chip(tab === 'players', tr('Pemain'), () => ((tab = 'players'), render())), chip(tab === 'rank', tr('Peringkat'), () => ((tab = 'rank'), conn.requestRank(), render()))],
+      });
+      body.replaceChildren(tabs, ...(tab === 'players' ? [list] : rankBody()));
+    };
+    this.rankRefresh = () => tab === 'rank' && render();
+    const players = [...this.conn.players.values()].sort((a, b) => Number(b.online) - Number(a.online) || a.joinedAt - b.joinedAt);
+    const list = el('ul', { className: 'mp-player-list', attrs: { 'aria-label': tr('Pemain di room') } });
+    list.replaceChildren(
+      ...players.map((p) => {
+        const row = this.playerRow(p, p.uid === this.conn?.you);
+        row.append(
+          el('button', {
+            className: 'btn btn-secondary mp-visit-btn',
+            text: p.uid === this.conn?.you ? tr('Buka') : tr('Kunjungi'),
+            attrs: { type: 'button', title: tr('Kunjungi Angkringan') },
+            onClick: () => {
+              modal.close();
+              this.openStall(p.uid);
+            },
+          }),
+        );
+        return row;
+      }),
+    );
+    render();
+    const modal = this.ui.openModal({ title: tr('Pemain & peringkat'), body, className: 'mp-modal', actions: [{ label: tr('Tutup') }], onClose: () => (this.rankRefresh = null) });
+  }
+
+  private openMyPlots(): void {
+    if (!this.model) return;
+    const mine = [...this.model.plots.values()].filter((p) => p.ownerUid === this.model!.you());
+    const body = mine.length
+      ? el('ul', {
+          className: 'mp-player-list',
+          children: mine.map((p) => {
+            const b = this.model!.buildings.get(p.id);
+            return el('li', {
+              className: 'mp-player is-online',
+              children: [
+                el('span', { className: 'mp-avatar', text: p.id.slice(0, 1) }),
+                el('span', { className: 'mp-player-text', children: [el('span', { className: 'mp-player-name', text: tr('Plot {id}', { id: p.id }) }), el('span', { className: 'mp-player-meta', text: b ? buildingName(b.type) : tr('Kosong') })] }),
+                el('button', {
+                  className: 'btn btn-secondary',
+                  text: tr('Lihat'),
+                  attrs: { type: 'button' },
+                  onClick: () => {
+                    modal.close();
+                    this.worldScene()?.focusPlot(p.id);
+                    this.onPlotTap(p.id);
+                  },
+                }),
+              ],
+            });
+          }),
+        })
+      : el('p', { className: 'mp-muted', text: tr('Kamu belum punya plot. Ketuk plot kosong di peta untuk membelinya.') });
+    const modal = this.ui.openModal({ title: tr('Plot saya'), body, className: 'mp-modal', actions: [{ label: tr('Tutup') }] });
+  }
+
+  private panelEl(): HTMLElement {
+    return this.root.querySelector('.mp-panel') as HTMLElement;
+  }
+
+  private worldHudEl(): HTMLElement {
+    let hud = this.root.querySelector<HTMLElement>('.mp-world-hud');
+    if (!hud) {
+      hud = el('div', { className: 'mp-world-hud' });
+      this.root.append(hud);
+    }
+    return hud;
+  }
+
+  private stopWorld(): void {
+    if (this.settleTimer) clearTimeout(this.settleTimer);
+    this.settleTimer = null;
+    const host = this.opts.host;
+    if (host.scene.get(MP_WORLD_SCENE) && (host.scene.isActive(MP_WORLD_SCENE) || host.scene.isSleeping(MP_WORLD_SCENE))) host.scene.stop(MP_WORLD_SCENE);
+    if (host.scene.get(MP_STALL_SCENE) && host.scene.isActive(MP_STALL_SCENE)) host.scene.stop(MP_STALL_SCENE);
+    this.stallOwner = null;
+    this.stallMsg = null;
+    this.stallRefreshers.clear();
+    if (host.scene.isSleeping()) host.scene.wake();
+    this.root.classList.remove('is-world');
+    this.root.querySelector('.mp-world-hud')?.remove();
+    const panel = this.root.querySelector<HTMLElement>('.mp-panel');
+    if (panel) panel.hidden = false;
+    this.hud = null;
+    this.model = null;
   }
 
   private playerRow(p: PublicPlayer, me: boolean): HTMLElement {
@@ -439,6 +903,8 @@ export class MultiplayerScreen implements UIComponent {
   private leaveRoom(): void {
     this.conn?.leave();
     this.conn = null;
+    this.stopClock();
+    this.stopWorld();
     void this.showLobby();
   }
 
@@ -470,6 +936,9 @@ export class MultiplayerScreen implements UIComponent {
   private stopClock(): void {
     if (this.clockTimer) clearInterval(this.clockTimer);
     this.clockTimer = null;
+    if (this.stallTimer) clearTimeout(this.stallTimer);
+    this.stallTimer = null;
+    document.removeEventListener('visibilitychange', this.onVisible);
   }
 
   close(): void {
@@ -484,6 +953,7 @@ export class MultiplayerScreen implements UIComponent {
     this.stopClock();
     this.conn?.leave();
     this.conn = null;
+    this.stopWorld();
     this.root.remove();
   }
 }

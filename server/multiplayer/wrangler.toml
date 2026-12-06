@@ -12,10 +12,14 @@ compatibility_date = "2026-11-01"
 ENVIRONMENT = "development"
 AUTH_MODE = "dev"
 FIREBASE_PROJECT_ID = "juragan-angkringan"
-ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173,http://localhost:5182"
 TIME_SCALE = "96"
 MAX_ACTIVE_ROOMS = "10"
-ADMIN_UIDS = ""
+ADMIN_UIDS = ""  # UID Firebase admin, pisahkan dengan koma (lihat docs/multiplayer/ADMIN.md)
+
+# Cron harian 03:17 UTC: hapus permanen room yang sudah diarsipkan admin ≥ 7 hari (gratis, tanpa layanan berbayar).
+[triggers]
+crons = ["17 3 * * *"]
 
 [[d1_databases]]
 binding = "DB"
@@ -43,10 +47,13 @@ name = "juragan-mp-dev"
 ENVIRONMENT = "staging"
 AUTH_MODE = "firebase"
 FIREBASE_PROJECT_ID = "juragan-angkringan"
-ALLOWED_ORIGINS = "https://altana-afk.github.io"
+ALLOWED_ORIGINS = "https://altana-afk.github.io,http://192.168.8.119:5173,https://altana.my.id,http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://localhost:5182"
 TIME_SCALE = "96"
 MAX_ACTIVE_ROOMS = "5"
-ADMIN_UIDS = ""
+ADMIN_UIDS = "NzwnxtZzLbYr4w8em0xNrFJJNH82"  # UID Firebase admin, pisahkan dengan koma (lihat docs/multiplayer/ADMIN.md)
+
+[env.dev.triggers]
+crons = ["17 3 * * *"]
 
 [[env.dev.d1_databases]]
 binding = "DB"

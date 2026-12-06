@@ -14,7 +14,11 @@
     "check": "npm run typecheck && npm run test && vite build",
     "test:e2e": "python3 tests/e2e/smoke.py http://localhost:4173",
     "assets:art": "python tools/pixel-art/build_all.py",
-    "assets:pack": "node --experimental-strip-types tools/assets/pack.ts"
+    "assets:pack": "node --experimental-strip-types tools/assets/pack.ts",
+    "mp:dev": "npm --prefix server/multiplayer run db:migrate:local && npm --prefix server/multiplayer run dev",
+    "mp:deploy": "npm --prefix server/multiplayer run deploy:dev",
+    "mp:admin": "vite --config vite.mpadmin.config.ts",
+    "mp:admin:build": "vite build --config vite.mpadmin.config.ts"
   },
   "license": "UNLICENSED",
   "dependencies": {

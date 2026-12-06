@@ -2,3 +2,5 @@
 # Buat nilai acak, misalnya: node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"
 TICKET_SECRET=ganti-dengan-teks-acak-minimal-32-karakter-xxxxxxxx
 DEV_AUTH_SECRET=ganti-dengan-teks-acak-dev-xxxxxxxx
+# Opsional: uid admin untuk mencoba panel admin lokal (login dev → uid dev_<nama>).
+ADMIN_UIDS=dev_admin

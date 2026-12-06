@@ -4,6 +4,7 @@
  */
 import { MP_CONFIG } from '../../../../src/multiplayer/shared/config';
 import { ROOM_ID_ALPHABET, type RoomListItem } from '../../../../src/multiplayer/shared/lobby';
+import { ADMIN_ARCHIVE_MS, type AdminLogEntry, type AdminRoom } from '../../../../src/multiplayer/shared/admin';
 import type { D1Like } from '../db/types';
 
 export interface ProfileRow {
@@ -25,6 +26,7 @@ export interface RoomRow {
   time_scale: number;
   created_at: number;
   last_active_at: number;
+  archived_at: number | null;
 }
 
 export type AddMemberResult = 'joined' | 'already' | 'full' | 'missing';
@@ -161,9 +163,13 @@ export class LobbyStore {
     timeScale: number;
     now: number;
     maxActiveRooms: number;
+    /** Room buatan admin: tidak terkena batas room per akun & batas room server. */
+    bypassLimits?: boolean;
   }): Promise<{ ok: true; id: string } | { ok: false; reason: 'too_many_rooms' | 'server_room_limit' }> {
-    if ((await this.countOwnedActive(input.ownerUid)) >= MP_CONFIG.room.maxOwnedPerUser) return { ok: false, reason: 'too_many_rooms' };
-    if ((await this.countActiveRooms()) >= input.maxActiveRooms) return { ok: false, reason: 'server_room_limit' };
+    if (!input.bypassLimits) {
+      if ((await this.countOwnedActive(input.ownerUid)) >= MP_CONFIG.room.maxOwnedPerUser) return { ok: false, reason: 'too_many_rooms' };
+      if ((await this.countActiveRooms()) >= input.maxActiveRooms) return { ok: false, reason: 'server_room_limit' };
+    }
     for (let attempt = 0; attempt < 3; attempt++) {
       const id = newRoomId();
       try {
@@ -245,5 +251,83 @@ export class LobbyStore {
 
   async audit(now: number, uid: string | null, roomId: string | null, action: string, detail?: unknown): Promise<void> {
     await this.db.prepare('INSERT INTO audit_log (at, uid, room_id, action, detail) VALUES (?, ?, ?, ?, ?)').bind(now, uid, roomId, action, detail === undefined ? null : JSON.stringify(detail)).run();
+  }
+
+  // ----- Admin (docs/multiplayer/ADMIN.md) -----
+
+  async adminListRooms(status: 'active' | 'archived', limit = 100): Promise<AdminRoom[]> {
+    const res = await this.db
+      .prepare(
+        `SELECT r.*, p.username AS owner_name FROM rooms r LEFT JOIN mp_profiles p ON p.uid = r.owner_uid
+         WHERE r.status = ?1 ORDER BY ${status === 'active' ? 'r.last_active_at' : 'r.archived_at'} DESC LIMIT ?2`,
+      )
+      .bind(status, Math.min(Math.max(limit, 1), 200))
+      .all<RoomRow & { owner_name: string | null }>();
+    return res.results.map((r) => ({
+      id: r.id,
+      name: r.name,
+      ownerUid: r.owner_uid,
+      ownerName: r.owner_name ?? '?',
+      hasPassword: r.password_hash !== null,
+      capacity: r.capacity,
+      memberCount: r.member_count,
+      onlineCount: r.online_count,
+      status: r.status,
+      createdAt: r.created_at,
+      lastActiveAt: r.last_active_at,
+      archivedAt: r.archived_at,
+      purgeAt: r.archived_at === null ? null : r.archived_at + ADMIN_ARCHIVE_MS,
+    }));
+  }
+
+  async archiveRoom(id: string, now: number): Promise<boolean> {
+    const res = await this.db.prepare("UPDATE rooms SET status = 'archived', archived_at = ?2, online_count = 0 WHERE id = ?1 AND status = 'active'").bind(id, now).run();
+    return res.meta.changes > 0;
+  }
+
+  async restoreRoom(id: string): Promise<boolean> {
+    const res = await this.db.prepare("UPDATE rooms SET status = 'active', archived_at = NULL WHERE id = ?1 AND status = 'archived'").bind(id).run();
+    return res.meta.changes > 0;
+  }
+
+  /** Room arsip yang sudah lewat masa simpan (paling lama dulu). */
+  async expiredArchivedRooms(now: number, limit = 20): Promise<string[]> {
+    const res = await this.db
+      .prepare("SELECT id FROM rooms WHERE status = 'archived' AND archived_at IS NOT NULL AND archived_at <= ?1 ORDER BY archived_at LIMIT ?2")
+      .bind(now - ADMIN_ARCHIVE_MS, limit)
+      .all<{ id: string }>();
+    return res.results.map((r) => r.id);
+  }
+
+  /** Hapus permanen baris room (anggota, penguncian, room). Log audit & admin tetap disimpan. */
+  async purgeRoomRow(id: string): Promise<void> {
+    await this.db.batch([
+      this.db.prepare('DELETE FROM room_members WHERE room_id = ?').bind(id),
+      this.db.prepare('DELETE FROM join_failures WHERE room_id = ?').bind(id),
+      this.db.prepare('UPDATE mp_profiles SET last_room_id = NULL WHERE last_room_id = ?').bind(id),
+      this.db.prepare("DELETE FROM rooms WHERE id = ? AND status = 'archived'").bind(id),
+    ]);
+  }
+
+  /** Keluarkan anggota (larangan permanen) agar slot kapasitas kembali kosong. Pemilik room tidak dikeluarkan. */
+  async removeMember(roomId: string, uid: string): Promise<boolean> {
+    const res = await this.db.prepare("DELETE FROM room_members WHERE room_id = ? AND uid = ? AND role <> 'owner'").bind(roomId, uid).run();
+    return res.meta.changes > 0;
+  }
+
+  async adminLog(entry: { at: number; adminUid: string; roomId: string | null; targetUid: string | null; action: string; detail?: unknown }): Promise<void> {
+    await this.db
+      .prepare('INSERT INTO admin_log (at, admin_uid, room_id, target_uid, action, detail) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(entry.at, entry.adminUid, entry.roomId, entry.targetUid, entry.action, entry.detail === undefined ? null : JSON.stringify(entry.detail))
+      .run();
+  }
+
+  async listAdminLog(roomId: string | null, limit = 100): Promise<AdminLogEntry[]> {
+    const lim = Math.min(Math.max(limit, 1), 200);
+    const stmt = roomId
+      ? this.db.prepare('SELECT * FROM admin_log WHERE room_id = ? ORDER BY at DESC, id DESC LIMIT ?').bind(roomId, lim)
+      : this.db.prepare('SELECT * FROM admin_log ORDER BY at DESC, id DESC LIMIT ?').bind(lim);
+    const res = await stmt.all<{ id: number; at: number; admin_uid: string; room_id: string | null; target_uid: string | null; action: string; detail: string | null }>();
+    return res.results.map((r) => ({ id: r.id, at: r.at, adminUid: r.admin_uid, roomId: r.room_id, targetUid: r.target_uid, action: r.action, detail: r.detail }));
   }
 }

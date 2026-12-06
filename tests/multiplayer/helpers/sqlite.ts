@@ -4,7 +4,7 @@
  * - `memoryRoomStorage()` meniru ctx.storage milik Durable Object (sql.exec + transactionSync).
  * Skema & query yang diuji sama persis dengan yang berjalan di Cloudflare.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import type { D1Like, D1PreparedLike, D1Result, RoomStorageLike, SqlCursorLike } from '../../../server/multiplayer/src/db/types';
@@ -57,7 +57,9 @@ export interface MemoryD1 extends D1Like {
 export function memoryD1(): MemoryD1 {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON;');
-  db.exec(readFileSync(join(__dirname, '../../../server/multiplayer/migrations/0001_init.sql'), 'utf8'));
+  // Semua migrasi D1 berurutan (0001_init, 0002_admin, …) — sama seperti `wrangler d1 migrations apply`.
+  const dir = join(__dirname, '../../../server/multiplayer/migrations');
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) db.exec(readFileSync(join(dir, f), 'utf8'));
   return {
     raw: db,
     prepare: (sql) => new Stmt(db, sql),

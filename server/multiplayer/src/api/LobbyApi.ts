@@ -24,15 +24,18 @@ import type { ServerConfig } from '../config';
 import { hashPassword, verifyPassword } from '../crypto/password';
 import { corsHeaders, errorResponse, HttpError, json, RateLimiter, readJson } from '../http';
 import { LobbyStore } from '../lobby/LobbyStore';
+import { AdminApi } from './AdminApi';
 
 /** Akses ke Durable Object room (di produksi lewat binding ROOM). */
 export interface RoomGateway {
-  init(roomId: string, info: { id: string; name: string; capacity: number; ownerUid: string; ownerName: string; timeScale: number }): Promise<void>;
+  init(roomId: string, info: { id: string; name: string; capacity: number; ownerUid: string; ownerName: string; timeScale: number; startingCapital?: number }): Promise<void>;
   /** Teruskan permintaan WebSocket ke room beserta identitas yang sudah diverifikasi. */
   connect(roomId: string, req: Request, who: { uid: string; username: string; nonce: string }): Promise<Response>;
   usage(roomId: string): Promise<unknown>;
   /** Beri tahu room ada anggota baru (agar tampil di daftar pemain walau belum pernah masuk). */
   registerMember(roomId: string, who: { uid: string; username: string }): Promise<void>;
+  /** Perintah admin ke room (uid admin sudah diverifikasi Worker). */
+  admin(roomId: string, method: 'GET' | 'POST', op: string, adminUid: string, body?: unknown): Promise<{ status: number; data: unknown }>;
 }
 
 export interface LobbyDeps {
@@ -55,8 +58,11 @@ export class LobbyApi {
   private readonly createLimiter = new RateLimiter(5, 60 * 60_000);
   private readonly joinLimiter = new RateLimiter(20, 60_000);
 
+  readonly admin: AdminApi;
+
   constructor(private readonly deps: LobbyDeps) {
     this.now = deps.now ?? Date.now;
+    this.admin = new AdminApi({ config: deps.config, store: deps.store, rooms: deps.rooms, now: this.now });
   }
 
   async handle(req: Request): Promise<Response> {
@@ -98,11 +104,8 @@ export class LobbyApi {
     if (m === 'POST' && path === '/api/rooms') return this.create(req, me);
     const joinMatch = /^\/api\/rooms\/([a-z0-9]{10})\/join$/.exec(path);
     if (m === 'POST' && joinMatch) return this.join(req, me, joinMatch[1]!, url);
-    const usageMatch = /^\/api\/admin\/rooms\/([a-z0-9]{10})\/usage$/.exec(path);
-    if (m === 'GET' && usageMatch) {
-      if (!this.deps.config.adminUids.has(me.uid)) throw new HttpError(404, 'not_found', 'Tidak ditemukan.');
-      return json(await this.deps.rooms.usage(usageMatch[1]!));
-    }
+    // Kontrol admin (docs/multiplayer/ADMIN.md): selain uid di ADMIN_UIDS mendapat 404.
+    if (path === '/api/admin' || path.startsWith('/api/admin/')) return this.admin.route(req, me, path, url);
     throw new HttpError(404, 'not_found', 'Alamat API tidak dikenal.');
   }
 

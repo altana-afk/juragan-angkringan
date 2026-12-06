@@ -30,6 +30,9 @@ function setup(opts: { authMode?: 'dev' | 'firebase'; maxActiveRooms?: number; u
     async usage() {
       return { ok: true };
     },
+    async admin() {
+      return { status: 200, data: {} };
+    },
   };
   const config = parseConfig({
     ENVIRONMENT: 'development',

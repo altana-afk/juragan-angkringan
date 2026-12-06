@@ -1,0 +1,65 @@
+{
+ "name": "production_farm",
+ "group": "mpworld",
+ "frameWidth": 236,
+ "frameHeight": 131,
+ "columns": 4,
+ "density": 2,
+ "frames": [
+  "sawah_4",
+  "sawah_4_cons",
+  "sawah_3",
+  "sawah_3_cons",
+  "kebun_sayur_4",
+  "kebun_sayur_4_cons",
+  "kebun_sayur_3",
+  "kebun_sayur_3_cons"
+ ],
+ "usage": "Bangunan produksi Multiplayer (farm) + rangka konstruksi per ukuran plot.",
+ "anchors": {
+  "sawah_4": [
+   118,
+   9
+  ],
+  "sawah_4_cons": [
+   118,
+   14
+  ],
+  "sawah_3": [
+   86,
+   9
+  ],
+  "sawah_3_cons": [
+   86,
+   14
+  ],
+  "kebun_sayur_4": [
+   118,
+   7
+  ],
+  "kebun_sayur_4_cons": [
+   118,
+   14
+  ],
+  "kebun_sayur_3": [
+   86,
+   7
+  ],
+  "kebun_sayur_3_cons": [
+   86,
+   14
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "mp_bld_sawah_4": "sawah_4",
+  "mp_bld_sawah_4_cons": "sawah_4_cons",
+  "mp_bld_sawah_3": "sawah_3",
+  "mp_bld_sawah_3_cons": "sawah_3_cons",
+  "mp_bld_kebun_sayur_4": "kebun_sayur_4",
+  "mp_bld_kebun_sayur_4_cons": "kebun_sayur_4_cons",
+  "mp_bld_kebun_sayur_3": "kebun_sayur_3",
+  "mp_bld_kebun_sayur_3_cons": "kebun_sayur_3_cons"
+ },
+ "exportHash": "91a5304644fe0978"
+}

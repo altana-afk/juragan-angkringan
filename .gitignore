@@ -10,3 +10,4 @@ runing.md
 tools/map-editor/backups/
 .env.local
 .env.*.local
+dist-mp-admin/

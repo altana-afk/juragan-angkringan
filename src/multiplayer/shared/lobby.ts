@@ -66,6 +66,8 @@ export type ApiErrorCode =
   | 'rate_limited'
   | 'payload_too_large'
   | 'not_member'
+  | 'banned'
+  | 'conflict'
   | 'server_error';
 
 /** Rapikan nama room: buang spasi berlebih & karakter kontrol. */

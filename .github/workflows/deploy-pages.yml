@@ -35,6 +35,17 @@ jobs:
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_MP_API_URL: ${{ vars.VITE_MP_API_URL }}
+      # Alta Hub (altana.my.id) mengambil game dari GitHub Pages lewat dua file ini:
+      # alta-build.zip = seluruh isi build, alta-build.json = versi, commit & sha256 zip.
+      - name: Paket untuk Alta Hub
+        run: |
+          cd dist
+          zip -qr -X ../alta-build.zip . -x 'alta-build.*'
+          mv ../alta-build.zip .
+          SHA=$(sha256sum alta-build.zip | cut -d' ' -f1)
+          VER=$(node -p "require('../package.json').version")
+          printf '{"version":"%s","commit":"%s","builtAt":"%s","zip":"alta-build.zip","sha256":"%s"}\n' "$VER" "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$SHA" > alta-build.json
+          cat alta-build.json
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -49,3 +60,28 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Minta Alta Hub memasang versi baru begitu GitHub Pages selesai deploy.
+  # Aktif bila variable ALTA_WEBHOOK & ALTA_SLUG serta secret ALTA_TOKEN sudah diisi (lihat docs/DEPLOY.md).
+  notify-alta-hub:
+    needs: deploy
+    if: ${{ vars.ALTA_WEBHOOK != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Perbarui game di Alta Hub
+        env:
+          ALTA_TOKEN: ${{ secrets.ALTA_TOKEN }}
+          ALTA_WEBHOOK: ${{ vars.ALTA_WEBHOOK }}
+          ALTA_SLUG: ${{ vars.ALTA_SLUG }}
+        run: |
+          # GitHub Pages butuh beberapa detik sampai file baru tersaji; coba ulang bila masih versi lama.
+          for i in 1 2 3 4 5 6 7 8; do
+            code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$ALTA_WEBHOOK" \
+              -H "X-Alta-Token: $ALTA_TOKEN" -H 'Content-Type: application/json' \
+              -d "{\"slug\":\"$ALTA_SLUG\",\"commit\":\"$GITHUB_SHA\"}") || code=000
+            echo "Percobaan $i: HTTP $code $(cat resp.json 2>/dev/null)"
+            [ "$code" = 200 ] && exit 0
+            [ "$code" = 401 ] && { echo 'Token ditolak: periksa secret ALTA_TOKEN.'; exit 1; }
+            sleep 20
+          done
+          exit 1

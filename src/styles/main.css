@@ -2841,3 +2841,16 @@ html.reduce-motion *::after {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* ---------- Desktop: scrollbar mengikuti warna panel ----------
+   Di desktop (Windows terutama) scrollbar bawaan tampil putih terang di tepi jendela yang gelap. Tipis & cokelat agar
+   tetap terlihat (bisa diseret) tanpa memecah tampilan. Ponsel memakai scrollbar melayang bawaan, tidak terpengaruh. */
+.ui-layer { scrollbar-color: #7a5236 rgba(0, 0, 0, 0.25); }
+/* :where() = tanpa bobot, agar aturan yang menyembunyikan scrollbar (tab, chip) tetap menang. */
+:where(.ui-layer) :where(*) { scrollbar-width: thin; }
+:where(.ui-layer) ::-webkit-scrollbar { width: 10px; height: 10px; }
+.ui-layer ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25); border-radius: 999px; }
+.ui-layer ::-webkit-scrollbar-thumb { background: #7a5236; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+.ui-layer ::-webkit-scrollbar-thumb:hover { background: #9a6a45; background-clip: padding-box; }
+.ui-layer ::-webkit-scrollbar-corner { background: transparent; }
+.ui-layer input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; }

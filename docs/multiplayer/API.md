@@ -18,7 +18,17 @@ Kode sumber: `server/multiplayer/src/api/LobbyApi.ts`. Tipe data bersama: `src/m
 | POST | `/api/rooms` | ✔ | Buat room. Body `{ name, password?, capacity? }` → `201 { roomId }` |
 | POST | `/api/rooms/{id}/join` | ✔ | Gabung / masuk. Body `{ password? }` → `{ roomId, wsUrl, ticketExpiresAt }` |
 | GET (Upgrade) | `/api/rooms/{id}/ws?ticket=…` | tiket | Buka WebSocket room (lihat `WEBSOCKET.md`) |
-| GET | `/api/admin/rooms/{id}/usage` | ✔ admin | Pemakaian room 14 hari + online + waktu dunia. Hanya uid di `ADMIN_UIDS`, selain itu 404. |
+| GET | `/api/admin/me` | ✔ admin | `{ uid, username, admin: true }`. **Semua** `/api/admin/*`: hanya uid di `ADMIN_UIDS`, selain itu 404. Lihat `ADMIN.md`. |
+| GET | `/api/admin/rooms?status=active\|archived` | ✔ admin | Semua room (termasuk berpassword) + online, anggota, arsip & jadwal hapus |
+| POST | `/api/admin/rooms` | ✔ admin | Buat room. Body `{ name, capacity, startingCapital?, password? }` → `201 { roomId }` |
+| POST | `/api/admin/rooms/{id}/archive` | ✔ admin | Body `{ confirmName }` (nama persis) → `{ ok, disconnected }` |
+| POST | `/api/admin/rooms/{id}/restore` | ✔ admin | Pulihkan dari arsip |
+| POST | `/api/admin/purge-expired` | ✔ admin | Hapus permanen arsip ≥ 7 hari (juga dijalankan Cron harian) → `{ purged }` |
+| GET | `/api/admin/rooms/{id}/players` | ✔ admin | Info room + semua pemain (saldo, plot, bangunan, online, larangan) |
+| GET | `/api/admin/rooms/{id}/players/{uid}` | ✔ admin | Detail pemain + plot, angkringan, gudang, 30 ledger terakhir |
+| POST | `/api/admin/rooms/{id}/players/{uid}` | ✔ admin | Aksi: `{action:'reset'}`, `{action:'money', delta, note?}`, `{action:'plot', op:'grant'\|'release', plotId}`, `{action:'building', op:'remove'\|'level', buildingId, level?}`, `{action:'kick', mode:'disconnect'\|'ban24h'\|'ban', reason?}`, `{action:'unban'}` → `{ ok, code?, player? }` |
+| GET | `/api/admin/log?room=&limit=` | ✔ admin | Log aksi admin terbaru |
+| GET | `/api/admin/rooms/{id}/usage` | ✔ admin | Pemakaian room 14 hari + online + waktu dunia |
 
 `RoomListItem`:
 

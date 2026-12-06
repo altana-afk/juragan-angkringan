@@ -103,6 +103,23 @@ selamanya, `sw.js` & `index.html` selalu dicek ulang).
 
 ---
 
+## D. Alta Hub (altana.my.id), ikut GitHub Pages otomatis
+
+Workflow GitHub Pages (bagian A) juga membuat `alta-build.zip` dan `alta-build.json` di hasil deploy. Alta Hub
+mengunduh zip itu, memeriksa checksum-nya, lalu memasang game di `games/juragan-angkringan/` tanpa upload manual.
+
+**Sekali saja:**
+1. Admin Alta Hub → **Tambah game** → pilih **GitHub Pages**, isi URL Pages (mis. `https://<nama>.github.io/juragan-angkringan/`), slug `juragan-angkringan`, simpan. Versi terbaru langsung terpasang.
+2. Agar otomatis setiap push: di admin Alta Hub tekan **Buat token**, salin token & alamat webhook.
+3. Repo GitHub → Settings → Secrets and variables → Actions:
+   - Secret `ALTA_TOKEN` = token tadi.
+   - Variable `ALTA_WEBHOOK` = alamat webhook (`https://altana.my.id/api.php?action=webhook`).
+   - Variable `ALTA_SLUG` = `juragan-angkringan`.
+
+Setelah itu setiap push ke `main`: build → GitHub Pages → job **notify-alta-hub** meminta Alta Hub memasang versi
+yang sama (dicoba ulang beberapa kali sampai GitHub Pages menyajikan file baru). Tanpa variable `ALTA_WEBHOOK`,
+job itu dilewati dan kamu cukup menekan **Perbarui dari GitHub** di admin.
+
 ## Uji sebelum dibagikan
 
 ```bash

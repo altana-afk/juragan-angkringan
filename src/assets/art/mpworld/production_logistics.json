@@ -1,0 +1,41 @@
+{
+ "name": "production_logistics",
+ "group": "mpworld",
+ "frameWidth": 113,
+ "frameHeight": 100,
+ "columns": 4,
+ "density": 2,
+ "frames": [
+  "gudang_2",
+  "gudang_2_cons",
+  "cold_storage_2",
+  "cold_storage_2_cons"
+ ],
+ "usage": "Bangunan produksi Multiplayer (logistics) + rangka konstruksi per ukuran plot.",
+ "anchors": {
+  "gudang_2": [
+   56,
+   45
+  ],
+  "gudang_2_cons": [
+   54,
+   34
+  ],
+  "cold_storage_2": [
+   56,
+   38
+  ],
+  "cold_storage_2_cons": [
+   54,
+   34
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "mp_bld_gudang_2": "gudang_2",
+  "mp_bld_gudang_2_cons": "gudang_2_cons",
+  "mp_bld_cold_storage_2": "cold_storage_2",
+  "mp_bld_cold_storage_2_cons": "cold_storage_2_cons"
+ },
+ "exportHash": "12ef7fa812cb8cbd"
+}

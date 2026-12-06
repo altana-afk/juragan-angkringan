@@ -7,8 +7,9 @@
  *   Server tetap satu-satunya sumber kebenaran waktu.
  * - Tidak ada polling: heartbeat 25 detik dijawab otomatis oleh Cloudflare tanpa membangunkan room.
  */
+import type { EventSource } from '../shared/events/worldEvents';
 import { MP_CONFIG, type PlayerStatus } from '../shared/config';
-import { parseServerMessage, type PublicPlayer, type RoomInfo, type ServerMessage } from '../shared/protocol';
+import { type InventoryMsg, type MarketMsg, type InvestMsg, type StaffMsg, type RankMsg, type EventsMsg, parseServerMessage, type ActMsg, type StallMsg, type BuildingState, type PlotState, type PublicPlayer, type ResultMsg, type RoomInfo, type ServerMessage, type WorldMsg } from '../shared/protocol';
 import { estimateClockOffset, gameMsAt, type ClockAnchor } from '../shared/worldClock';
 import { MpApiError, type MpApi } from './MpApi';
 
@@ -18,6 +19,31 @@ export interface RoomEvents {
   status(status: ConnectionStatus, detail?: { retryInMs?: number; error?: MpApiError }): void;
   welcome(room: RoomInfo, players: PublicPlayer[], firstVisit: boolean): void;
   player(player: PublicPlayer, previous: PublicPlayer | undefined): void;
+  /** Dunia produksi (M2): snapshot & perubahan. Opsional agar layar lama tetap bekerja. */
+  world?(msg: WorldMsg): void;
+  plot?(plot: PlotState): void;
+  building?(building: BuildingState): void;
+  buildingGone?(plotId: string, buildingId: string): void;
+  wallet?(balance: number): void;
+  /** Tampilan angkringan yang sedang dilihat (M3). */
+  stall?(msg: StallMsg): void;
+  /** Gudang pribadi (M4) — hanya milik sendiri. */
+  inv?(msg: InventoryMsg): void;
+  /** Pasar (M5) — saat panel pasar terbuka. */
+  market?(msg: MarketMsg): void;
+  invest?(msg: InvestMsg): void;
+  staff?(msg: StaffMsg): void;
+  rank?(msg: RankMsg): void;
+  events?(msg: EventsMsg): void;
+}
+
+/** Aksi yang menunggu jawaban server. */
+type ActBody = ActMsg extends infer M ? (M extends ActMsg ? Omit<M, 't' | 'id'> : never) : never;
+export type ActResult = Pick<ResultMsg, 'ok' | 'code' | 'replay'> | { ok: false; code: 'timeout' };
+
+function newActionId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return 'a' + Array.from(bytes, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 20);
 }
 
 /** Jeda sambung ulang: 1, 2, 4, 8, 16, 30 detik (+ acak 0–30%) agar 25 pemain tidak menyerbu bersamaan. */
@@ -29,6 +55,13 @@ export function reconnectDelay(attempt: number, random: () => number = Math.rand
 export class RoomConnection {
   readonly players = new Map<string, PublicPlayer>();
   room: RoomInfo | null = null;
+  /** Event dunia room (M9): event admin + apakah jadwal otomatis aktif. */
+  worldEvents: EventsMsg | null = null;
+
+  /** Sumber event untuk fungsi di `worldEvents.ts` (sama dengan yang dipakai server). */
+  eventSource(): EventSource {
+    return { seed: this.room?.id ?? '', auto: this.worldEvents?.auto ?? true, custom: this.worldEvents?.custom ?? [] };
+  }
   you = '';
   status: ConnectionStatus = 'connecting';
 
@@ -43,6 +76,10 @@ export class RoomConnection {
   private clockSync: ReturnType<typeof setInterval> | null = null;
   private lastMoveAt = 0;
   private pendingMove: ReturnType<typeof setTimeout> | null = null;
+  /** Angkringan yang sedang dilihat (diminta ulang otomatis setelah sambung ulang). */
+  private viewing: string | null = null;
+  /** Aksi yang belum dijawab. Dikirim ulang dengan ID SAMA setelah sambung ulang (server idempotent). */
+  private readonly pendingActs = new Map<string, { msg: ActMsg; resolve: (r: ActResult) => void; timer: ReturnType<typeof setTimeout> }>();
   private readonly onVisible = (): void => {
     if (document.visibilityState === 'visible' && !this.stopped && this.status === 'reconnecting') this.retryNow();
   };
@@ -62,6 +99,11 @@ export class RoomConnection {
   }
 
   /** Waktu dunia (ms game) menurut jam server, untuk tampilan. */
+  /** Skala waktu dunia (ms game per ms nyata), null sebelum tersambung. */
+  timeScale(): number | null {
+    return this.anchor?.scale ?? null;
+  }
+
   worldNow(): number | null {
     return this.anchor ? gameMsAt(this.anchor, Date.now() + this.offset) : null;
   }
@@ -117,6 +159,57 @@ export class RoomConnection {
         this.setStatus('open');
         this.events.welcome(msg.room, msg.players, msg.firstVisit);
         this.ping();
+        for (const p of this.pendingActs.values()) this.send(p.msg);
+        if (this.viewing) this.send({ t: 'stall', uid: this.viewing });
+        if (this.marketOpen) this.send({ t: 'market', open: true });
+        if (this.investOpen) this.send({ t: 'invest', open: true });
+        if (this.staffOpen) this.send({ t: 'staff', open: true });
+        break;
+      }
+      case 'stall':
+        this.events.stall?.(msg);
+        break;
+      case 'inv':
+        this.events.inv?.(msg);
+        break;
+      case 'market':
+        this.events.market?.(msg);
+        break;
+      case 'invest':
+        this.events.invest?.(msg);
+        break;
+      case 'staff':
+        this.events.staff?.(msg);
+        break;
+      case 'rank':
+        this.events.rank?.(msg);
+        break;
+      case 'events':
+        this.worldEvents = msg;
+        this.events.events?.(msg);
+        break;
+      case 'world':
+        this.events.world?.(msg);
+        break;
+      case 'plot':
+        this.events.plot?.(msg.plot);
+        break;
+      case 'building':
+        this.events.building?.(msg.building);
+        break;
+      case 'buildingGone':
+        this.events.buildingGone?.(msg.plotId, msg.buildingId);
+        break;
+      case 'wallet':
+        this.events.wallet?.(msg.balance);
+        break;
+      case 'result': {
+        const p = this.pendingActs.get(msg.id);
+        if (p) {
+          clearTimeout(p.timer);
+          this.pendingActs.delete(msg.id);
+          p.resolve({ ok: msg.ok, code: msg.code, replay: msg.replay });
+        }
         break;
       }
       case 'player': {
@@ -183,6 +276,11 @@ export class RoomConnection {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(typeof data === 'string' ? data : JSON.stringify(data));
   }
 
+  /** Minta server menghitung produksi & pegawai milikku sampai sekarang (tiap jam game, lihat MultiplayerScreen). */
+  settle(): void {
+    this.send({ t: 'settle' });
+  }
+
   private ping(): void {
     this.send({ t: 'ping', c: Date.now() });
   }
@@ -217,6 +315,56 @@ export class RoomConnection {
     else this.pendingMove = setTimeout(go, wait);
   }
 
+  /**
+   * Kirim aksi dunia/ekonomi. Server yang memutuskan hasilnya; client hanya menampilkan.
+   * Jika koneksi putus, aksi dikirim ulang dengan ID yang sama setelah tersambung (tidak bisa dobel).
+   */
+  act(body: ActBody, timeoutMs = 20_000): Promise<ActResult> {
+    const id = newActionId();
+    const msg = { t: 'act', id, ...body } as ActMsg;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.pendingActs.delete(id);
+        resolve({ ok: false, code: 'timeout' });
+      }, timeoutMs);
+      this.pendingActs.set(id, { msg, resolve, timer });
+      this.send(msg);
+    });
+  }
+
+  private marketOpen = false;
+  private investOpen = false;
+  private staffOpen = false;
+
+  /** Buka/tutup menu Pegawai (M14): selama terbuka server mengirim pembaruan pegawai, kandidat & riwayat. */
+  viewStaff(open: boolean): void {
+    this.staffOpen = open;
+    this.send({ t: 'staff', open });
+  }
+
+  /** Buka/tutup panel Investasi (M7): selama terbuka server mengirim pembaruan saham & kelompok. */
+  /** Minta papan peringkat room (M8); jawabannya lewat event `rank`. */
+  requestRank(): void {
+    this.send({ t: 'rank' });
+  }
+
+  viewInvest(open: boolean): void {
+    this.investOpen = open;
+    this.send({ t: 'invest', open });
+  }
+
+  /** Buka/tutup panel pasar: selama terbuka server mengirim pembaruan pasar. */
+  viewMarket(open: boolean): void {
+    this.marketOpen = open;
+    this.send({ t: 'market', open });
+  }
+
+  /** Lihat angkringan pemain `uid` (milik sendiri atau kunjungan); null = berhenti melihat. */
+  viewStall(uid: string | null): void {
+    this.viewing = uid;
+    this.send({ t: 'stall', uid });
+  }
+
   /** Keluar dari room (keanggotaan & data tetap tersimpan di server). */
   leave(): void {
     this.stopped = true;
@@ -224,6 +372,11 @@ export class RoomConnection {
     if (this.retryTimer) clearTimeout(this.retryTimer);
     document.removeEventListener('visibilitychange', this.onVisible);
     window.removeEventListener('online', this.onOnline);
+    for (const p of this.pendingActs.values()) {
+      clearTimeout(p.timer);
+      p.resolve({ ok: false, code: 'timeout' });
+    }
+    this.pendingActs.clear();
     this.ws?.close(4000, 'leaving');
     this.ws = null;
     this.setStatus('closed');

@@ -36,6 +36,21 @@ function gateway(env: Env): RoomGateway {
     async usage(roomId) {
       return (await stub(roomId).fetch('https://room/usage')).json();
     },
+    async admin(roomId, method, op, adminUid, body) {
+      const res = await stub(roomId).fetch(`https://room/admin/${op}`, {
+        method,
+        headers: { 'X-MP-Admin': adminUid, 'Content-Type': 'application/json' },
+        ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}),
+      });
+      const text = await res.text();
+      let data: unknown = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        data = { raw: text.slice(0, 200) };
+      }
+      return { status: res.status, data };
+    },
   };
 }
 
@@ -70,5 +85,20 @@ export default {
       throw e;
     }
     return api.handle(req);
+  },
+  /** Cron harian (wrangler.toml [triggers]): hapus permanen room yang sudah diarsipkan ≥ 7 hari. */
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    let api: LobbyApi;
+    try {
+      api = build(env);
+    } catch (e) {
+      console.error('cron_config_error', e);
+      return;
+    }
+    ctx.waitUntil(
+      api.admin.purgeExpired('cron').then((r) => {
+        if (r.purged.length) console.log('cron_purged', r.purged);
+      }),
+    );
   },
 } satisfies ExportedHandler<Env>;

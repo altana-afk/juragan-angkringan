@@ -8,7 +8,8 @@
     "db:migrate:local": "wrangler d1 migrations apply juragan_mp_dev --local",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:e2e": "node test/e2e-two-clients.mjs",
-    "deploy:dev": "echo \"Deployment TIDAK otomatis. Ikuti docs/multiplayer/CLOUDFLARE_DEPLOYMENT.md lalu jalankan: npx wrangler deploy --env dev\""
+    "test:load": "node test/load.mjs",
+    "deploy:dev": "wrangler d1 migrations apply juragan_mp_dev --remote --env dev && wrangler deploy --env dev"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261201.1",

@@ -93,7 +93,7 @@ export class MainMenuScene extends Phaser.Scene {
     void import('../ui/multiplayer/MultiplayerScreen')
       .then(({ openMultiplayer }) => {
         this.menu.hide();
-        const screen = openMultiplayer(ui, { cloud: ctx.cloud, onClose: () => this.menu.show() });
+        const screen = openMultiplayer(ui, { cloud: ctx.cloud, host: this, onClose: () => this.menu.show() });
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => screen.destroy());
       })
       .catch(() => {

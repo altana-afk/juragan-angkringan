@@ -92,6 +92,27 @@ Konfigurasi tidak perlu diubah: kode yang sama berjalan di Workers Paid. Periksa
 <https://developers.cloudflare.com/durable-objects/platform/pricing/> dan
 <https://developers.cloudflare.com/d1/platform/pricing/> sebelum memutuskan. Saat pindah, naikkan `MAX_ACTIVE_ROOMS`.
 
+### Hasil uji beban (M10, 6 Des 2026, server lokal)
+
+`cd server/multiplayer && npm run test:load` — 25 pemain dalam 1 room selama 45 detik, tiap pemain memasak, beli bahan,
+membuka pasar/peringkat/angkringan orang lain:
+
+| Ukuran | Hasil |
+| --- | --- |
+| Aksi ekonomi | 875 · p50 5 ms · p95 14 ms · maks 33 ms |
+| Pesan diterima per pemain | ±13 / detik (terutama penyegaran angkringan & pasar yang sedang dibuka) |
+| Koneksi putus / error server | 0 / 0 |
+| Masuk lagi setelah semua keluar | 25/25 dunia & angkringan utuh |
+
+Pesan keluar dari server tidak ditagih Cloudflare; yang ditagih pesan masuk (20 : 1). Client game tidak mengirim posisi
+avatar, jadi pesan masuk per pemain aktif ±1 aksi / 5–20 detik → perkiraan kuota di atas tetap berlaku. Uji ulang di
+lingkungan dev Cloudflare (bukan produksi): `MP_BASE=https://<worker-dev> npm run test:load` sebelum rilis.
+
+### Pemangkasan otomatis (M10)
+
+Sekali per 24 jam (saat ada pemain masuk): `processed_actions` > 30 hari nyata, `stall_days` / `owner_days` / `dividends`
+> 30 hari game dihapus. Ledger & audit_log disimpan (bukti keuangan).
+
 ## 4. Kebutuhan akun & kredensial
 
 | Kebutuhan | Cara mendapatkan | Disimpan di |
@@ -116,13 +137,15 @@ npx wrangler d1 create juragan_mp_dev
 npx wrangler d1 migrations apply juragan_mp_dev --remote --env dev
 npx wrangler secret put TICKET_SECRET --env dev
 #   → tempel teks acak ≥ 32 karakter
-#   → cek ALLOWED_ORIGINS di [env.dev.vars] berisi alamat game (mis. https://altana-afk.github.io)
+#   → cek ALLOWED_ORIGINS di [env.dev.vars] berisi alamat game (mis. https://altana-afk.github.io) — origin saja, tanpa path
+#   → isi ADMIN_UIDS di [env.dev.vars] dengan UID Firebase-mu (lihat ADMIN.md)
 npx wrangler deploy --env dev
 #   → alamat: https://juragan-mp-dev.<subdomain-akunmu>.workers.dev
 curl https://juragan-mp-dev.<subdomain>.workers.dev/api/health
 ```
 
 Lingkungan `dev` memakai `AUTH_MODE=firebase` (akun asli) dan `ENVIRONMENT=staging`, terpisah dari produksi.
+Cron harian (hapus permanen room arsip ≥ 7 hari) ikut ter-deploy dari `[env.dev.triggers]` — gratis di paket Free.
 Untuk produksi nanti, salin blok `[env.dev]` menjadi `[env.production]` dengan database D1 sendiri.
 
 ### Menyambungkan game
@@ -167,15 +190,16 @@ Restore mengembalikan bookmark kondisi sebelumnya — simpan, untuk membatalkan 
 npx wrangler d1 export juragan_mp_dev --remote --env dev --output backup-YYYYMMDD.sql
 ```
 
-**Database room (Durable Object):** Cloudflare menyediakan point-in-time recovery 30 hari lewat API
-`getBookmarkForTime` / `onNextSessionRestoreBookmark`. Endpoint admin untuk memakainya **belum dibuat**
-(direncanakan M9 bersama prosedur pemulihan per room).
+**Database room (Durable Object):** point-in-time recovery 30 hari lewat panel Admin → room → *Pulihkan ke waktu…*
+(memakai `getBookmarkForTime` / `onNextSessionRestoreBookmark`). Prosedur: catat waktu kejadian → pulihkan ke beberapa
+menit sebelumnya → periksa → bila salah, pulihkan lagi ke waktu sebelum pemulihan (tercatat di log admin).
 
 ## 8. Troubleshooting
 
 | Gejala | Penyebab umum | Solusi |
 | --- | --- | --- |
 | Tombol Multiplayer tidak muncul | `VITE_MP_API_URL` kosong saat build | Isi variabel, build ulang |
+| "Server Multiplayer lokal (...) belum jalan" | `VITE_MP_API_URL` menunjuk `localhost:8788` (sering dari `.env.local`), tetapi server lokal mati | Jalankan `npm run mp:dev`, atau arahkan ke Worker staging untuk login Firebase (README.md) |
 | "Tidak bisa terhubung ke server Multiplayer" | Alamat salah / Worker belum deploy / CORS | Buka `/api/health`; cek `ALLOWED_ORIGINS` berisi alamat game persis (tanpa `/` di akhir) |
 | "Konfigurasi server belum lengkap" (500) | `TICKET_SECRET` belum diisi, atau `AUTH_MODE=dev` di luar development | `wrangler secret put …`; cek `[env.dev.vars]` |
 | "Buat username di menu Akun dulu" | Akun belum punya username | Menu utama → 👤 Akun → pilih username |

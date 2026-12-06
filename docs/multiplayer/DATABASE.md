@@ -15,7 +15,13 @@ disimpan terpisah bila diperlukan (lihat `TIME_SYSTEM.md`).
 | --- | --- | --- |
 | `mp_profiles`, `rooms`, `room_members`, `join_failures`, `audit_log` | D1 | ✅ M1 (migrasi `0001_init.sql`) |
 | `meta`, `players`, `usage_daily`, `audit_log` | SQLite room | ✅ M1 (migrasi room v1, `src/room/schema.ts`) |
-| `businesses`, `stalls`, `inventory_batches`, `ledger`, `processed_actions`, … | SQLite room | 📝 Desain (M2+), belum dibuat |
+| `wallets`, `ledger`, `processed_actions`, `plots`, `buildings` | SQLite room | ✅ M2 (migrasi room v2) |
+| `stalls`, `stall_menu`, `stall_stock`, `stall_days` | SQLite room | ✅ M3 (migrasi room v3) — lihat `WORLD-ARCHITECTURE.md` §9 |
+| `inventory`, `owner_days`, `owner_upkeep` + kolom `buildings.running/halt/cycle_start_game_ms` | SQLite room | ✅ M4 (migrasi room v4, aman untuk room lama) — lihat `ECONOMY.md` §5 |
+| `market_listings`, `shipments`, `contracts` | SQLite room | ✅ M5 (migrasi room v5) — lihat `ECONOMY.md` §2 & §7 |
+| `own_recipes` + kolom `quality`, `made_game_ms` di `inventory`, `shipments`, `market_listings`, `stall_stock` | SQLite room | ✅ M6 (migrasi room v7; data lama mutu 50, tidak menurun karena umur) |
+| `stalls.unlocked` (v8), `own_recipes.share/fee` + `recipe_licenses` (v9) | SQLite room | ✅ M6 lanjutan: resep terbuka tetap, lisensi resep |
+| Investasi, kompetisi, event | SQLite room | 📝 Desain (M7+), belum dibuat |
 
 ## 2. ERD lengkap (M1 + rencana M2–M8)
 
@@ -97,7 +103,10 @@ Posisi avatar hanya ditulis saat pemain keluar (bukan setiap gerak) untuk menghe
 - **SQLite room:** array `ROOM_MIGRATIONS` di `schema.ts`. Setiap room menjalankan migrasi yang belum ada
   saat pertama kali bangun (versi di `meta.schema_version`). **Jangan mengubah migrasi lama** — tambah di akhir.
 
-## 6. Rancangan tabel ekonomi (M2+, belum dibuat)
+## 6. Tabel ekonomi
+
+Sudah dibuat di M2 (migrasi room v2): `wallets`, `ledger`, `processed_actions`, `plots`, `buildings` — detail di
+`WORLD-ARCHITECTURE.md` §3. Rancangan berikut (M3+) belum dibuat:
 
 Semua tabel ini di SQLite room. Prinsip:
 
@@ -123,3 +132,43 @@ Semua tabel ini di SQLite room. Prinsip:
 | Ekspor jangka panjang | `wrangler d1 export juragan_mp_dev --remote --output backup.sql` (manual), opsional ke R2 | Disarankan sebelum setiap migrasi besar. |
 
 Detail langkah ada di `CLOUDFLARE_DEPLOYMENT.md` §7.
+
+
+## Kontrol admin (lihat `ADMIN.md`)
+
+| Tabel / kolom | Tempat | Isi |
+| --- | --- | --- |
+| `rooms.status = 'archived'`, `rooms.archived_at` | D1 (migrasi 0002) | Room diarsipkan admin; dihapus permanen 7 hari kemudian |
+| `admin_log` | D1 (migrasi 0002) | Setiap aksi admin: waktu, uid admin, room, pemain, aksi, detail JSON |
+| `bans` | SQLite room | Larangan masuk room: sampai kapan (`null` = permanen), alasan, oleh siapa |
+| meta `starting_capital`, `archived` | SQLite room | Modal awal room (diatur admin), status arsip |
+
+
+## Room schema v10 (M7)
+
+| Tabel | Isi |
+|---|---|
+| `stall_shares` | (angkringan, pemegang) → bp & total dividen diterima. Pemegang = uid pemain atau `grp_…` |
+| `share_offers` | penawaran saham: penjual, sisa bp, harga per 1% |
+| `dividends` | (angkringan, hari game) → laba & yang dibagikan |
+| `biz_groups` | kelompok usaha: nama unik, ketua |
+| `group_members` | uid → kelompok, total setoran |
+| `stalls.dividend_day` | hari terakhir yang sudah dibagi |
+| `stall_days.cook_cost` | biaya masak per hari (dasar laba) |
+
+## Room schema v11 (M8)
+
+| Kolom | Isi |
+|---|---|
+| `stalls.reputation` | reputasi 0–100 (awal 50) |
+| `stall_days.quality_sum` | jumlah mutu porsi terjual hari itu (rata-rata = /sold) |
+| `stall_days.price_ratio_sum` | jumlah (harga jual ÷ harga dasar) porsi terjual |
+| indeks `idx_stalls_location` | mencari pesaing di lokasi yang sama |
+
+## Room schema v12 (M9 lanjutan)
+
+| Tabel | Isi |
+|---|---|
+| `admin_events` | event yang dipicu admin: jenis, barang/lokasi, mulai & selesai (waktu game), pembuat |
+| meta `auto_events` | `0` = jadwal event otomatis dimatikan admin |
+| meta `pruned_at` | waktu pemangkasan data lama terakhir (M10) |

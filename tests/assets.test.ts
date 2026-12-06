@@ -1,3 +1,4 @@
+import { mpBuildingKeys } from '../src/multiplayer/client/buildingArt';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -41,7 +42,7 @@ describe('codec PNG', () => {
 
 describe('atlas pixel art', () => {
   it('semua grup atlas ada', () => {
-    expect(groups.sort()).toEqual(['buildings', 'characters', 'fx', 'props', 'terrain', 'vehicles']);
+    expect(groups.sort()).toEqual(['buildings', 'characters', 'fx', 'mpworld', 'props', 'terrain', 'vehicles']);
   });
 
   it.each(groups)('atlas %s valid dan ukurannya cocok dengan PNG', (g) => {
@@ -80,6 +81,8 @@ describe('atlas pixel art', () => {
   const typeKeys = new Set([
     ...listObjectTypeIds().flatMap((id) => objectType(id).variants.map((v) => objectTextureKey(id, v))),
     ...SEATING_EXTRA_KEYS,
+    // Bangunan produksi dunia Multiplayer (dipakai MpWorldScene).
+    ...mpBuildingKeys(),
     // Poster dekoratif billboard (dipakai BillboardDecor, bukan objek peta).
     ...BILLBOARD_POSTER_KEYS,
   ]);
