@@ -35,6 +35,7 @@ BACKUP_DIR=/var/backups/juragan-mp
 CONF_DIR=/etc/juragan-mp
 ENV_FILE=$CONF_DIR/env
 ACME_ROOT=/var/www/letsencrypt
+ADMIN_WEB_DIR=/var/www/juragan-mp-admin
 
 DOMAIN=""
 EMAIL=""
@@ -111,6 +112,7 @@ fi
 install -d -m 0755 -o root -g root "$APP_DIR" "$APP_DIR/releases"
 install -d -m 0750 -o "$APP_USER" -g "$APP_USER" "$DATA_DIR" "$DATA_DIR/rooms"
 install -d -m 0700 -o "$APP_USER" -g "$APP_USER" "$BACKUP_DIR"
+install -d -m 0755 "$ADMIN_WEB_DIR"
 install -d -m 0750 -o root -g "$APP_USER" "$CONF_DIR"
 install -d -m 0755 "$ACME_ROOT"
 
@@ -239,6 +241,24 @@ server {
         # Klien mengirim heartbeat tiap 25 detik; koneksi diam > 2 menit dianggap mati.
         proxy_read_timeout 120s;
         proxy_send_timeout 120s;
+    }
+
+    # Panel Admin Multiplayer (file statis dari npm run mp:admin:build). Hak admin tetap diperiksa server
+    # lewat ADMIN_UIDS; halaman ini sendiri tidak berisi data.
+    location = /admin { return 301 /admin/; }
+    location /admin/ {
+        alias $ADMIN_WEB_DIR/;
+        index index.html;
+        add_header Cache-Control "no-cache" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy same-origin always;
+        location /admin/assets/ {
+            add_header Cache-Control "public, max-age=31536000, immutable" always;
+            add_header Strict-Transport-Security "max-age=31536000" always;
+            add_header X-Content-Type-Options nosniff always;
+        }
     }
 
     location / { return 404; }
