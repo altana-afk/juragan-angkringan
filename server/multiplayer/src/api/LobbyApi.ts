@@ -25,6 +25,7 @@ import { hashPassword, verifyPassword } from '../crypto/password';
 import { corsHeaders, errorResponse, HttpError, json, RateLimiter, readJson } from '../http';
 import { LobbyStore } from '../lobby/LobbyStore';
 import { AdminApi } from './AdminApi';
+import type { AdminServerInfo } from '../../../../src/multiplayer/shared/admin';
 
 /** Akses ke Durable Object room (di produksi lewat binding ROOM). */
 export interface RoomGateway {
@@ -45,6 +46,8 @@ export interface LobbyDeps {
   verifyFirebase: (token: string) => Promise<VerifiedUser>;
   fetchUsername: UsernameFetcher;
   now?: () => number;
+  /** Info tempat server berjalan untuk panel admin. */
+  serverInfo?: () => AdminServerInfo;
 }
 
 interface Authed {
@@ -62,7 +65,7 @@ export class LobbyApi {
 
   constructor(private readonly deps: LobbyDeps) {
     this.now = deps.now ?? Date.now;
-    this.admin = new AdminApi({ config: deps.config, store: deps.store, rooms: deps.rooms, now: this.now });
+    this.admin = new AdminApi({ config: deps.config, store: deps.store, rooms: deps.rooms, now: this.now, serverInfo: deps.serverInfo });
   }
 
   async handle(req: Request): Promise<Response> {

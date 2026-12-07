@@ -4,7 +4,7 @@
  * Otorisasi: token login (Firebase / dev) diverifikasi LobbyApi lebih dulu, lalu uid harus ada di secret
  * ADMIN_UIDS. Selain admin mendapat 404 (alamat admin tidak terlihat ada). Setiap perubahan dicatat di D1 admin_log.
  */
-import { ADMIN_MAX_STARTING_CAPITAL, ADMIN_UID_RE, adminNote, type AdminActionResult, type AdminBotBudget, type AdminBotPersona, AdminBotSummary, type AdminLibraryBot, type AdminCreateRoomRequest, type AdminPlayerAction } from '../../../../src/multiplayer/shared/admin';
+import { ADMIN_MAX_STARTING_CAPITAL, ADMIN_UID_RE, adminNote, type AdminActionResult, type AdminBotBudget, type AdminBotPersona, AdminBotSummary, type AdminLibraryBot, type AdminCreateRoomRequest, type AdminPlayerAction, type AdminServerInfo } from '../../../../src/multiplayer/shared/admin';
 import { MP_CONFIG } from '../../../../src/multiplayer/shared/config';
 import { normalizeRoomName, passwordProblem, roomNameProblem } from '../../../../src/multiplayer/shared/lobby';
 import { WORLD_CONFIG } from '../../../../src/multiplayer/shared/world/worldConfig';
@@ -23,6 +23,7 @@ export interface AdminDeps {
   store: LobbyStore;
   rooms: RoomGateway;
   now: () => number;
+  serverInfo?: () => AdminServerInfo;
 }
 
 const ROOM = '([a-z0-9]{10})';
@@ -53,6 +54,7 @@ export class AdminApi {
       if (res) return res;
     }
 
+    if (m === 'GET' && sub === '/server') return json(this.deps.serverInfo?.() ?? { platform: 'cloudflare', rewind: true });
     if (m === 'GET' && sub === '/me') return json({ uid: me.uid, username: me.username, admin: true });
     if (m === 'GET' && sub === '/rooms') {
       const status = url.searchParams.get('status') === 'archived' ? 'archived' : 'active';
@@ -455,7 +457,7 @@ export class AdminApi {
     if (body.confirmName !== room.name) throw new HttpError(400, 'bad_request', 'Ketik nama room persis untuk mengonfirmasi.');
     const res = await this.deps.rooms.admin(roomId, 'POST', 'rewind', adminUid, { at: body.at });
     const data = res.data as { ok?: boolean; error?: string; undoBookmark?: string };
-    if (res.status === 501) throw new HttpError(501, 'server_error', 'Pemulihan titik-waktu hanya tersedia di Cloudflare (bukan server lokal).');
+    if (res.status === 501) throw new HttpError(501, 'server_error', 'Pemulihan titik-waktu hanya ada di Cloudflare. Di VPS, pulihkan dari backup harian (docs/multiplayer/VPS_DEPLOYMENT.md).');
     if (res.status === 400) throw new HttpError(400, 'bad_request', 'Waktu harus dalam 30 hari terakhir.');
     if (res.status >= 400 || !data.ok) throw new HttpError(502, 'server_error', 'Room gagal dipulihkan.');
     await this.deps.store.adminLog({ at: this.deps.now(), adminUid, roomId, targetUid: null, action: 'room_rewind', detail: { name: room.name, to: body.at, undoBookmark: data.undoBookmark } });

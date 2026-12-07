@@ -23,6 +23,7 @@ import {
   type AdminRoom,
   type AdminRoomEvents,
   type AdminRoomPlayers,
+  type AdminServerInfo,
   type KickMode,
 } from '../../src/multiplayer/shared/admin';
 import { MP_CONFIG } from '../../src/multiplayer/shared/config';
@@ -129,6 +130,8 @@ const state = {
   /** Pesan bila daftar bot gagal dimuat (mis. server belum diperbarui). */
   botsError: null as string | null,
   log: [] as AdminLogEntry[],
+  /** Tempat server berjalan; null = server lama tanpa /api/admin/server (Cloudflare). */
+  server: null as AdminServerInfo | null,
   roomTab: 'players' as 'players' | 'bots' | 'log',
   loading: false,
 };
@@ -196,9 +199,12 @@ async function loadRoom(id: string): Promise<void> {
     state.botsError = botErrorMessage(e);
   }
 }
+async function loadServer(): Promise<void> {
+  state.server = await api<AdminServerInfo>('GET', '/api/admin/server').catch(() => null);
+}
 async function refresh(): Promise<void> {
   try {
-    await loadRooms();
+    await Promise.all([loadRooms(), loadServer()]);
     if (state.roomId) await loadRoom(state.roomId);
   } catch (e) {
     toast((e as Error).message, true);
@@ -272,6 +278,7 @@ function roomsPane(): HTMLElement {
   return h(
     'section',
     { class: 'pane', 'aria-label': 'Daftar room' },
+    serverRow(),
     h(
       'div',
       { class: 'seg', role: 'tablist' },
@@ -286,8 +293,50 @@ function roomsPane(): HTMLElement {
   );
 }
 
+/** Backup harian dianggap terlambat bila arsip terbaru lebih tua dari ini. */
+const BACKUP_STALE_MS = 36 * 3_600_000;
+
+/** Ringkasan satu baris tentang server, di atas daftar room; detail dibuka di lembar. */
+function serverRow(): HTMLElement {
+  const s = state.server;
+  const vps = s?.platform === 'vps';
+  const b = s?.backup;
+  const stale = vps && (!b || b.latestAt === null || Date.now() - b.latestAt > BACKUP_STALE_MS);
+  const sub = !vps ? 'Cloudflare Workers' : stale ? 'Backup harian terlambat' : `Backup terakhir ${when(b!.latestAt!)}`;
+  return h(
+    'button',
+    { class: 'row server-row', onclick: openServer, 'aria-label': `Server ${vps ? 'VPS' : 'Cloudflare'}: ${sub}. Buka detail.` },
+    h('span', { class: `dot${stale ? ' warn' : ' on'}`, 'aria-hidden': 'true' }),
+    h('span', { class: 'main' }, h('span', { class: 'title' }, `Server ${vps ? 'VPS' : 'Cloudflare'}`), h('span', { class: stale ? 'sub danger-note' : 'sub' }, sub)),
+    h('span', { class: 'chev', 'aria-hidden': 'true' }, '›'),
+  );
+}
+
+function openServer(): void {
+  const s = state.server;
+  const host = BASE.replace(/^https?:\/\//, '');
+  if (!s || s.platform === 'cloudflare') {
+    sheet('Server', [facts([['Alamat', host], ['Platform', 'Cloudflare Workers + Durable Objects']]), h('p', { class: 'muted small' }, 'Room bisa dipulihkan ke waktu tertentu (maks. 30 hari) lewat tombol "Pulihkan ke waktu…" di halaman room.')]);
+    return;
+  }
+  const b = s.backup;
+  const stale = !b || b.latestAt === null || Date.now() - b.latestAt > BACKUP_STALE_MS;
+  const backupText = !b ? 'Folder backup tidak terbaca' : b.latestAt === null ? 'Belum ada backup' : `${when(b.latestAt)} · ${b.count} arsip, disimpan ${b.keepDays} hari`;
+  sheet('Server', [
+    facts([
+      ['Alamat', host],
+      ['Platform', 'VPS (Node.js + SQLite)'],
+      ['Berjalan sejak', s.startedAt ? when(s.startedAt) : '–'],
+      ['Runtime', s.runtime ?? '–'],
+      ['Backup terakhir', backupText],
+    ]),
+    stale ? h('p', { class: 'danger-note' }, 'Backup harian terlambat. Cek di VPS: systemctl status juragan-mp-backup.timer') : null,
+    h('p', { class: 'muted small' }, 'Di VPS, room tidak bisa diputar ke waktu tertentu. Untuk memulihkan data, pakai arsip backup harian (langkahnya di docs/multiplayer/VPS_DEPLOYMENT.md).'),
+  ].filter(Boolean) as Node[]);
+}
+
 /** Server yang belum memuat fitur bot menjawab 404 "Alamat API admin tidak dikenal" untuk rute /bots. */
-const SERVER_OUTDATED = 'Server multiplayer belum mendukung bot. Deploy ulang server (npm run mp:deploy) lalu muat ulang panel.';
+const SERVER_OUTDATED = 'Server multiplayer belum mendukung bot. Pasang rilis server terbaru di VPS (juragan-mp-install) lalu muat ulang panel.';
 function botErrorMessage(e: unknown): string {
   return e instanceof ApiError && e.status === 404 && /alamat api admin/i.test(e.message) ? SERVER_OUTDATED : (e as Error).message;
 }
@@ -970,7 +1019,7 @@ function roomPane(): HTMLElement {
       { class: 'actions' },
       h('button', { class: 'btn btn-sm', onclick: () => void refresh() }, 'Muat ulang'),
       r.room.archived ? null : h('button', { class: 'btn btn-sm', onclick: () => void openEvents() }, 'Event dunia…'),
-      r.room.archived ? null : h('button', { class: 'btn btn-sm', onclick: () => openRewind() }, 'Pulihkan ke waktu…'),
+      r.room.archived || state.server?.rewind === false ? null : h('button', { class: 'btn btn-sm', onclick: () => openRewind() }, 'Pulihkan ke waktu…'),
       r.room.archived
         ? h('button', { class: 'btn btn-primary btn-sm', onclick: () => void restoreRoom() }, 'Pulihkan room')
         : h('button', { class: 'btn btn-danger btn-sm', onclick: () => void archiveRoom() }, 'Hapus room…'),

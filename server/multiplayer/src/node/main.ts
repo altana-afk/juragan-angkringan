@@ -11,6 +11,8 @@ import { createServer, STATUS_CODES, type IncomingMessage, type ServerResponse }
 import type { Duplex } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { readdirSync, statSync } from 'node:fs';
+import type { AdminServerInfo } from '../../../../src/multiplayer/shared/admin';
 import { WebSocketServer } from 'ws';
 import { LobbyApi } from '../api/LobbyApi';
 import { FirebaseVerifier } from '../auth/identity';
@@ -53,6 +55,27 @@ const lobbyDb = new LobbyDb(openDb(join(dataDir, 'lobby.sqlite'), { foreignKeys:
 const applied = lobbyDb.migrate(migrationsDir);
 if (applied.length) console.log('lobby_migrated', applied);
 
+const startedAt = Date.now();
+const backupDir = env.BACKUP_DIR ?? '/var/backups/juragan-mp';
+const backupKeepDays = Number(env.BACKUP_KEEP_DAYS ?? 14) || 14;
+
+/** Untuk panel admin: proses ini, plus arsip backup harian terbaru (dibuat juragan-mp-backup). */
+function serverInfo(): AdminServerInfo {
+  let backup: AdminServerInfo['backup'] = null;
+  try {
+    const files = readdirSync(backupDir).filter((f) => /^juragan-mp-.*\.tar\.gz$/.test(f));
+    let latestAt: number | null = null;
+    for (const f of files) {
+      const t = statSync(join(backupDir, f)).mtimeMs;
+      if (latestAt === null || t > latestAt) latestAt = t;
+    }
+    backup = { latestAt, count: files.length, keepDays: backupKeepDays };
+  } catch {
+    // Folder belum ada atau tidak terbaca (mis. dev lokal).
+  }
+  return { platform: 'vps', rewind: false, startedAt, runtime: `Node ${process.version}`, backup };
+}
+
 const rooms = new RoomManager({ dataDir, lobby: lobbyDb, env });
 const verifier = config.authMode === 'firebase' ? new FirebaseVerifier(config.firebaseProjectId) : null;
 const api = new LobbyApi({
@@ -64,6 +87,7 @@ const api = new LobbyApi({
     return verifier.verify(token);
   },
   fetchUsername: firestoreUsernameFetcher(config.firebaseProjectId),
+  serverInfo,
 });
 
 // ---------------------------------------------------------------------------

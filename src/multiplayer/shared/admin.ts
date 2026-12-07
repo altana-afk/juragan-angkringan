@@ -182,7 +182,20 @@ export function adminNote(text: unknown, max = 120): string | null {
   return t || null;
 }
 
-/** Pemakaian kuota tulis Durable Object hari ini (UTC) oleh room & bot-botnya. */
+/** Tempat server multiplayer berjalan, untuk panel admin (GET /api/admin/server). */
+export interface AdminServerInfo {
+  platform: 'vps' | 'cloudflare';
+  /** Pemulihan titik-waktu per room (hanya Durable Object Cloudflare). */
+  rewind: boolean;
+  /** Waktu proses server mulai (VPS). */
+  startedAt?: number;
+  /** Mis. "Node v22.11.0". */
+  runtime?: string;
+  /** Backup harian di VPS; null bila folder backup tidak terbaca. */
+  backup?: { latestAt: number | null; count: number; keepDays: number } | null;
+}
+
+/** Pemakaian kuota tulis database room hari ini (UTC) oleh room & bot-botnya. */
 export interface AdminBotBudget {
   botWrites: number;
   limit: number;

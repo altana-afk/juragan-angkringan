@@ -115,6 +115,10 @@ textarea { padding: 10px 12px; min-height: 72px; resize: vertical; }
 .row .chev { color: var(--muted); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #5c5248; flex: none; }
 .dot.on { background: var(--ok); }
+.dot.warn { background: var(--danger); }
+/* Baris server: bukan room, jadi dibedakan dengan garis putus-putus. */
+.server-row { border-style: dashed; border-color: var(--line); }
+.server-row .sub.danger-note { font-size: 13px; }
 .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .badge.warn { color: var(--danger); border-color: #6b3a30; }
 .empty { padding: 28px 12px; text-align: center; color: var(--muted); }
