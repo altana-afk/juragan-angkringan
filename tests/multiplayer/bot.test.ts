@@ -98,10 +98,15 @@ describe('perencana aksi', () => {
     expect(acts).toEqual([]);
   });
 
-  it('membeli bahan yang kurang lalu memasak saat stok menipis', () => {
+  it('memasak langsung saat stok menipis (bahan kurang dibeli otomatis oleh server, tanpa aksi beli terpisah)', () => {
     const acts = planTurn({ persona, unlocked: ['nasi_goreng'], menuPrice: new Map([['nasi_goreng', RECIPE_BY_ID.get('nasi_goreng')!.salePrice]]), stockOf: () => 0, pantryOf: () => 0, balance: 1e9 });
-    expect(acts.some((a) => a.a === 'buyGoods')).toBe(true);
+    expect(acts.some((a) => a.a === 'buyGoods')).toBe(false);
     expect(acts.at(-1)).toEqual({ a: 'cook', recipe: 'nasi_goreng', qty: persona.batch });
+  });
+
+  it('porsi masak dibatasi maxCook', () => {
+    const acts = planTurn({ persona, unlocked: ['nasi_goreng'], menuPrice: new Map(), stockOf: () => 0, pantryOf: () => 0, balance: 1e9, maxCook: 2 });
+    expect(acts.at(-1)).toEqual({ a: 'cook', recipe: 'nasi_goreng', qty: 2 });
   });
 
   it('tidak memasak bila anggaran tidak cukup untuk bahan', () => {

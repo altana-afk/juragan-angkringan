@@ -89,7 +89,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
   { id: 'sepanjang_hari', name: 'Online sepanjang hari', group: 'Jadwal', description: 'Bangun tengah malam, 6 sesi panjang; sering terlihat online.', patch: { wakeHour: 0, sessionsPerDay: 6, sessionMinutes: 150 } },
   { id: 'jarang_online', name: 'Jarang online', group: 'Jadwal', description: 'Sekali sehari, sesi singkat. Hemat kuota.', patch: { sessionsPerDay: 1, sessionMinutes: 30, tickMinutes: 5 } },
   { id: 'pekerja_kantoran', name: 'Pekerja kantoran', group: 'Jadwal', description: 'Online sebelum kerja, istirahat siang, dan malam hari.', patch: { wakeHour: 5, sessionsPerDay: 3, sessionMinutes: 40 } },
-  { id: 'gesit', name: 'Gesit', group: 'Jadwal', description: 'Bertindak tiap menit selama online.', patch: { tickMinutes: 1, sessionsPerDay: 3, sessionMinutes: 45 } },
+  { id: 'gesit', name: 'Gesit', group: 'Jadwal', description: 'Bertindak tiap 2 menit (paling cepat yang diizinkan) selama online.', patch: { tickMinutes: 2, sessionsPerDay: 3, sessionMinutes: 45 } },
   { id: 'santai', name: 'Santai', group: 'Jadwal', description: 'Bertindak tiap 8 menit, sesi panjang.', patch: { tickMinutes: 8, sessionsPerDay: 2, sessionMinutes: 90 } },
 
   // ------------------------------------------------------------------ gaya main

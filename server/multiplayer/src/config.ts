@@ -15,6 +15,10 @@ export interface RawEnv {
   TIME_SCALE?: string;
   MAX_ACTIVE_ROOMS?: string;
   ADMIN_UIDS?: string;
+  /** Jatah baris ditulis bot per room per hari (default 20000). */
+  BOT_DAILY_WRITES?: string;
+  /** Bot berhenti bila room sudah menulis sebanyak ini hari ini (default 60000). */
+  ROOM_WRITE_GUARD?: string;
 }
 
 export interface ServerConfig {

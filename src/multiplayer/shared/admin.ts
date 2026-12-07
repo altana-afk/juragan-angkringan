@@ -181,3 +181,25 @@ export function adminNote(text: unknown, max = 120): string | null {
   const t = text.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
   return t || null;
 }
+
+/** Pemakaian kuota tulis Durable Object hari ini (UTC) oleh room & bot-botnya. */
+export interface AdminBotBudget {
+  botWrites: number;
+  limit: number;
+  roomWrites: number;
+  guard: number;
+  exhausted: boolean;
+}
+
+/** Bot di storage: disimpan sekali, bisa dimasukkan ke banyak room dengan persona & modal yang sama. */
+export interface AdminLibraryBot {
+  uid: string;
+  username: string;
+  persona: AdminBotPersona;
+  /** Modal awal saat masuk room; null = modal awal room. */
+  startingCapital: number | null;
+  /** Room tempat bot ini sedang dipakai. */
+  rooms: string[];
+  createdAt: number;
+  updatedAt: number;
+}

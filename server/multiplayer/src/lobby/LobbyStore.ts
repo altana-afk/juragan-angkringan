@@ -338,7 +338,46 @@ export class LobbyStore {
   /** Hapus profil bot yang gagal ditugaskan, agar username-nya tidak terkunci. Hanya uid bot tanpa keanggotaan room. */
   async deleteBotProfile(uid: string): Promise<void> {
     if (!uid.startsWith('bot_')) return;
-    await this.db.prepare('DELETE FROM mp_profiles WHERE uid = ?1 AND NOT EXISTS (SELECT 1 FROM room_members WHERE uid = ?1) AND NOT EXISTS (SELECT 1 FROM room_bots WHERE uid = ?1)').bind(uid).run();
+    await this.db
+      .prepare('DELETE FROM mp_profiles WHERE uid = ?1 AND NOT EXISTS (SELECT 1 FROM room_members WHERE uid = ?1) AND NOT EXISTS (SELECT 1 FROM room_bots WHERE uid = ?1) AND NOT EXISTS (SELECT 1 FROM bot_library WHERE uid = ?1)')
+      .bind(uid)
+      .run();
+  }
+
+  // ---- Storage bot (bot_library) ----
+
+  async libraryBots(): Promise<LibraryBotRow[]> {
+    const rows = await this.db
+      .prepare(
+        "SELECT l.uid, l.username, l.persona_json, l.starting_capital, l.created_at, l.updated_at, (SELECT group_concat(rb.room_id, ',') FROM room_bots rb WHERE rb.uid = l.uid) AS rooms FROM bot_library l ORDER BY l.created_at",
+      )
+      .all<LibraryBotRow & { rooms: string | null }>();
+    return (rows.results ?? []).map((r) => ({ ...r, rooms: r.rooms ? String(r.rooms).split(',') : [] }));
+  }
+
+  async libraryBot(uid: string): Promise<LibraryBotRow | null> {
+    return (await this.libraryBots()).find((b) => b.uid === uid) ?? null;
+  }
+
+  /** Simpan bot ke storage (profil harus sudah ada). Mengembalikan false bila sudah tersimpan. */
+  async saveLibraryBot(b: { uid: string; username: string; personaJson: string; startingCapital: number | null }, now: number): Promise<boolean> {
+    const res = await this.db
+      .prepare('INSERT INTO bot_library (uid, username, persona_json, starting_capital, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5) ON CONFLICT(uid) DO NOTHING')
+      .bind(b.uid, b.username, b.personaJson, b.startingCapital, now)
+      .run();
+    return (res.meta?.changes ?? 0) > 0;
+  }
+
+  async updateLibraryBot(uid: string, personaJson: string, startingCapital: number | null, now: number): Promise<boolean> {
+    const res = await this.db.prepare('UPDATE bot_library SET persona_json = ?2, starting_capital = ?3, updated_at = ?4 WHERE uid = ?1').bind(uid, personaJson, startingCapital, now).run();
+    return (res.meta?.changes ?? 0) > 0;
+  }
+
+  /** Hapus dari storage; profil ikut dihapus bila bot tidak sedang dipakai di room mana pun. */
+  async deleteLibraryBot(uid: string): Promise<boolean> {
+    const res = await this.db.prepare('DELETE FROM bot_library WHERE uid = ?').bind(uid).run();
+    await this.deleteBotProfile(uid);
+    return (res.meta?.changes ?? 0) > 0;
   }
 
   /** Tugaskan bot ke room. Kapasitas sama dengan pemain biasa: room penuh → 'full'. */
@@ -422,4 +461,15 @@ export class LobbyStore {
     const res = await stmt.all<{ id: number; at: number; admin_uid: string; room_id: string | null; target_uid: string | null; action: string; detail: string | null }>();
     return res.results.map((r) => ({ id: r.id, at: r.at, adminUid: r.admin_uid, roomId: r.room_id, targetUid: r.target_uid, action: r.action, detail: r.detail }));
   }
+}
+
+export interface LibraryBotRow {
+  uid: string;
+  username: string;
+  persona_json: string;
+  starting_capital: number | null;
+  created_at: number;
+  updated_at: number;
+  /** Room tempat bot ini sedang dipakai. */
+  rooms: string[];
 }

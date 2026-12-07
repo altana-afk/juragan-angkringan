@@ -16,6 +16,7 @@ import { LobbyStore } from '../lobby/LobbyStore';
 import type { Env } from '../env';
 import { isBotUid, RoomAdmin } from './RoomAdmin';
 import { RoomCore, type ConnState, type RoomConn, type RoomInit } from './RoomCore';
+import { parseWriteBudget, WriteMeter, type WriteBudget } from './WriteMeter';
 import { addBot, deleteBot, hasBots, kickBot, listBots, removeBot, runBots, setBotPaused, updateBotPersona } from './BotRunner';
 
 function wrap(ws: WebSocket): RoomConn {
@@ -31,22 +32,29 @@ export class RoomDO extends DurableObject<Env> {
   private readonly core: RoomCore;
   private readonly admin: RoomAdmin;
   private pending: Promise<unknown>[] = [];
+  private readonly meter: WriteMeter;
+  private readonly budget: WriteBudget;
+  /** Cache uid bot yang punya slot di D1 (dibaca tiap 5 menit, bukan tiap alarm). */
+  private assignedCache: { at: number; uids: Set<string> } | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    this.meter = new WriteMeter(ctx.storage as unknown as RoomStorageLike);
+    this.budget = parseWriteBudget(env as unknown as Record<string, string | undefined>);
+    const storage = this.meter.storage;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(MP_CONFIG.net.heartbeatRequest, MP_CONFIG.net.heartbeatResponse));
-    this.core = new RoomCore(ctx.storage as unknown as RoomStorageLike, () => ctx.getWebSockets().map(wrap), Date.now, {
+    this.core = new RoomCore(storage, () => ctx.getWebSockets().map(wrap), Date.now, {
       onOnlineChange: (online) => {
         const roomId = this.core.roomInfo().id;
         if (!roomId) return;
         this.pending.push(new LobbyStore(env.DB).setOnline(roomId, online, Date.now()).catch((e) => console.error('online_update_failed', e)));
       },
     });
-    this.admin = new RoomAdmin(this.core, ctx.storage as unknown as RoomStorageLike);
+    this.admin = new RoomAdmin(this.core, storage);
   }
 
   private sqlStore(): SqlLike {
-    return (this.ctx.storage as unknown as RoomStorageLike).sql;
+    return this.meter.storage.sql;
   }
 
   /**
@@ -168,13 +176,18 @@ export class RoomDO extends DurableObject<Env> {
     // Bot (docs/multiplayer/BOT.md). Slot D1 sudah dipastikan Worker sebelum operasi ini dipanggil.
     if (req.method === 'GET' && path === 'bots') {
       await this.ensureBotAlarm();
-      return Response.json({ bots: listBots(this.sqlStore(), Date.now()) });
+      const u = this.meter.snapshot();
+      return Response.json({
+        bots: listBots(this.sqlStore(), Date.now()),
+        budget: { botWrites: u.bot, limit: this.budget.botDaily, roomWrites: u.total, guard: this.budget.roomGuard, exhausted: !this.meter.botAllowed(this.budget) },
+      });
     }
+    if (req.method === 'POST' && path.startsWith('bot/')) this.assignedCache = null;
     if (req.method === 'POST' && path === 'bot/add') {
-      const b = body as { uid?: unknown; username?: unknown; seed?: unknown; startingCapital?: unknown; template?: unknown };
+      const b = body as { uid?: unknown; username?: unknown; seed?: unknown; startingCapital?: unknown; template?: unknown; persona?: unknown };
       if (typeof b.uid !== 'string' || typeof b.username !== 'string' || typeof b.seed !== 'number') return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
       const capital = typeof b.startingCapital === 'number' && Number.isInteger(b.startingCapital) && b.startingCapital >= 0 ? b.startingCapital : undefined;
-      const persona = addBot(this.core, this.sqlStore(), { uid: b.uid, username: b.username, seed: b.seed, startingCapital: capital, template: typeof b.template === 'string' ? b.template : undefined }, Date.now());
+      const persona = addBot(this.core, this.sqlStore(), { uid: b.uid, username: b.username, seed: b.seed, startingCapital: capital, template: typeof b.template === 'string' ? b.template : undefined, persona: b.persona && typeof b.persona === 'object' ? (b.persona as Record<string, unknown>) : undefined }, Date.now());
       // Alarm segera: runBots akan menjadwalkan sesi berikutnya.
       await this.ctx.storage.setAlarm(Date.now() + 1000);
       return Response.json({ ok: true, persona });
@@ -229,18 +242,26 @@ export class RoomDO extends DurableObject<Env> {
     // Gagal membaca D1 (gangguan sementara / kuota) tidak boleh membuat bot terhapus: anggap semua masih punya slot.
     let isAssigned: (uid: string) => boolean = () => true;
     try {
-      const assigned = await new LobbyStore(this.env.DB).assignedBotUids(roomId);
+      if (!this.assignedCache || now - this.assignedCache.at > 5 * 60_000) {
+        this.assignedCache = { at: now, uids: await new LobbyStore(this.env.DB).assignedBotUids(roomId) };
+      }
+      const assigned = this.assignedCache.uids;
       isAssigned = (uid) => assigned.has(uid);
     } catch (e) {
       console.error('bot_slots_read_failed', e);
     }
     let next: number | null;
     try {
-      next = runBots(this.core, this.sqlStore(), now, isAssigned);
+      next = this.meter.asBot(() => runBots(this.core, this.sqlStore(), now, isAssigned, () => this.meter.botAllowed(this.budget)));
     } catch (e) {
       // Alarm yang terus melempar error dihentikan Cloudflare setelah beberapa kali coba; jadwalkan ulang sendiri.
       console.error('bot_run_failed', e);
       next = now + 5 * 60_000;
+    }
+    try {
+      this.meter.save();
+    } catch (e) {
+      console.error('write_meter_save_failed', e);
     }
     if (next !== null) await this.ctx.storage.setAlarm(Math.max(next, now + 1000));
     await this.settle();

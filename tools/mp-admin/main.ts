@@ -11,7 +11,9 @@ import {
   ADMIN_ARCHIVE_DAYS,
   type AdminActionResult,
   type AdminBotPersona,
+  type AdminBotBudget,
   type AdminBotSummary,
+  type AdminLibraryBot,
   ADMIN_BOT_INTERESTS,
   ADMIN_MAX_STARTING_CAPITAL,
   type AdminLogEntry,
@@ -120,6 +122,9 @@ const state = {
   roomId: null as string | null,
   room: null as AdminRoomPlayers | null,
   bots: [] as AdminBotSummary[],
+  botBudget: null as AdminBotBudget | null,
+  /** Bot di storage (dimuat saat sheet storage/room dibuka). */
+  library: [] as AdminLibraryBot[],
   /** Pesan bila daftar bot gagal dimuat (mis. server belum diperbarui). */
   botsError: null as string | null,
   log: [] as AdminLogEntry[],
@@ -179,10 +184,14 @@ async function loadRoom(id: string): Promise<void> {
   state.log = log.entries;
   // Daftar bot memakai rute terpisah; gagal memuat bot tidak boleh menghalangi tampilan room.
   try {
-    state.bots = (await api<{ bots: AdminBotSummary[] }>('GET', `/api/admin/rooms/${id}/bots`)).bots;
+    const res = await api<{ bots: AdminBotSummary[]; budget?: AdminBotBudget | null }>('GET', `/api/admin/rooms/${id}/bots`);
+    state.bots = res.bots;
+    state.botBudget = res.budget ?? null;
     state.botsError = null;
+    await loadLibrary().catch(() => undefined);
   } catch (e) {
     state.bots = [];
+    state.botBudget = null;
     state.botsError = botErrorMessage(e);
   }
 }
@@ -224,6 +233,7 @@ function render(): void {
       state.roomId ? h('button', { class: 'btn btn-ghost btn-sm back mobile-only', onclick: () => ((state.roomId = null), (state.room = null), render()), 'aria-label': 'Kembali ke daftar room' }, '←') : null,
       h('h1', {}, 'Admin Multiplayer'),
       h('span', { class: 'spacer' }),
+      h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void openLibrary() }, 'Storage bot'),
       h('span', { class: 'who' }, state.adminName),
       h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void signOut() }, 'Keluar'),
     ),
@@ -316,13 +326,34 @@ function botsCard(r: AdminRoomPlayers): HTMLElement {
             ' ',
             b.missing ? null : h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void pauseBot(b) }, b.paused ? 'Lanjutkan' : 'Jeda'),
             b.missing || !b.persona ? null : h('button', { class: 'btn btn-ghost btn-sm', onclick: () => openPersona(b) }, 'Persona…'),
+            b.missing || !b.persona || state.library.some((l) => l.uid === b.uid)
+              ? null
+              : h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void importToLibrary(b) }, 'Simpan ke storage'),
             h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void removeBot(b) }, 'Keluarkan'),
           ),
         ),
       )
     : h('p', { class: state.botsError ? 'danger-note' : 'empty' }, state.botsError ?? 'Belum ada bot di room ini.');
-  const add = r.room.archived || state.botsError === SERVER_OUTDATED ? null : h('button', { class: 'btn btn-sm', onclick: () => openAddBot() }, 'Tambah bot…');
-  return h('div', { class: 'card' }, h('h3', {}, `Bot (${state.bots.length})`), list, add);
+  const add =
+    r.room.archived || state.botsError === SERVER_OUTDATED
+      ? null
+      : h(
+          'div',
+          { class: 'actions' },
+          h('button', { class: 'btn btn-sm', onclick: () => void openAddFromLibrary() }, 'Dari storage…'),
+          ' ',
+          h('button', { class: 'btn btn-ghost btn-sm', onclick: () => openAddBot() }, 'Bot baru…'),
+        );
+  const bud = state.botBudget;
+  const budget = bud
+    ? h(
+        'p',
+        { class: bud.exhausted ? 'danger-note' : 'empty' },
+        `Kuota tulis hari ini (reset 07.00 WIB): bot ${bud.botWrites.toLocaleString('id-ID')}/${bud.limit.toLocaleString('id-ID')} baris, room ${bud.roomWrites.toLocaleString('id-ID')}/${bud.guard.toLocaleString('id-ID')}.` +
+          (bud.exhausted ? ' Kuota habis — bot offline sampai reset.' : ''),
+      )
+    : null;
+  return h('div', { class: 'card' }, h('h3', {}, `Bot (${state.bots.length})`), budget, list, add);
 }
 
 /** Tambah satu bot ke room. Username boleh dikosongkan (dibuat otomatis oleh server). */
@@ -385,9 +416,8 @@ const INTEREST_LABEL: Record<(typeof ADMIN_BOT_INTERESTS)[number], string> = {
   staff: 'Pegawai',
 };
 
-/** Ubah persona bot. Hanya nilai yang berubah yang dikirim; server memeriksa batasnya. */
-function openPersona(b: AdminBotSummary): void {
-  const p = b.persona!;
+/** Isian persona yang bisa dipakai ulang (bot di room & bot storage). `patch()` hanya berisi nilai yang berubah. */
+function personaForm(p: AdminBotPersona): { nodes: Node[]; patch: () => Record<string, unknown> } {
   const num = (key: keyof AdminBotPersona, label: string, min: number, max: number, step: number) => {
     const input = h('input', { type: 'number', min: String(min), max: String(max), step: String(step), value: String(p[key]), 'aria-label': label });
     return { key, input, field: h('label', { class: 'field' }, h('span', {}, `${label} (${min}–${max})`), input) };
@@ -399,7 +429,7 @@ function openPersona(b: AdminBotSummary): void {
     num('wakeHour', 'Jam bangun WIB — paling awal bot boleh online; sesi tersebar acak setelahnya', 0, 12, 1),
     num('sessionsPerDay', 'Sesi online per hari', 1, 6, 1),
     num('sessionMinutes', 'Lama sesi (menit)', 10, 180, 1),
-    num('tickMinutes', 'Jeda antar tindakan (menit)', 1, 30, 1),
+    num('tickMinutes', 'Jeda antar tindakan (menit)', 2, 30, 1),
     num('ambition', 'Peluang langkah strategis', 0, 1, 0.05),
     num('risk', 'Bagian saldo untuk investasi', 0, 0.9, 0.05),
     num('maxPlots', 'Plot maksimal', 0, 3, 1),
@@ -411,15 +441,8 @@ function openPersona(b: AdminBotSummary): void {
     return { k, input, field: h('label', { class: 'field' }, h('span', {}, `Minat: ${INTEREST_LABEL[k]} (0–1)`), input) };
   });
   const favorites = h('input', { value: p.favorites.join(', '), 'aria-label': 'Resep favorit' });
-  const btn = h('button', { class: 'btn btn-primary' }, 'Simpan persona');
-  const close = sheet(`Persona ${b.username}`, [
-    h('p', { class: 'muted' }, `Seed ${p.seed}. Perubahan berlaku mulai tindakan berikutnya; jadwal online dihitung ulang.`),
-    h('label', { class: 'field' }, h('span', {}, 'Resep favorit (id, pisahkan koma)'), favorites),
-    ...fields.map((f) => f.field),
-    ...interests.map((f) => f.field),
-    btn,
-  ]);
-  btn.addEventListener('click', async () => {
+  const nodes: Node[] = [h('label', { class: 'field' }, h('span', {}, 'Resep favorit (id, pisahkan koma)'), favorites), ...fields.map((f) => f.field), ...interests.map((f) => f.field)];
+  const patch = (): Record<string, unknown> => {
     const patch: Record<string, unknown> = {};
     for (const f of fields) if (Number(f.input.value) !== p[f.key]) patch[f.key] = Number(f.input.value);
     const changed: Record<string, number> = {};
@@ -427,6 +450,19 @@ function openPersona(b: AdminBotSummary): void {
     if (Object.keys(changed).length) patch.interests = changed;
     const fav = favorites.value.split(',').map((x) => x.trim()).filter(Boolean);
     if (fav.join(',') !== p.favorites.join(',')) patch.favorites = fav;
+    return patch;
+  };
+  return { nodes, patch };
+}
+
+/** Ubah persona bot. Hanya nilai yang berubah yang dikirim; server memeriksa batasnya. */
+function openPersona(b: AdminBotSummary): void {
+  const p = b.persona!;
+  const form = personaForm(p);
+  const btn = h('button', { class: 'btn btn-primary' }, 'Simpan persona');
+  const close = sheet(`Persona ${b.username}`, [h('p', { class: 'muted' }, `Seed ${p.seed}. Perubahan berlaku mulai tindakan berikutnya; jadwal online dihitung ulang.`), ...form.nodes, btn]);
+  btn.addEventListener('click', async () => {
+    const patch = form.patch();
     if (!Object.keys(patch).length) return close();
     btn.disabled = true;
     try {
@@ -438,6 +474,171 @@ function openPersona(b: AdminBotSummary): void {
       toast(botErrorMessage(e), true);
       btn.disabled = false;
     }
+  });
+}
+
+async function loadLibrary(): Promise<void> {
+  state.library = (await api<{ bots: AdminLibraryBot[] }>('GET', '/api/admin/bot-library')).bots;
+}
+
+function templateSelect(value: string): { select: HTMLSelectElement; desc: HTMLElement } {
+  const groups = [...new Set(BOT_TEMPLATES.map((t) => t.group))];
+  const select = h(
+    'select',
+    { 'aria-label': 'Template persona' },
+    ...groups.map((g) => h('optgroup', { label: g }, ...BOT_TEMPLATES.filter((t) => t.group === g).map((t) => h('option', { value: t.id }, t.name)))),
+  ) as HTMLSelectElement;
+  select.value = value;
+  const desc = h('p', { class: 'muted small' }, BOT_TEMPLATE_BY_ID.get(select.value)?.description ?? '');
+  select.addEventListener('change', () => (desc.textContent = BOT_TEMPLATE_BY_ID.get(select.value)?.description ?? ''));
+  return { select, desc };
+}
+
+function libraryLine(b: AdminLibraryBot): string {
+  const p = b.persona;
+  const tpl = p.template ? `${BOT_TEMPLATE_BY_ID.get(p.template)?.name ?? p.template} · ` : '';
+  const capital = b.startingCapital === null ? 'modal awal room' : `modal Rp${b.startingCapital.toLocaleString('id-ID')}`;
+  return `${tpl}${p.sessionsPerDay} sesi/hari dari jam ${p.wakeHour} · tiap ${p.tickMinutes} mnt · ${capital} · dipakai di ${b.rooms.length} room`;
+}
+
+/** Daftar bot storage: buat, ubah, hapus. */
+async function openLibrary(): Promise<void> {
+  try {
+    await loadLibrary();
+  } catch (e) {
+    toast(botErrorMessage(e), true);
+    return;
+  }
+  const roomName = (id: string) => state.rooms.find((r) => r.id === id)?.name ?? id;
+  const list = state.library.length
+    ? h(
+        'ul',
+        { class: 'list' },
+        ...state.library.map((b) =>
+          h(
+            'li',
+            {},
+            h('strong', {}, b.username),
+            h('span', { class: 'muted' }, ` · ${libraryLine(b)}`),
+            b.rooms.length ? h('span', { class: 'muted small' }, ` (${b.rooms.map(roomName).join(', ')})`) : null,
+            ' ',
+            h('button', { class: 'btn btn-ghost btn-sm', onclick: () => (close(), openLibraryEdit(b)) }, 'Ubah…'),
+            h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void deleteFromLibrary(b, close) }, 'Hapus'),
+          ),
+        ),
+      )
+    : h('p', { class: 'empty' }, 'Storage masih kosong. Buat bot baru, atau simpan bot yang sudah ada di room lewat tombol "Simpan ke storage".');
+  const close = sheet(`Storage bot (${state.library.length})`, [
+    h('p', { class: 'muted' }, 'Bot di storage dikonfigurasi sekali, lalu bisa dimasukkan ke room mana pun lewat "Dari storage…" di kartu Bot. Bot memakai username yang sama di setiap room.'),
+    h('button', { class: 'btn btn-primary', onclick: () => (close(), openLibraryEdit(null)) }, '+ Bot baru di storage'),
+    list,
+  ]);
+}
+
+/** Buat (b = null) atau ubah bot storage. */
+function openLibraryEdit(b: AdminLibraryBot | null): void {
+  const tpl = templateSelect(b?.persona.template ?? 'seimbang');
+  const name = h('input', { maxlength: '20', placeholder: 'Kosongkan untuk otomatis', autocomplete: 'off', 'aria-label': 'Username bot' });
+  const capital = h('input', { type: 'number', min: '0', max: String(ADMIN_MAX_STARTING_CAPITAL), step: '1000', placeholder: 'Kosongkan = modal awal room', value: b?.startingCapital == null ? '' : String(b.startingCapital), 'aria-label': 'Modal awal bot' });
+  const form = b ? personaForm(b.persona) : null;
+  const apply = h('input', { type: 'checkbox' }) as HTMLInputElement;
+  const btn = h('button', { class: 'btn btn-primary' }, b ? 'Simpan' : 'Simpan ke storage');
+  const close = sheet(b ? `Ubah ${b.username}` : 'Bot baru di storage', [
+    h('label', { class: 'field' }, h('span', {}, b ? 'Ganti template (menimpa persona di bawah)' : `Template persona (${BOT_TEMPLATES.length} pilihan)`), tpl.select),
+    tpl.desc,
+    b ? null : h('label', { class: 'field' }, h('span', {}, 'Username'), name),
+    h('label', { class: 'field' }, h('span', {}, 'Modal awal (Rp)'), capital),
+    ...(form ? [h('p', { class: 'muted' }, 'Persona (atur setelah template dipilih; persona bisa diubah lagi kapan saja).'), ...form.nodes] : [h('p', { class: 'muted small' }, 'Setelah disimpan, buka "Ubah…" untuk mengatur persona secara rinci.')]),
+    b && b.rooms.length ? h('label', { class: 'field check' }, apply, h('span', {}, ` Terapkan juga ke ${b.rooms.length} room yang sedang memakai bot ini`)) : null,
+    btn,
+  ].filter((n): n is Node => n !== null));
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      const body: Record<string, unknown> = { startingCapital: capital.value.trim() === '' ? null : Number(capital.value) };
+      if (b) {
+        if (tpl.select.value !== (b.persona.template ?? '')) body.template = tpl.select.value;
+        else {
+          const patch = form!.patch();
+          if (Object.keys(patch).length) body.patch = patch;
+        }
+        if (apply.checked) body.applyToRooms = true;
+        const r = await api<{ failedRooms: string[] }>('POST', `/api/admin/bot-library/${encodeURIComponent(b.uid)}`, body);
+        toast(r.failedRooms.length ? `Disimpan, tetapi ${r.failedRooms.length} room gagal diperbarui.` : `${b.username} disimpan.`, r.failedRooms.length > 0);
+      } else {
+        body.template = tpl.select.value;
+        if (name.value.trim()) body.username = name.value.trim();
+        const r = await api<{ bot: AdminLibraryBot }>('POST', '/api/admin/bot-library', body);
+        toast(`${r.bot.username} disimpan di storage.`);
+      }
+      close();
+      await loadLibrary();
+      if (state.roomId) await refresh();
+    } catch (e) {
+      toast(botErrorMessage(e), true);
+      btn.disabled = false;
+    }
+  });
+}
+
+async function deleteFromLibrary(b: AdminLibraryBot, closeList: () => void): Promise<void> {
+  const note = b.rooms.length ? ` Bot ini masih bermain di ${b.rooms.length} room dan tetap di sana sampai dikeluarkan.` : '';
+  if (!(await confirmDanger('Hapus dari storage?', `${b.username} dihapus dari storage.${note}`, 'Hapus'))) return;
+  try {
+    await api('POST', `/api/admin/bot-library/${encodeURIComponent(b.uid)}/delete`);
+    toast(`${b.username} dihapus dari storage.`);
+    closeList();
+    await openLibrary();
+  } catch (e) {
+    toast(botErrorMessage(e), true);
+  }
+}
+
+async function importToLibrary(b: AdminBotSummary): Promise<void> {
+  try {
+    await api('POST', '/api/admin/bot-library/import', { roomId: state.roomId, uid: b.uid });
+    toast(`${b.username} disimpan ke storage.`);
+    await refresh();
+  } catch (e) {
+    toast(botErrorMessage(e), true);
+  }
+}
+
+/** Pilih satu atau beberapa bot storage untuk dimasukkan ke room ini. */
+async function openAddFromLibrary(): Promise<void> {
+  try {
+    await loadLibrary();
+  } catch (e) {
+    toast(botErrorMessage(e), true);
+    return;
+  }
+  const roomId = state.roomId!;
+  const available = state.library.filter((b) => !b.rooms.includes(roomId));
+  const checks = available.map((b) => ({ b, input: h('input', { type: 'checkbox' }) as HTMLInputElement }));
+  const btn = h('button', { class: 'btn btn-primary' }, 'Masukkan ke room');
+  const close = sheet('Tambah dari storage', [
+    available.length
+      ? h('ul', { class: 'list' }, ...checks.map(({ b, input }) => h('li', {}, h('label', { class: 'check' }, input, ' ', h('strong', {}, b.username), h('span', { class: 'muted' }, ` · ${libraryLine(b)}`)))))
+      : h('p', { class: 'empty' }, state.library.length ? 'Semua bot storage sudah ada di room ini.' : 'Storage masih kosong. Buka "Storage bot" di atas untuk membuat bot.'),
+    ...(available.length ? [btn] : []),
+  ]);
+  btn.addEventListener('click', async () => {
+    const picked = checks.filter((c) => c.input.checked).map((c) => c.b);
+    if (!picked.length) return toast('Pilih minimal satu bot.', true);
+    btn.disabled = true;
+    let ok = 0;
+    const errors: string[] = [];
+    for (const b of picked) {
+      try {
+        await api('POST', `/api/admin/rooms/${roomId}/bots`, { libraryUid: b.uid });
+        ok++;
+      } catch (e) {
+        errors.push(`${b.username}: ${botErrorMessage(e)}`);
+      }
+    }
+    close();
+    toast(errors.length ? `${ok} bot masuk. Gagal — ${errors.join('; ')}` : `${ok} bot masuk ke room.`, errors.length > 0);
+    await refresh();
   });
 }
 

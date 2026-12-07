@@ -4,7 +4,7 @@
  * Otorisasi: token login (Firebase / dev) diverifikasi LobbyApi lebih dulu, lalu uid harus ada di secret
  * ADMIN_UIDS. Selain admin mendapat 404 (alamat admin tidak terlihat ada). Setiap perubahan dicatat di D1 admin_log.
  */
-import { ADMIN_MAX_STARTING_CAPITAL, ADMIN_UID_RE, adminNote, type AdminActionResult, type AdminBotSummary, type AdminCreateRoomRequest, type AdminPlayerAction } from '../../../../src/multiplayer/shared/admin';
+import { ADMIN_MAX_STARTING_CAPITAL, ADMIN_UID_RE, adminNote, type AdminActionResult, type AdminBotBudget, type AdminBotPersona, AdminBotSummary, type AdminLibraryBot, type AdminCreateRoomRequest, type AdminPlayerAction } from '../../../../src/multiplayer/shared/admin';
 import { MP_CONFIG } from '../../../../src/multiplayer/shared/config';
 import { normalizeRoomName, passwordProblem, roomNameProblem } from '../../../../src/multiplayer/shared/lobby';
 import { WORLD_CONFIG } from '../../../../src/multiplayer/shared/world/worldConfig';
@@ -13,7 +13,8 @@ import { hashPassword } from '../crypto/password';
 import { HttpError, json, readJson } from '../http';
 import type { LobbyStore } from '../lobby/LobbyStore';
 import type { RoomGateway } from './LobbyApi';
-import { generateUsername, isHumanLikeUsername } from '../bot/persona';
+import { applyPersonaPatch, generateUsername, isHumanLikeUsername, normalizePersona, personaFromTemplate, type BotPersona } from '../bot/persona';
+import type { LibraryBotRow } from '../lobby/LobbyStore';
 import { BOT_TEMPLATE_BY_ID } from '../../../../src/multiplayer/shared/botTemplates';
 
 export interface AdminDeps {
@@ -56,6 +57,11 @@ export class AdminApi {
     if (m === 'POST' && (match = new RegExp(`^/rooms/${ROOM}/rewind$`).exec(sub))) return this.rewind(req, me.uid, match[1]!);
     if (m === 'GET' && (match = new RegExp(`^/rooms/${ROOM}/events$`).exec(sub))) return this.forward(match[1]!, 'GET', 'events', me.uid);
     if (m === 'POST' && (match = new RegExp(`^/rooms/${ROOM}/events$`).exec(sub))) return this.eventAction(req, me.uid, match[1]!);
+    if (m === 'GET' && sub === '/bot-library') return json({ bots: (await this.deps.store.libraryBots()).map(libraryView) });
+    if (m === 'POST' && sub === '/bot-library') return this.createLibraryBot(req, me.uid);
+    if (m === 'POST' && sub === '/bot-library/import') return this.importLibraryBot(req, me.uid);
+    if (m === 'POST' && (match = /^\/bot-library\/(bot_[A-Za-z0-9]{1,64})$/.exec(sub))) return this.updateLibraryBot(req, me.uid, match[1]!);
+    if (m === 'POST' && (match = /^\/bot-library\/(bot_[A-Za-z0-9]{1,64})\/delete$/.exec(sub))) return this.deleteLibraryBot(me.uid, match[1]!);
     if (m === 'GET' && (match = new RegExp(`^/rooms/${ROOM}/bots$`).exec(sub))) return this.listBots(me.uid, match[1]!);
     if (m === 'POST' && (match = new RegExp(`^/rooms/${ROOM}/bots$`).exec(sub))) return this.addBot(req, me.uid, match[1]!);
     if (m === 'POST' && (match = new RegExp(`^/rooms/${ROOM}/bots/([A-Za-z0-9_-]{1,128})/remove$`).exec(sub))) return this.removeBot(me.uid, match[1]!, match[2]!);
@@ -157,7 +163,8 @@ export class AdminApi {
   private async addBot(req: Request, adminUid: string, roomId: string): Promise<Response> {
     const room = await this.requireRoom(roomId);
     if (room.status !== 'active') throw new HttpError(409, 'conflict', 'Room diarsipkan.');
-    const body = await readJson<{ username?: unknown; seed?: unknown; startingCapital?: unknown; template?: unknown }>(req);
+    const body = await readJson<{ username?: unknown; seed?: unknown; startingCapital?: unknown; template?: unknown; libraryUid?: unknown }>(req);
+    if (body.libraryUid !== undefined) return this.addLibraryBotToRoom(adminUid, roomId, body.libraryUid);
     let template: string | undefined;
     if (body.template !== undefined && body.template !== null && body.template !== '') {
       if (typeof body.template !== 'string' || !BOT_TEMPLATE_BY_ID.has(body.template)) throw new HttpError(400, 'bad_request', 'Template persona tidak dikenal.');
@@ -210,6 +217,126 @@ export class AdminApi {
     return json({ ok: true, uid, username, persona: (res.data as { persona?: unknown }).persona ?? null });
   }
 
+  /** Masukkan bot dari storage ke room: profil & persona yang sama, tanpa konfigurasi ulang. */
+  private async addLibraryBotToRoom(adminUid: string, roomId: string, libraryUid: unknown): Promise<Response> {
+    if (typeof libraryUid !== 'string') throw new HttpError(400, 'bad_request', 'Bot storage tidak valid.');
+    const store = this.deps.store;
+    const lib = await store.libraryBot(libraryUid);
+    if (!lib) throw new HttpError(404, 'not_found', 'Bot tidak ada di storage.');
+    const now = this.deps.now();
+    const assigned = await store.assignBot(roomId, lib.uid, now);
+    if (assigned === 'already') throw new HttpError(409, 'conflict', `${lib.username} sudah ada di room ini.`);
+    if (assigned === 'full') throw new HttpError(409, 'room_full', 'Room sudah penuh.');
+    if (assigned !== 'joined') throw new HttpError(409, 'conflict', 'Bot tidak bisa ditugaskan ke room ini.');
+    const persona = JSON.parse(lib.persona_json) as BotPersona;
+    const capital = lib.starting_capital ?? undefined;
+    let res: { status: number; data: unknown };
+    try {
+      res = await this.deps.rooms.admin(roomId, 'POST', 'bot/add', adminUid, { uid: lib.uid, username: lib.username, seed: persona.seed, persona, ...(capital !== undefined ? { startingCapital: capital } : {}) });
+    } catch {
+      res = { status: 502, data: null };
+    }
+    if (res.status >= 400) {
+      await store.unassignBot(roomId, lib.uid, now);
+      throw new HttpError(502, 'server_error', 'Room tidak menjawab perintah admin.');
+    }
+    await store.adminLog({ at: now, adminUid, roomId, targetUid: lib.uid, action: 'bot_add', detail: { username: lib.username, library: true } });
+    return json({ ok: true, uid: lib.uid, username: lib.username, persona: (res.data as { persona?: unknown }).persona ?? null });
+  }
+
+  /** Bot baru langsung ke storage: username (atau otomatis), template, modal awal, dan ubahan persona. */
+  private async createLibraryBot(req: Request, adminUid: string): Promise<Response> {
+    const body = await readJson<{ username?: unknown; template?: unknown; startingCapital?: unknown; patch?: unknown }>(req);
+    const seed = Math.floor(Math.random() * 2 ** 31);
+    const template = parseTemplate(body.template);
+    const base = personaFromTemplate(seed, template);
+    if (!base) throw new HttpError(400, 'bad_request', 'Template persona tidak dikenal.');
+    const persona = patchPersona(base, body.patch);
+    const startingCapital = parseCapital(body.startingCapital);
+    const store = this.deps.store;
+    const username = await this.pickUsername(body.username, seed);
+    const uid = `bot_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    const now = this.deps.now();
+    await store.createBotProfile(uid, username, now);
+    await store.saveLibraryBot({ uid, username, personaJson: JSON.stringify(persona), startingCapital: startingCapital ?? null }, now);
+    await store.adminLog({ at: now, adminUid, roomId: null, targetUid: uid, action: 'bot_library_add', detail: { username, ...(template ? { template } : {}) } });
+    return json({ ok: true, bot: libraryView((await store.libraryBot(uid))!) });
+  }
+
+  /** Simpan bot yang sudah ada di room (beserta personanya) ke storage. */
+  private async importLibraryBot(req: Request, adminUid: string): Promise<Response> {
+    const body = await readJson<{ roomId?: unknown; uid?: unknown; startingCapital?: unknown }>(req);
+    if (typeof body.roomId !== 'string' || !/^[a-z0-9]{10}$/.test(body.roomId) || typeof body.uid !== 'string' || !body.uid.startsWith('bot_')) throw new HttpError(400, 'bad_request', 'Bot tidak valid.');
+    const res = await this.deps.rooms.admin(body.roomId, 'GET', 'bots', adminUid);
+    if (res.status >= 400) throw new HttpError(502, 'server_error', 'Room tidak menjawab perintah admin.');
+    const bot = ((res.data as { bots?: AdminBotSummary[] } | null)?.bots ?? []).find((b) => b.uid === body.uid);
+    if (!bot?.persona) throw new HttpError(404, 'not_found', 'Bot tidak ditemukan di room ini.');
+    const now = this.deps.now();
+    const persona = normalizePersona(bot.persona as unknown as BotPersona);
+    const saved = await this.deps.store.saveLibraryBot({ uid: bot.uid, username: bot.username, personaJson: JSON.stringify(persona), startingCapital: parseCapital(body.startingCapital) ?? null }, now);
+    if (!saved) throw new HttpError(409, 'conflict', `${bot.username} sudah ada di storage.`);
+    await this.deps.store.adminLog({ at: now, adminUid, roomId: body.roomId, targetUid: bot.uid, action: 'bot_library_import', detail: null });
+    return json({ ok: true, bot: libraryView((await this.deps.store.libraryBot(bot.uid))!) });
+  }
+
+  /**
+   * Ubah bot storage. Berlaku untuk room yang ditambahkan berikutnya; `applyToRooms` juga mengirim persona baru
+   * ke setiap room yang sedang memakai bot ini.
+   */
+  private async updateLibraryBot(req: Request, adminUid: string, uid: string): Promise<Response> {
+    const store = this.deps.store;
+    const lib = await store.libraryBot(uid);
+    if (!lib) throw new HttpError(404, 'not_found', 'Bot tidak ada di storage.');
+    const body = await readJson<{ template?: unknown; patch?: unknown; startingCapital?: unknown; applyToRooms?: unknown }>(req);
+    let persona = JSON.parse(lib.persona_json) as BotPersona;
+    if (body.template !== undefined) {
+      const template = parseTemplate(body.template);
+      const base = personaFromTemplate(persona.seed, template);
+      if (!base) throw new HttpError(400, 'bad_request', 'Template persona tidak dikenal.');
+      persona = base;
+    }
+    persona = patchPersona(persona, body.patch);
+    const startingCapital = body.startingCapital === undefined ? lib.starting_capital : (parseCapital(body.startingCapital) ?? null);
+    const now = this.deps.now();
+    await store.updateLibraryBot(uid, JSON.stringify(persona), startingCapital, now);
+    const failed: string[] = [];
+    if (body.applyToRooms === true) {
+      const { seed: _seed, ...patch } = persona;
+      for (const roomId of lib.rooms) {
+        try {
+          const res = await this.deps.rooms.admin(roomId, 'POST', 'bot/persona', adminUid, { uid, patch });
+          if (res.status >= 400 || (res.data as { ok?: boolean }).ok !== true) failed.push(roomId);
+        } catch {
+          failed.push(roomId);
+        }
+      }
+    }
+    await store.adminLog({ at: now, adminUid, roomId: null, targetUid: uid, action: 'bot_library_update', detail: body.applyToRooms === true ? { rooms: lib.rooms.length, failed: failed.length } : null });
+    return json({ ok: true, bot: libraryView((await store.libraryBot(uid))!), failedRooms: failed });
+  }
+
+  /** Hapus dari storage. Bot yang sedang dipakai di room tetap bermain di sana (keluarkan lewat room). */
+  private async deleteLibraryBot(adminUid: string, uid: string): Promise<Response> {
+    if (!(await this.deps.store.deleteLibraryBot(uid))) throw new HttpError(404, 'not_found', 'Bot tidak ada di storage.');
+    await this.deps.store.adminLog({ at: this.deps.now(), adminUid, roomId: null, targetUid: uid, action: 'bot_library_delete', detail: null });
+    return json({ ok: true });
+  }
+
+  private async pickUsername(raw: unknown, seed: number): Promise<string> {
+    const store = this.deps.store;
+    if (typeof raw === 'string' && raw.trim() !== '') {
+      const name = raw.trim();
+      if (!isHumanLikeUsername(name)) throw new HttpError(400, 'bad_request', 'Username bot harus 3–20 karakter (huruf, angka, _ atau .) dan tidak boleh mengandung "bot".');
+      if (await store.usernameTaken(name)) throw new HttpError(409, 'conflict', 'Username sudah dipakai.');
+      return name;
+    }
+    for (let i = 0; i < 20; i++) {
+      const candidate = generateUsername(seed + i);
+      if (isHumanLikeUsername(candidate) && !(await store.usernameTaken(candidate))) return candidate;
+    }
+    throw new HttpError(409, 'conflict', 'Tidak menemukan username kosong; isi username secara manual.');
+  }
+
   /**
    * Daftar bot dari room, ditambah slot bot di D1 yang tidak lagi dikenal room (mis. setelah pemulihan
    * titik-waktu). Slot seperti itu ditandai `missing` supaya admin tetap bisa mengeluarkannya.
@@ -218,13 +345,14 @@ export class AdminApi {
     await this.requireRoom(roomId);
     const res = await this.deps.rooms.admin(roomId, 'GET', 'bots', adminUid);
     if (res.status >= 400) throw new HttpError(502, 'server_error', 'Room tidak menjawab perintah admin.');
-    const bots = ((res.data as { bots?: AdminBotSummary[] } | null)?.bots ?? []).map((b) => ({ ...b, missing: false }));
+    const data = res.data as { bots?: AdminBotSummary[]; budget?: AdminBotBudget } | null;
+    const bots = (data?.bots ?? []).map((b) => ({ ...b, missing: false }));
     const known = new Set(bots.map((b) => b.uid));
     for (const slot of await this.deps.store.assignedBots(roomId)) {
       if (known.has(slot.uid)) continue;
       bots.push({ uid: slot.uid, username: slot.username, online: false, sessionEnd: 0, favorites: [], sessionsPerDay: 0, wakeHour: 0, paused: false, persona: null, schedule: [], nextSession: null, missing: true });
     }
-    return json({ bots });
+    return json({ bots, budget: data?.budget ?? null });
   }
 
   /**
@@ -348,4 +476,29 @@ export class AdminApi {
     }
     return { purged };
   }
+}
+
+function parseTemplate(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  if (typeof raw !== 'string' || !BOT_TEMPLATE_BY_ID.has(raw)) throw new HttpError(400, 'bad_request', 'Template persona tidak dikenal.');
+  return raw;
+}
+
+function parseCapital(raw: unknown): number | undefined {
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  const c = Number(raw);
+  if (!Number.isInteger(c) || c < 0 || c > ADMIN_MAX_STARTING_CAPITAL) throw new HttpError(400, 'bad_request', `Modal awal bot harus 0–${ADMIN_MAX_STARTING_CAPITAL}.`);
+  return c;
+}
+
+function patchPersona(p: BotPersona, patch: unknown): BotPersona {
+  if (patch === undefined || patch === null) return p;
+  if (typeof patch !== 'object') throw new HttpError(400, 'bad_request', 'Persona tidak valid.');
+  const res = applyPersonaPatch(p, patch as Record<string, unknown>);
+  if (!res.ok) throw new HttpError(400, 'bad_request', `Nilai persona "${res.field}" di luar batas.`);
+  return res.persona;
+}
+
+function libraryView(b: LibraryBotRow): AdminLibraryBot {
+  return { uid: b.uid, username: b.username, persona: JSON.parse(b.persona_json) as AdminBotPersona, startingCapital: b.starting_capital, rooms: b.rooms, createdAt: b.created_at, updatedAt: b.updated_at };
 }

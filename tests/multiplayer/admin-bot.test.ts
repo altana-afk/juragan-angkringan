@@ -156,3 +156,39 @@ describe('admin: bot di room', () => {
     expect((await t.call('POST', `/api/admin/rooms/${roomId}/bots/bot_tidakada/remove`)).status).toBe(404);
   });
 });
+
+describe('admin: storage bot', () => {
+  it('bot storage dibuat sekali lalu dimasukkan ke beberapa room dengan persona yang sama', async () => {
+    const t = setup();
+    const made = await t.call('POST', '/api/admin/bot-library', { username: 'sari_dagang', template: 'seimbang', startingCapital: 500_000, patch: { tickMinutes: 5, sessionsPerDay: 3 } });
+    expect(made.status).toBe(200);
+    const uid = made.data.bot.uid as string;
+    expect(made.data.bot.persona).toMatchObject({ tickMinutes: 5, sessionsPerDay: 3, template: 'seimbang' });
+    expect((await t.call('POST', '/api/admin/bot-library', { patch: { tickMinutes: 1 } })).status).toBe(400);
+
+    const a = (await t.call('POST', '/api/admin/rooms', { name: 'Room Satu', capacity: 5 })).data.roomId as string;
+    const b = (await t.call('POST', '/api/admin/rooms', { name: 'Room Dua', capacity: 5 })).data.roomId as string;
+    for (const roomId of [a, b]) {
+      const add = await t.call('POST', `/api/admin/rooms/${roomId}/bots`, { libraryUid: uid });
+      expect(add.status).toBe(200);
+      const body = t.ops.at(-1)!.body as { uid: string; persona: { tickMinutes: number }; startingCapital: number };
+      expect(body).toMatchObject({ uid, startingCapital: 500_000, persona: { tickMinutes: 5 } });
+    }
+    expect((await t.call('POST', `/api/admin/rooms/${a}/bots`, { libraryUid: uid })).status).toBe(409);
+    const list = await t.call('GET', '/api/admin/bot-library');
+    expect(list.data.bots[0].rooms.sort()).toEqual([a, b].sort());
+
+    // Ubah & terapkan ke room yang memakai.
+    const upd = await t.call('POST', `/api/admin/bot-library/${uid}`, { patch: { markup: 1.5 }, applyToRooms: true });
+    expect(upd.status).toBe(200);
+    expect(t.ops.filter((o) => o.op === 'bot/persona')).toHaveLength(2);
+
+    // Dihapus dari satu room: profil tetap ada karena masih di storage.
+    expect((await t.call('POST', `/api/admin/rooms/${a}/bots/${uid}/delete`)).status).toBe(200);
+    expect(await t.store.usernameTaken('sari_dagang')).toBe(true);
+    // Hapus dari storage saat masih di room b: tetap bermain di b.
+    expect((await t.call('POST', `/api/admin/bot-library/${uid}/delete`)).status).toBe(200);
+    expect(await t.store.assignedBotUids(b)).toEqual(new Set([uid]));
+    expect((await t.call('GET', '/api/admin/bot-library')).data.bots).toEqual([]);
+  });
+});
