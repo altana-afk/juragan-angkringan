@@ -13,7 +13,7 @@ import type { LobbyStore } from '../lobby/LobbyStore';
 import { addBot, deleteBot, hasBots, kickBot, listBots, removeBot, runBots, setBotPaused, updateBotPersona } from './BotRunner';
 import { isBotUid, RoomAdmin } from './RoomAdmin';
 import { RoomCore, type RoomConn, type RoomInit } from './RoomCore';
-import { parseWriteBudget, WriteMeter, type WriteBudget } from './WriteMeter';
+import { DEFAULT_WRITE_BUDGET, parseWriteBudget, WriteMeter, type WriteBudget } from './WriteMeter';
 
 export interface RoomPlatform {
   /** Penyimpanan SQL milik room ini. */
@@ -28,6 +28,8 @@ export interface RoomPlatform {
   deleteAll(): Promise<void>;
   /** Variabel lingkungan untuk jatah tulis bot (BOT_DAILY_WRITES, ROOM_WRITE_GUARD). */
   env: Record<string, string | undefined>;
+  /** Jatah tulis bot bila env tidak diisi; null = tanpa batas (VPS). Default: kuota gratis Cloudflare. */
+  defaultWriteBudget?: WriteBudget | null;
 }
 
 export interface SocketIdentity {
@@ -40,13 +42,14 @@ export class RoomHost {
   private readonly admin: RoomAdmin;
   private pending: Promise<unknown>[] = [];
   private readonly meter: WriteMeter;
-  private readonly budget: WriteBudget;
+  /** null = bot tidak dibatasi jumlah tulisan (VPS). */
+  private readonly budget: WriteBudget | null;
   /** Cache uid bot yang punya slot di database lobby (dibaca tiap 5 menit, bukan tiap alarm). */
   private assignedCache: { at: number; uids: Set<string> } | null = null;
 
   constructor(private readonly p: RoomPlatform) {
     this.meter = new WriteMeter(p.storage);
-    this.budget = parseWriteBudget(p.env);
+    this.budget = parseWriteBudget(p.env, p.defaultWriteBudget === undefined ? DEFAULT_WRITE_BUDGET : p.defaultWriteBudget);
     const storage = this.meter.storage;
     this.core = new RoomCore(storage, () => p.sockets(), Date.now, {
       onOnlineChange: (online) => {
@@ -181,7 +184,7 @@ export class RoomHost {
       const u = this.meter.snapshot();
       return Response.json({
         bots: listBots(this.sqlStore(), Date.now()),
-        budget: { botWrites: u.bot, limit: this.budget.botDaily, roomWrites: u.total, guard: this.budget.roomGuard, exhausted: !this.meter.botAllowed(this.budget) },
+        budget: { botWrites: u.bot, limit: this.fin(this.budget?.botDaily), roomWrites: u.total, guard: this.fin(this.budget?.roomGuard), exhausted: !this.botBudgetOk() },
       });
     }
     if (req.method === 'POST' && path.startsWith('bot/')) this.assignedCache = null;
@@ -236,6 +239,15 @@ export class RoomHost {
     return new Response('not found', { status: 404 });
   }
 
+  private botBudgetOk(): boolean {
+    return this.budget === null || this.meter.botAllowed(this.budget);
+  }
+
+  /** Batas tak hingga dikirim ke panel admin sebagai null (JSON tidak punya Infinity). */
+  private fin(n: number | undefined): number | null {
+    return n === undefined || !Number.isFinite(n) ? null : n;
+  }
+
   /** Alarm: menjalankan bot yang sudah waktunya (sesi online / tindakan) lalu menjadwalkan alarm berikutnya. */
   async alarm(): Promise<void> {
     if (!this.core.isInitialized()) return;
@@ -254,7 +266,7 @@ export class RoomHost {
     }
     let next: number | null;
     try {
-      next = this.meter.asBot(() => runBots(this.core, this.sqlStore(), now, isAssigned, () => this.meter.botAllowed(this.budget)));
+      next = this.meter.asBot(() => runBots(this.core, this.sqlStore(), now, isAssigned, () => this.botBudgetOk()));
     } catch (e) {
       // Alarm yang terus melempar error dihentikan Cloudflare setelah beberapa kali coba; jadwalkan ulang sendiri.
       console.error('bot_run_failed', e);

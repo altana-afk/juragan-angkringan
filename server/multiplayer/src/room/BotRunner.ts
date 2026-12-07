@@ -175,10 +175,12 @@ function startSession(core: RoomCore, sql: SqlLike, row: BotRow, sessionEnd: num
 
 function act(core: RoomCore, sql: SqlLike, row: BotRow, persona: BotPersona, now: number): void {
   const conn = new BotConn(sql, row.uid, parseState(row.state_json));
-  if (conn.state) {
+  // Sesekali diam saat online (AFK sebentar), seperti orang yang membuka game tapi sedang sibuk.
+  const idle = Math.random() < (persona.idleChance ?? 0);
+  if (conn.state && !idle) {
     const input = readPlanInput(core, row, persona, now);
     if (input) {
-      const acts: object[] = planTurn(input);
+      const acts: object[] = planTurn({ ...input, day: wibDay(now) });
       // Satu langkah strategis (tanah, pasar, saham, kelompok, pegawai, …) bila persona memutuskan berpikir strategis.
       const memory = parseMemory(row.memory_json);
       const favorites = persona.favorites.filter((id) => input.unlocked.includes(id)).flatMap((id) => RECIPE_BY_ID.get(id) ?? []);
@@ -193,7 +195,8 @@ function act(core: RoomCore, sql: SqlLike, row: BotRow, persona: BotPersona, now
     }
   }
   row.state_json = conn.state ? JSON.stringify(conn.state) : null;
-  const next = now + Math.round(tickMs(persona) * (0.8 + 0.4 * Math.random()));
+  const jitter = persona.tickJitter ?? 0.2;
+  const next = now + Math.max(30_000, Math.round(tickMs(persona) * (1 - jitter + 2 * jitter * Math.random())));
   row.next_tick = next;
   // Satu pembaruan baris bot per tick (status, ingatan, tick berikutnya) — hemat kuota tulis.
   sql.exec('UPDATE bots SET state_json = ?, memory_json = ?, next_tick = ? WHERE uid = ?', row.state_json, row.memory_json, next, row.uid);
@@ -213,8 +216,8 @@ export function runBots(core: RoomCore, sql: SqlLike, now: number, isAssigned: (
     for (const row of rows) endSession(core, sql, row);
     return null;
   }
-  // Kuota tulis harian bot habis: semua bot offline sampai kuota Cloudflare direset (00:00 UTC). Pemain asli
-  // tidak terpengaruh, dan room tidak sampai kehabisan kuota gratis karena bot.
+  // Jatah tulis harian bot habis (hanya bila jatah dipasang: Cloudflare, atau env di VPS): semua bot offline sampai
+  // 00:00 UTC. Pemain asli tidak terpengaruh.
   const exhausted = () => {
     for (const row of rows) endSession(core, sql, row);
     return rows.length ? nextUtcDay(now) + 60_000 : null;

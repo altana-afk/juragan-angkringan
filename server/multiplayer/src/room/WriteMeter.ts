@@ -1,5 +1,5 @@
 /**
- * Penghitung baris yang ditulis Durable Object room per hari UTC (kuota gratis Cloudflare: 100.000 baris
+ * Penghitung baris yang ditulis database room per hari UTC (kuota gratis Cloudflare: 100.000 baris
  * ditulis per hari per akun, direset 00:00 UTC). Angkanya diambil dari `cursor.rowsWritten` — angka yang
  * sama dengan yang dihitung Cloudflare (termasuk baris indeks).
  *
@@ -97,10 +97,19 @@ export class WriteMeter {
   }
 }
 
-export function parseWriteBudget(env: { BOT_DAILY_WRITES?: string; ROOM_WRITE_GUARD?: string }): WriteBudget {
-  const n = (v: string | undefined, d: number) => {
+/**
+ * Jatah tulis dari env. `fallback` dipakai bila env tidak diisi: Cloudflare memakai DEFAULT_WRITE_BUDGET (kuota
+ * gratis akun), VPS memakai null = tanpa batas (SQLite lokal tidak punya kuota tulis).
+ */
+export function parseWriteBudget(env: { BOT_DAILY_WRITES?: string; ROOM_WRITE_GUARD?: string }, fallback: WriteBudget | null = DEFAULT_WRITE_BUDGET): WriteBudget | null {
+  const n = (v: string | undefined): number | null => {
+    if (v === undefined || v.trim() === '') return null;
     const x = Number(v);
-    return Number.isFinite(x) && x >= 0 ? Math.floor(x) : d;
+    return Number.isFinite(x) && x >= 0 ? Math.floor(x) : null;
   };
-  return { botDaily: n(env.BOT_DAILY_WRITES, DEFAULT_WRITE_BUDGET.botDaily), roomGuard: n(env.ROOM_WRITE_GUARD, DEFAULT_WRITE_BUDGET.roomGuard) };
+  const bot = n(env.BOT_DAILY_WRITES);
+  const guard = n(env.ROOM_WRITE_GUARD);
+  if (bot === null && guard === null) return fallback;
+  const base = fallback ?? { botDaily: Number.POSITIVE_INFINITY, roomGuard: Number.POSITIVE_INFINITY };
+  return { botDaily: bot ?? base.botDaily, roomGuard: guard ?? base.roomGuard };
 }

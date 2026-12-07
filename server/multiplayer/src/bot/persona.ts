@@ -6,6 +6,7 @@
  */
 import { MP_RECIPES, rng } from '../../../../src/multiplayer/shared/stall/stallRules';
 import { BOT_TEMPLATE_BY_ID } from '../../../../src/multiplayer/shared/botTemplates';
+import { ADMIN_PERSONA_FRACTIONS, ADMIN_PERSONA_LIMITS, ADMIN_PERSONA_MAX_FAVORITES } from '../../../../src/multiplayer/shared/admin';
 
 export interface BotPersona {
   seed: number;
@@ -37,6 +38,20 @@ export interface BotPersona {
   maxOwnRecipes: number;
   /** Jumlah resep berlisensi milik pemain lain yang ingin dipakai (0–2). */
   maxLicenses: number;
+  /** Jam WIB bot berhenti main (1–24). Tidak ada sesi setelah jam ini. */
+  sleepHour: number;
+  /** Peluang bot tidak main sama sekali pada suatu hari. */
+  skipDayChance: number;
+  /** Jumlah sesi pada Sabtu & Minggu (0 = tidak main di akhir pekan). */
+  weekendSessions: number;
+  /** Peluang bot diam (AFK) pada satu giliran saat online. */
+  idleChance: number;
+  /** Variasi acak jeda antar tindakan (0–0.9 = ±0–90%). */
+  tickJitter: number;
+  /** Variasi harga harian per menu (±, dari harga target). */
+  priceJitter: number;
+  /** Bagian saldo yang dipakai belanja bahan per giliran. */
+  spendShare: number;
   /** Template yang dipakai saat bot dibuat (hanya informasi untuk admin). */
   template?: string;
 }
@@ -72,7 +87,7 @@ export function makePersona(seed: number): BotPersona {
   const first = pick(starters);
   let second = pick(starters);
   if (second === first) second = starters[(starters.indexOf(first) + 1) % starters.length]!;
-  return {
+  const base = {
     seed,
     markup: Math.round((0.9 + r() * 0.35) * 100) / 100,
     favorites: [first, second],
@@ -83,6 +98,25 @@ export function makePersona(seed: number): BotPersona {
     sessionMinutes: 25 + Math.floor(r() * 36),
     tickMinutes: 2 + Math.floor(r() * 3),
     ...strategyTraits(seed),
+  };
+  return { ...base, ...humanTraits(seed, base.sessionsPerDay) };
+}
+
+/**
+ * Kebiasaan yang membuat bot terasa seperti orang: jam tidur, kadang tidak main, akhir pekan berbeda, kadang diam
+ * saat online, jeda dan harga yang tidak selalu sama. Aliran acak sendiri, jadi sifat lama dari seed tidak berubah.
+ */
+function humanTraits(seed: number, sessionsPerDay: number): Pick<BotPersona, 'sleepHour' | 'skipDayChance' | 'weekendSessions' | 'idleChance' | 'tickJitter' | 'priceJitter' | 'spendShare'> {
+  const r = rng((seed ^ 0x27d4eb2f) >>> 0);
+  const round = (x: number) => Math.round(x * 100) / 100;
+  return {
+    sleepHour: 21 + Math.floor(r() * 4),
+    skipDayChance: round(r() * 0.15),
+    weekendSessions: Math.max(1, sessionsPerDay - 1 + Math.floor(r() * 3)),
+    idleChance: round(0.05 + r() * 0.2),
+    tickJitter: round(0.2 + r() * 0.3),
+    priceJitter: round(r() * 0.06),
+    spendShare: round(0.2 + r() * 0.25),
   };
 }
 
@@ -109,8 +143,9 @@ function strategyTraits(seed: number): Pick<BotPersona, 'ambition' | 'risk' | 'i
 export function normalizePersona(raw: Partial<BotPersona> & { seed: number }): BotPersona {
   const base = makePersona(raw.seed);
   const p = { ...base, ...raw, interests: { ...base.interests, ...(raw.interests ?? {}) } };
-  // Persona lama bisa punya jeda 1 menit (sebelum batas minimum dinaikkan): ikuti batas sekarang.
+  // Jaga persona lama tetap di dalam batas sekarang (mis. jam tidur sebelum jam bangun).
   p.tickMinutes = Math.max(PERSONA_LIMITS.tickMinutes[0], p.tickMinutes);
+  if (p.sleepHour <= p.wakeHour) p.sleepHour = 24;
   return p;
 }
 
@@ -127,22 +162,8 @@ export function personaFromTemplate(seed: number, templateId: string | undefined
   return res.ok ? { ...res.persona, template: t.id } : null;
 }
 
-/** Batas nilai persona yang boleh diubah admin. */
-export const PERSONA_LIMITS = {
-  markup: [0.5, 2],
-  restockBelow: [1, 30],
-  batch: [1, 50],
-  wakeHour: [0, 12],
-  sessionsPerDay: [1, 6],
-  sessionMinutes: [10, 180],
-  // Minimal 2 menit: tiap tindakan menulis belasan baris; 1 menit untuk banyak bot menghabiskan kuota gratis.
-  tickMinutes: [2, 30],
-  ambition: [0, 1],
-  risk: [0, 0.9],
-  maxPlots: [0, 3],
-  maxOwnRecipes: [0, 5],
-  maxLicenses: [0, 5],
-} as const satisfies Record<string, readonly [number, number]>;
+/** Batas nilai persona yang boleh diubah admin (sumber bersama dengan panel admin). */
+export const PERSONA_LIMITS = ADMIN_PERSONA_LIMITS;
 
 /**
  * Terapkan perubahan persona dari admin. Nilai di luar batas ditolak (null + alasan).
@@ -153,13 +174,13 @@ export function applyPersonaPatch(p: BotPersona, patch: Record<string, unknown>)
   for (const [key, [min, max]] of Object.entries(PERSONA_LIMITS) as [keyof typeof PERSONA_LIMITS, readonly [number, number]][]) {
     if (!(key in patch)) continue;
     const v = patch[key];
-    const integer = key !== 'markup' && key !== 'ambition' && key !== 'risk';
+    const integer = !ADMIN_PERSONA_FRACTIONS.has(key);
     if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max || (integer && !Number.isInteger(v))) return { ok: false, field: key };
     (out as unknown as Record<string, number>)[key] = integer ? v : Math.round(v * 100) / 100;
   }
   if ('favorites' in patch) {
     const f = patch.favorites;
-    if (!Array.isArray(f) || f.length < 1 || f.length > 4 || !f.every((id) => typeof id === 'string' && MP_RECIPES.some((r) => r.id === id))) return { ok: false, field: 'favorites' };
+    if (!Array.isArray(f) || f.length < 1 || f.length > ADMIN_PERSONA_MAX_FAVORITES || !f.every((id) => typeof id === 'string' && MP_RECIPES.some((r) => r.id === id))) return { ok: false, field: 'favorites' };
     out.favorites = [...new Set(f as string[])];
   }
   if ('interests' in patch) {
@@ -170,5 +191,7 @@ export function applyPersonaPatch(p: BotPersona, patch: Record<string, unknown>)
       out.interests[k as BotInterest] = Math.round(v * 100) / 100;
     }
   }
+  // Jam tidur harus setelah jam bangun (keduanya bisa diubah bersamaan dalam satu patch).
+  if (out.sleepHour <= out.wakeHour) return { ok: false, field: 'sleepHour' };
   return { ok: true, persona: out };
 }

@@ -164,7 +164,7 @@ describe('admin: storage bot', () => {
     expect(made.status).toBe(200);
     const uid = made.data.bot.uid as string;
     expect(made.data.bot.persona).toMatchObject({ tickMinutes: 5, sessionsPerDay: 3, template: 'seimbang' });
-    expect((await t.call('POST', '/api/admin/bot-library', { patch: { tickMinutes: 1 } })).status).toBe(400);
+    expect((await t.call('POST', '/api/admin/bot-library', { patch: { tickMinutes: 0 } })).status).toBe(400);
 
     const a = (await t.call('POST', '/api/admin/rooms', { name: 'Room Satu', capacity: 5 })).data.roomId as string;
     const b = (await t.call('POST', '/api/admin/rooms', { name: 'Room Dua', capacity: 5 })).data.roomId as string;

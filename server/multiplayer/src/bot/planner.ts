@@ -7,7 +7,7 @@
  * serta resep sendiri bot. Langkah strategis lain (tanah, pasar, saham, kelompok, pegawai, …)
  * ada di `strategy.ts`.
  */
-import { RECIPE_BY_ID, ingredientUnitCost, priceBounds, type MpRecipe } from '../../../../src/multiplayer/shared/stall/stallRules';
+import { RECIPE_BY_ID, hashString, ingredientUnitCost, priceBounds, rng, type MpRecipe } from '../../../../src/multiplayer/shared/stall/stallRules';
 import type { BotPersona } from './persona';
 
 export type PlannedAct =
@@ -39,6 +39,8 @@ export interface PlanInput {
   licensed?: readonly { id: string; salePrice: number; unitCost: number; fee: number }[];
   /** Porsi maksimal sekali masak (aturan server, naik dengan upgrade). Tidak diisi = tidak dibatasi. */
   maxCook?: number;
+  /** Hari WIB, untuk variasi harga harian (`priceJitter`). Tidak diisi = harga tanpa variasi. */
+  day?: number;
 }
 
 /**
@@ -52,17 +54,24 @@ function roundPrice(n: number): number {
   return Math.round(n / PRICE_STEP) * PRICE_STEP;
 }
 
-/** Harga target bot untuk sebuah resep: harga dasar × markup persona, dibatasi aturan harga. */
-export function targetPrice(p: BotPersona, recipe: MpRecipe): number {
+/** Faktor harga harian per resep: sama sepanjang hari, berganti esok hari (orang tidak menghitung harga tiap menit). */
+function dayFactor(p: BotPersona, recipeId: string, day: number | undefined): number {
+  const j = p.priceJitter ?? 0;
+  if (!j || day === undefined) return 1;
+  return 1 + (rng(hashString(`${p.seed}:${day}:${recipeId}:price`))() * 2 - 1) * j;
+}
+
+/** Harga target bot untuk sebuah resep: harga dasar × markup persona (± variasi harian), dibatasi aturan harga. */
+export function targetPrice(p: BotPersona, recipe: MpRecipe, day?: number): number {
   const b = priceBounds(recipe);
-  return Math.min(b.max, Math.max(b.min, roundPrice(recipe.salePrice * p.markup)));
+  return Math.min(b.max, Math.max(b.min, roundPrice(recipe.salePrice * p.markup * dayFactor(p, recipe.id, day))));
 }
 
 export function planTurn(input: PlanInput): PlannedAct[] {
   const { persona: p } = input;
   const acts: PlannedAct[] = [];
   // Sisa saldo yang diperkirakan selama tindakan tick ini (biaya bahan dikurangi di sini).
-  let budget = input.balance * 0.3;
+  let budget = input.balance * (p.spendShare ?? 0.3);
   const batch = Math.max(1, Math.min(p.batch, input.maxCook ?? p.batch));
 
   const active: MpRecipe[] = [];
@@ -75,7 +84,7 @@ export function planTurn(input: PlanInput): PlannedAct[] {
   for (const recipe of active) {
     const id = recipe.id;
 
-    const want = targetPrice(p, recipe);
+    const want = targetPrice(p, recipe, input.day);
     const current = input.menuPrice.get(id);
     if (current !== want) acts.push({ a: 'setPrice', recipe: id, price: want });
 
@@ -96,7 +105,7 @@ export function planTurn(input: PlanInput): PlannedAct[] {
 
   for (const l of input.licensed ?? []) {
     const b = priceBounds({ salePrice: l.salePrice } as MpRecipe);
-    const want = Math.min(b.max, Math.max(b.min, roundPrice(l.salePrice * p.markup)));
+    const want = Math.min(b.max, Math.max(b.min, roundPrice(l.salePrice * p.markup * dayFactor(p, l.id, input.day))));
     if (input.menuPrice.get(l.id) !== want) acts.push({ a: 'setPrice', recipe: l.id, price: want });
     if (input.stockOf(l.id) >= p.restockBelow) continue;
     // Modal per porsi bisa naik saat event kelangkaan: beri ruang 30%.

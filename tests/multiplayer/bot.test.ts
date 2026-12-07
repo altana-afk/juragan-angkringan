@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RoomCore, type ConnState, type RoomConn } from '../../server/multiplayer/src/room/RoomCore';
 import { actId, kickBot, runBots, type BotRow } from '../../server/multiplayer/src/room/BotRunner';
 import { generateUsername, isHumanLikeUsername, makePersona, type BotPersona } from '../../server/multiplayer/src/bot/persona';
-import { DAY_MS, nextSessionStart, sessionAt, sessionsOn, wibDay } from '../../server/multiplayer/src/bot/schedule';
+import { DAY_MS, isWeekend, nextSessionStart, sessionAt, sessionsOn, wibDay } from '../../server/multiplayer/src/bot/schedule';
 import { planTurn, targetPrice } from '../../server/multiplayer/src/bot/planner';
 import { MP_RECIPES, RECIPE_BY_ID, priceBounds } from '../../src/multiplayer/shared/stall/stallRules';
 import type { ServerMessage } from '../../src/multiplayer/shared/protocol';
@@ -42,16 +42,18 @@ describe('persona & nama bot', () => {
 describe('jadwal online/offline', () => {
   it('sesi tidak tumpang tindih, berada di jam bangun, dan tidak lewat tengah malam WIB', () => {
     for (let seed = 1; seed <= 100; seed++) {
-      const p = makePersona(seed);
-      for (let day = 20_000; day < 20_003; day++) {
+      // Tanpa hari libur acak, supaya jumlah sesi pasti.
+      const p = { ...makePersona(seed), skipDayChance: 0 };
+      for (let day = 20_000; day < 20_007; day++) {
         const sessions = sessionsOn(p, day);
-        expect(sessions).toHaveLength(p.sessionsPerDay);
+        expect(sessions).toHaveLength(isWeekend(day) ? p.weekendSessions : p.sessionsPerDay);
         const dayStart = day * DAY_MS - 7 * 3_600_000;
         for (let i = 0; i < sessions.length; i++) {
           const s = sessions[i]!;
           expect(s.end).toBeGreaterThan(s.start);
           expect(s.start).toBeGreaterThanOrEqual(dayStart + p.wakeHour * 3_600_000);
           expect(s.end).toBeLessThan(dayStart + DAY_MS);
+          expect(s.end).toBeLessThanOrEqual(dayStart + p.sleepHour * 3_600_000);
           if (i > 0) expect(s.start).toBeGreaterThanOrEqual(sessions[i - 1]!.end);
         }
       }
@@ -59,7 +61,7 @@ describe('jadwal online/offline', () => {
   });
 
   it('bot offline saat tengah malam WIB dan online di dalam sesi', () => {
-    const p = makePersona(7);
+    const p = { ...makePersona(7), skipDayChance: 0 };
     const day = 20_000;
     const dayStart = day * DAY_MS - 7 * 3_600_000;
     expect(sessionAt(p, dayStart + 60_000)).toBeNull(); // 00:01 WIB
@@ -165,7 +167,8 @@ function room() {
 
 describe('bot di dalam room', () => {
   const seed = 11;
-  const persona = makePersona(seed);
+  // Bot yang selalu main & selalu bertindak: tes ini menguji mekanisme sesi, bukan kebiasaan acak.
+  const persona: BotPersona = { ...makePersona(seed), skipDayChance: 0, idleChance: 0, weekendSessions: makePersona(seed).sessionsPerDay };
   const username = generateUsername(seed);
 
   function addBot(r: ReturnType<typeof room>, uid = 'bot_a1') {

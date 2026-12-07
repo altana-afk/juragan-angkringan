@@ -15,6 +15,10 @@ import {
   type AdminBotSummary,
   type AdminLibraryBot,
   ADMIN_BOT_INTERESTS,
+  ADMIN_PERSONA_FRACTIONS,
+  ADMIN_PERSONA_LIMITS,
+  ADMIN_PERSONA_MAX_FAVORITES,
+  type AdminPersonaNumberKey,
   ADMIN_MAX_STARTING_CAPITAL,
   type AdminLogEntry,
   type AdminPlayer,
@@ -409,7 +413,11 @@ function botItem(b: AdminBotSummary): HTMLElement {
 function budgetMeter(): HTMLElement | null {
   const bud = state.botBudget;
   if (!bud) return null;
-  const bar = (label: string, used: number, max: number) => {
+  const unlimited = bud.limit === null && bud.guard === null;
+  const bar = (label: string, used: number, max: number | null) => {
+    if (max === null) {
+      return h('div', { class: 'meter' }, h('div', { class: 'meter-label' }, h('span', {}, label), h('span', { class: 'num' }, `${used.toLocaleString('id-ID')} baris`)));
+    }
     const pct = max > 0 ? Math.min(100, Math.round((used / max) * 100)) : 100;
     return h(
       'div',
@@ -421,7 +429,7 @@ function budgetMeter(): HTMLElement | null {
   return h(
     'div',
     { class: 'card' },
-    h('div', { class: 'card-head' }, h('h3', {}, 'Kuota tulis hari ini'), h('span', { class: 'muted small' }, 'Reset 07.00 WIB')),
+    h('div', { class: 'card-head' }, h('h3', {}, unlimited ? 'Tulisan database hari ini' : 'Kuota tulis hari ini'), h('span', { class: 'muted small' }, unlimited ? 'Tanpa batas di VPS' : 'Reset 07.00 WIB')),
     bar('Tulisan bot', bud.botWrites, bud.limit),
     bar('Tulisan seluruh room', bud.roomWrites, bud.guard),
     bud.exhausted ? h('p', { class: 'danger-note' }, 'Kuota habis. Semua bot offline sampai reset.') : null,
@@ -511,34 +519,45 @@ const INTEREST_LABEL: Record<(typeof ADMIN_BOT_INTERESTS)[number], string> = {
 
 /** Isian persona yang bisa dipakai ulang (bot di room & bot storage). `patch()` hanya berisi nilai yang berubah. */
 function personaForm(p: AdminBotPersona): { nodes: Node[]; patch: () => Record<string, unknown> } {
-  const num = (key: keyof AdminBotPersona, label: string, min: number, max: number, step: number) => {
+  // Batas diambil dari ADMIN_PERSONA_LIMITS: sama persis dengan yang diperiksa server.
+  const num = (key: AdminPersonaNumberKey, label: string) => {
+    const [min, max] = ADMIN_PERSONA_LIMITS[key];
+    const step = ADMIN_PERSONA_FRACTIONS.has(key) ? 0.01 : 1;
     const input = h('input', { type: 'number', min: String(min), max: String(max), step: String(step), value: String(p[key]), 'aria-label': label });
     return { key, input, field: h('label', { class: 'field' }, h('span', {}, `${label} (${min}–${max})`), input) };
   };
   const fields = [
-    num('markup', 'Markup harga', 0.5, 2, 0.05),
-    num('restockBelow', 'Masak ulang bila stok di bawah', 1, 30, 1),
-    num('batch', 'Porsi sekali masak', 1, 50, 1),
-    num('wakeHour', 'Jam bangun WIB (sesi tersebar acak setelahnya)', 0, 12, 1),
-    num('sessionsPerDay', 'Sesi online per hari', 1, 6, 1),
-    num('sessionMinutes', 'Lama sesi (menit)', 10, 180, 1),
-    num('tickMinutes', 'Jeda antar tindakan (menit)', 2, 30, 1),
-    num('ambition', 'Peluang langkah strategis', 0, 1, 0.05),
-    num('risk', 'Bagian saldo untuk investasi', 0, 0.9, 0.05),
-    num('maxPlots', 'Plot maksimal', 0, 3, 1),
-    num('maxOwnRecipes', 'Resep sendiri maksimal', 0, 5, 1),
-    num('maxLicenses', 'Resep berlisensi maksimal', 0, 5, 1),
+    num('markup', 'Markup harga'),
+    num('restockBelow', 'Masak ulang bila stok di bawah'),
+    num('batch', 'Porsi sekali masak'),
+    num('spendShare', 'Bagian saldo untuk belanja bahan'),
+    num('wakeHour', 'Jam bangun WIB'),
+    num('sleepHour', 'Jam tidur WIB (24 = tengah malam)'),
+    num('sessionsPerDay', 'Sesi per hari kerja'),
+    num('weekendSessions', 'Sesi per hari Sabtu/Minggu'),
+    num('sessionMinutes', 'Lama sesi (menit)'),
+    num('tickMinutes', 'Jeda antar tindakan (menit)'),
+    num('skipDayChance', 'Peluang tidak main seharian'),
+    num('idleChance', 'Peluang diam saat online (AFK)'),
+    num('tickJitter', 'Variasi jeda tindakan (±)'),
+    num('priceJitter', 'Variasi harga harian (±)'),
+    num('ambition', 'Peluang langkah strategis'),
+    num('risk', 'Bagian saldo untuk investasi'),
+    num('maxPlots', 'Plot maksimal'),
+    num('maxOwnRecipes', 'Resep sendiri maksimal'),
+    num('maxLicenses', 'Resep berlisensi maksimal'),
   ];
   const interests = ADMIN_BOT_INTERESTS.map((k) => {
     const input = h('input', { type: 'number', min: '0', max: '1', step: '0.05', value: String(p.interests[k]), 'aria-label': INTEREST_LABEL[k] });
     return { k, input, field: h('label', { class: 'field' }, h('span', {}, INTEREST_LABEL[k]), input) };
   });
   const favorites = h('input', { value: p.favorites.join(', '), 'aria-label': 'Resep favorit' });
-  const pick = (keys: (keyof AdminBotPersona)[]) => fields.filter((f) => keys.includes(f.key)).map((f) => f.field);
+  const pick = (keys: AdminPersonaNumberKey[]) => fields.filter((f) => keys.includes(f.key)).map((f) => f.field);
   const group = (title: string, hint: string, children: Node[]) => h('fieldset', { class: 'group' }, h('legend', {}, title), h('p', { class: 'muted small' }, hint), h('div', { class: 'group-grid' }, ...children));
   const nodes: Node[] = [
-    group('Dagangan', 'Menu dan cara bot memasak.', [h('label', { class: 'field wide' }, h('span', {}, 'Resep favorit (id, pisahkan koma)'), favorites), ...pick(['markup', 'restockBelow', 'batch'])]),
-    group('Jadwal online', 'Kapan dan seberapa sering bot bermain.', pick(['wakeHour', 'sessionsPerDay', 'sessionMinutes', 'tickMinutes'])),
+    group('Dagangan', 'Menu dan cara bot memasak.', [h('label', { class: 'field wide' }, h('span', {}, `Resep favorit (id, pisahkan koma, maks. ${ADMIN_PERSONA_MAX_FAVORITES})`), favorites), ...pick(['markup', 'restockBelow', 'batch', 'spendShare'])]),
+    group('Jadwal online', 'Kapan dan seberapa sering bot bermain. Sesi tersebar acak di antara jam bangun dan jam tidur.', pick(['wakeHour', 'sleepHour', 'sessionsPerDay', 'weekendSessions', 'sessionMinutes', 'tickMinutes'])),
+    group('Kebiasaan manusia', 'Membuat bot tidak terlalu teratur: kadang libur, kadang diam, harga dan jeda tidak selalu sama.', pick(['skipDayChance', 'idleChance', 'tickJitter', 'priceJitter'])),
     group('Strategi', 'Seberapa berani bot berkembang.', pick(['ambition', 'risk', 'maxPlots', 'maxOwnRecipes', 'maxLicenses'])),
     group('Minat (0–1)', 'Makin tinggi, makin sering bidang itu dipilih.', interests.map((f) => f.field)),
   ];

@@ -52,5 +52,9 @@ describe('WriteMeter', () => {
   it('membaca batas dari env dengan nilai bawaan', () => {
     expect(parseWriteBudget({})).toEqual({ botDaily: 20000, roomGuard: 60000 });
     expect(parseWriteBudget({ BOT_DAILY_WRITES: '500', ROOM_WRITE_GUARD: 'x' })).toEqual({ botDaily: 500, roomGuard: 60000 });
+    // VPS: tanpa env berarti tanpa batas; env yang diisi tetap berlaku.
+    expect(parseWriteBudget({}, null)).toBeNull();
+    expect(parseWriteBudget({ BOT_DAILY_WRITES: '' }, null)).toBeNull();
+    expect(parseWriteBudget({ BOT_DAILY_WRITES: '500' }, null)).toEqual({ botDaily: 500, roomGuard: Number.POSITIVE_INFINITY });
   });
 });

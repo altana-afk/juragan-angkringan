@@ -69,8 +69,12 @@ class NodeRoom {
       setAlarm: async (at) => this.setAlarm(at),
       deleteAll: async () => this.deleteAll(),
       env: mgr.env,
+      // SQLite lokal tidak punya kuota tulis harian seperti Cloudflare: bot tidak dibatasi kecuali env diisi.
+      defaultWriteBudget: null,
     });
-    if (row) this.setAlarm(row.at);
+    // Alarm tersimpan bisa ditunda jauh oleh aturan lama (mis. jatah tulis habis → tunggu 00:00 UTC, warisan
+    // Cloudflare). Saat dimuat, jalankan segera: runBots menghitung ulang jadwal yang benar dari keadaan sekarang.
+    if (row) this.setAlarm(Math.min(row.at, Date.now() + 5_000));
   }
 
   get socketCount(): number {

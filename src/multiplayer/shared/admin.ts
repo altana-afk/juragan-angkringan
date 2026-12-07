@@ -114,8 +114,56 @@ export interface AdminBotPersona {
   maxPlots: number;
   maxOwnRecipes: number;
   maxLicenses: number;
+  sleepHour: number;
+  skipDayChance: number;
+  weekendSessions: number;
+  idleChance: number;
+  tickJitter: number;
+  priceJitter: number;
+  spendShare: number;
   template?: string;
 }
+
+/**
+ * Batas nilai persona bot Multiplayer yang boleh diubah admin. Satu sumber untuk server (validasi patch & template)
+ * dan panel admin (form). Nilai pecahan: markup, ambition, risk, dan semua field yang berakhiran Chance/Jitter/Share.
+ */
+export const ADMIN_PERSONA_LIMITS = {
+  markup: [0.3, 3],
+  restockBelow: [0, 100],
+  batch: [1, 100],
+  wakeHour: [0, 23],
+  /** Jam tidur WIB (1–24, 24 = tengah malam). Harus setelah jam bangun. */
+  sleepHour: [1, 24],
+  sessionsPerDay: [0, 12],
+  /** Sesi per hari pada Sabtu & Minggu (0 = libur main di akhir pekan). */
+  weekendSessions: [0, 12],
+  sessionMinutes: [5, 600],
+  tickMinutes: [1, 60],
+  /** Peluang tidak main sama sekali dalam sehari (sibuk, lupa, libur). */
+  skipDayChance: [0, 0.9],
+  /** Peluang diam (AFK) pada satu giliran saat sedang online. */
+  idleChance: [0, 0.9],
+  /** Variasi jeda antar tindakan: 0 = selalu tepat, 0.9 = ±90%. */
+  tickJitter: [0, 0.9],
+  /** Variasi harga harian per menu: 0 = tetap, 0.3 = ±30% dari harga target. */
+  priceJitter: [0, 0.3],
+  /** Bagian saldo yang dipakai untuk belanja bahan dalam satu giliran. */
+  spendShare: [0.05, 0.9],
+  ambition: [0, 1],
+  risk: [0, 1],
+  maxPlots: [0, 3],
+  maxOwnRecipes: [0, 8],
+  maxLicenses: [0, 5],
+} as const satisfies Record<string, readonly [number, number]>;
+
+export type AdminPersonaNumberKey = keyof typeof ADMIN_PERSONA_LIMITS;
+
+/** Field persona yang bernilai pecahan (lainnya bilangan bulat). */
+export const ADMIN_PERSONA_FRACTIONS: ReadonlySet<AdminPersonaNumberKey> = new Set(['markup', 'ambition', 'risk', 'skipDayChance', 'idleChance', 'tickJitter', 'priceJitter', 'spendShare']);
+
+/** Resep favorit maksimal per bot. */
+export const ADMIN_PERSONA_MAX_FAVORITES = 6;
 
 export interface AdminLogEntry {
   id: number;
@@ -198,9 +246,10 @@ export interface AdminServerInfo {
 /** Pemakaian kuota tulis database room hari ini (UTC) oleh room & bot-botnya. */
 export interface AdminBotBudget {
   botWrites: number;
-  limit: number;
+  /** null = tanpa batas (VPS). */
+  limit: number | null;
   roomWrites: number;
-  guard: number;
+  guard: number | null;
   exhausted: boolean;
 }
 

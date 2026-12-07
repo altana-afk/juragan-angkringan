@@ -172,8 +172,8 @@ Sudah ada:
     bahan lewat kontrak (escrow dalam anggaran `risk`).
   - **Asisten Produksi**: direkrut bila bot punya bangunan produksi, lalu diberi tugas (jual barang hampir
     basi, jaga gudang, beli bahan masukan bangunan).
-  - **Template persona** (`src/multiplayer/shared/botTemplates.ts`, 41 template dalam 5 kelompok:
-    Pedagang, Pengusaha, Investor, Jadwal, Gaya main). Dipilih di panel saat menambah bot; template hanya
+  - **Template persona** (`src/multiplayer/shared/botTemplates.ts`, 57 template dalam 6 kelompok:
+    Pedagang, Pengusaha, Investor, Jadwal, Gaya main, Kehidupan sehari-hari). Dipilih di panel saat menambah bot; template hanya
     menimpa sebagian sifat, sisanya dari seed, jadi dua bot bertemplate sama tetap berbeda.
   - **Jadwal terlihat di panel**: sesi online hari ini & sesi berikutnya. "Jam bangun" = paling awal bot
     boleh online; sesi tersebar acak di slot-slot setelahnya. Di luar sesi bot memang offline.
@@ -248,3 +248,22 @@ lalu memasukkannya ke banyak room tanpa konfigurasi ulang. Bot storage memakai u
 - Menghapus bot dari room tidak menghapus profilnya selama bot masih di storage. Menghapus dari storage tidak
   mengeluarkan bot dari room yang sedang memakainya.
 - Panel: tombol "Storage bot" di atas, "Dari storage…" (pilih beberapa sekaligus) dan "Simpan ke storage" di kartu Bot.
+
+## 2026-12-08 — Bot di VPS: tanpa kuota tulis, kebiasaan seperti manusia
+
+- **Jatah tulis hanya di Cloudflare.** Di VPS (SQLite lokal) bot tidak dibatasi jumlah tulisan, kecuali
+  `BOT_DAILY_WRITES` / `ROOM_WRITE_GUARD` diisi di `/etc/juragan-mp/env`. Saat server menyala, alarm bot yang
+  tersimpan dijalankan dalam 5 detik sehingga penundaan dari aturan lama (tunggu 00.00 UTC) tidak terbawa.
+- **Batas persona dilebarkan** dan menjadi satu sumber untuk server & panel: `ADMIN_PERSONA_LIMITS` di
+  `src/multiplayer/shared/admin.ts` (mis. `tickMinutes` 1–60, `sessionsPerDay` 0–12, `sessionMinutes` 5–600,
+  `markup` 0.3–3, `batch` 1–100, favorit sampai 6 resep).
+- **Kebiasaan baru** (dibangkitkan dari seed untuk bot lama, bisa diubah admin):
+  - `sleepHour`: jam tidur WIB; sesi hanya di antara jam bangun dan jam tidur.
+  - `weekendSessions`: jumlah sesi Sabtu & Minggu (0 = tidak main akhir pekan).
+  - `skipDayChance`: peluang tidak main seharian.
+  - `idleChance`: peluang diam (AFK) satu giliran saat online.
+  - `tickJitter`: variasi jeda antar tindakan (sebelumnya tetap ±20%).
+  - `priceJitter`: variasi harga harian per menu (tetap sepanjang hari).
+  - `spendShare`: bagian saldo untuk belanja bahan per giliran (sebelumnya tetap 30%).
+- 16 template baru di kelompok *Kehidupan sehari-hari* (mahasiswa, pelajar, ibu rumah tangga, pensiunan, shift
+  malam, pemain akhir pekan, cek sebentar, ketagihan, sering ditinggal, musiman, pedagang pasar subuh, dll.).

@@ -25,6 +25,13 @@ export interface BotTemplatePatch {
   maxPlots?: number;
   maxOwnRecipes?: number;
   maxLicenses?: number;
+  sleepHour?: number;
+  skipDayChance?: number;
+  weekendSessions?: number;
+  idleChance?: number;
+  tickJitter?: number;
+  priceJitter?: number;
+  spendShare?: number;
 }
 
 export interface BotTemplate {
@@ -32,7 +39,7 @@ export interface BotTemplate {
   /** Nama singkat untuk daftar pilihan. */
   name: string;
   /** Kelompok tampilan di panel admin. */
-  group: 'Pedagang' | 'Pengusaha' | 'Investor' | 'Jadwal' | 'Gaya main';
+  group: 'Pedagang' | 'Pengusaha' | 'Investor' | 'Jadwal' | 'Gaya main' | 'Kehidupan sehari-hari';
   description: string;
   patch: BotTemplatePatch;
 }
@@ -84,12 +91,12 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
   { id: 'konglomerat', name: 'Konglomerat', group: 'Investor', description: 'Saham, lahan, pegawai, dan kelompok — dengan modal besar.', patch: { ambition: 0.7, risk: 0.6, interests: all(0.4, { shares: 1, land: 0.9, group: 0.8, staff: 0.8 }), maxPlots: 3 } },
 
   // ------------------------------------------------------------------ jadwal online
-  { id: 'pagi_hari', name: 'Orang pagi', group: 'Jadwal', description: 'Bangun pukul 04.00, beberapa sesi pendek.', patch: { wakeHour: 4, sessionsPerDay: 3, sessionMinutes: 30 } },
+  { id: 'pagi_hari', name: 'Orang pagi', group: 'Jadwal', description: 'Bangun pukul 04.00, beberapa sesi pendek, tidur pukul 21.00.', patch: { wakeHour: 4, sleepHour: 21, sessionsPerDay: 3, sessionMinutes: 30 } },
   { id: 'kalong', name: 'Kalong malam', group: 'Jadwal', description: 'Bangun siang (12.00), sesi panjang sampai malam.', patch: { wakeHour: 12, sessionsPerDay: 2, sessionMinutes: 120 } },
   { id: 'sepanjang_hari', name: 'Online sepanjang hari', group: 'Jadwal', description: 'Bangun tengah malam, 6 sesi panjang; sering terlihat online.', patch: { wakeHour: 0, sessionsPerDay: 6, sessionMinutes: 150 } },
-  { id: 'jarang_online', name: 'Jarang online', group: 'Jadwal', description: 'Sekali sehari, sesi singkat. Hemat kuota.', patch: { sessionsPerDay: 1, sessionMinutes: 30, tickMinutes: 5 } },
-  { id: 'pekerja_kantoran', name: 'Pekerja kantoran', group: 'Jadwal', description: 'Online sebelum kerja, istirahat siang, dan malam hari.', patch: { wakeHour: 5, sessionsPerDay: 3, sessionMinutes: 40 } },
-  { id: 'gesit', name: 'Gesit', group: 'Jadwal', description: 'Bertindak tiap 2 menit (paling cepat yang diizinkan) selama online.', patch: { tickMinutes: 2, sessionsPerDay: 3, sessionMinutes: 45 } },
+  { id: 'jarang_online', name: 'Jarang online', group: 'Jadwal', description: 'Sekali sehari, sesi singkat, kadang absen beberapa hari.', patch: { sessionsPerDay: 1, weekendSessions: 1, sessionMinutes: 30, tickMinutes: 5, skipDayChance: 0.35 } },
+  { id: 'pekerja_kantoran', name: 'Pekerja kantoran', group: 'Jadwal', description: 'Online sebelum kerja, istirahat siang, dan malam hari; akhir pekan lebih lama.', patch: { wakeHour: 5, sleepHour: 23, sessionsPerDay: 3, weekendSessions: 4, sessionMinutes: 40, idleChance: 0.15 } },
+  { id: 'gesit', name: 'Gesit', group: 'Jadwal', description: 'Bertindak tiap 1–2 menit selama online, jarang diam.', patch: { tickMinutes: 1, sessionsPerDay: 3, sessionMinutes: 45, idleChance: 0.03, tickJitter: 0.3 } },
   { id: 'santai', name: 'Santai', group: 'Jadwal', description: 'Bertindak tiap 8 menit, sesi panjang.', patch: { tickMinutes: 8, sessionsPerDay: 2, sessionMinutes: 90 } },
 
   // ------------------------------------------------------------------ gaya main
@@ -101,6 +108,24 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
   { id: 'perfeksionis', name: 'Perfeksionis', group: 'Gaya main', description: 'Stok kecil tapi selalu segar, upgrade semua yang bisa.', patch: { batch: 3, restockBelow: 2, markup: 1.25, interests: all(0.2, { upgrade: 1 }) } },
   { id: 'sosialita', name: 'Sosialita', group: 'Gaya main', description: 'Senang berkelompok dan berbagi resep.', patch: { ambition: 0.45, interests: all(0.2, { group: 0.9, recipe: 0.8 }), maxOwnRecipes: 2 } },
   { id: 'meniru_pasar', name: 'Pengikut tren', group: 'Gaya main', description: 'Melisensi resep orang lain dan berpindah ke lokasi ramai.', patch: { ambition: 0.45, interests: all(0.2, { recipe: 0.9, move: 0.7 }), maxOwnRecipes: 0, maxLicenses: 2 } },
+  // ------------------------------------------------------------------ kehidupan sehari-hari (kebiasaan manusia)
+  { id: 'mahasiswa', name: 'Mahasiswa', group: 'Kehidupan sehari-hari', description: 'Bangun siang, main sampai larut, kadang bolos main karena tugas. Harga suka berubah-ubah.', patch: { wakeHour: 9, sleepHour: 24, sessionsPerDay: 3, weekendSessions: 4, sessionMinutes: 60, skipDayChance: 0.15, idleChance: 0.25, tickJitter: 0.6, priceJitter: 0.08, markup: 0.95, spendShare: 0.25 } },
+  { id: 'pelajar_sekolah', name: 'Pelajar sekolah', group: 'Kehidupan sehari-hari', description: 'Hari sekolah main sore & malam saja; akhir pekan main seharian.', patch: { wakeHour: 14, sleepHour: 22, sessionsPerDay: 2, weekendSessions: 5, sessionMinutes: 45, idleChance: 0.2, tickJitter: 0.5, ambition: 0.3, risk: 0.3 } },
+  { id: 'ibu_rumah_tangga', name: 'Ibu rumah tangga', group: 'Kehidupan sehari-hari', description: 'Main di sela pekerjaan rumah: pagi, siang, sore. Belanja hemat, harga teliti.', patch: { wakeHour: 6, sleepHour: 21, sessionsPerDay: 4, weekendSessions: 2, sessionMinutes: 25, idleChance: 0.3, tickJitter: 0.5, spendShare: 0.2, markup: 1.0, risk: 0.2 } },
+  { id: 'pensiunan', name: 'Pensiunan', group: 'Kehidupan sehari-hari', description: 'Online pagi sampai sore dengan tenang, sangat rutin, jarang berinvestasi besar.', patch: { wakeHour: 5, sleepHour: 20, sessionsPerDay: 3, weekendSessions: 3, sessionMinutes: 90, tickMinutes: 6, skipDayChance: 0.03, idleChance: 0.15, tickJitter: 0.25, priceJitter: 0, ambition: 0.2, risk: 0.15 } },
+  { id: 'karyawan_shift_malam', name: 'Karyawan shift malam', group: 'Kehidupan sehari-hari', description: 'Tidur siang, bangun sore, main panjang sampai tengah malam.', patch: { wakeHour: 16, sleepHour: 24, sessionsPerDay: 2, weekendSessions: 2, sessionMinutes: 120, idleChance: 0.12, tickJitter: 0.4 } },
+  { id: 'akhir_pekan', name: 'Pemain akhir pekan', group: 'Kehidupan sehari-hari', description: 'Hampir tidak main hari kerja; Sabtu–Minggu main lama dan belanja besar.', patch: { sessionsPerDay: 0, weekendSessions: 5, wakeHour: 8, sleepHour: 24, sessionMinutes: 90, spendShare: 0.5, ambition: 0.5, risk: 0.5 } },
+  { id: 'cek_sebentar', name: 'Cek sebentar', group: 'Kehidupan sehari-hari', description: 'Buka game berkali-kali sebentar untuk masak ulang, lalu tutup lagi.', patch: { sessionsPerDay: 8, weekendSessions: 8, sessionMinutes: 8, tickMinutes: 2, sleepHour: 23, idleChance: 0.05, tickJitter: 0.3, ambition: 0.2 } },
+  { id: 'kecanduan', name: 'Pemain ketagihan', group: 'Kehidupan sehari-hari', description: 'Hampir selalu online dari pagi sampai larut, jarang diam, rajin mengembangkan usaha.', patch: { wakeHour: 6, sleepHour: 24, sessionsPerDay: 8, weekendSessions: 10, sessionMinutes: 100, tickMinutes: 2, idleChance: 0.04, ambition: 0.6, risk: 0.5, skipDayChance: 0 } },
+  { id: 'sering_afk', name: 'Sering ditinggal', group: 'Kehidupan sehari-hari', description: 'Game dibiarkan terbuka lama tapi jarang disentuh (status online, sedikit tindakan).', patch: { sessionsPerDay: 2, weekendSessions: 2, sessionMinutes: 240, tickMinutes: 6, idleChance: 0.6, tickJitter: 0.8 } },
+  { id: 'musiman', name: 'Pemain musiman', group: 'Kehidupan sehari-hari', description: 'Sering menghilang beberapa hari, lalu kembali main panjang.', patch: { sessionsPerDay: 3, weekendSessions: 4, sessionMinutes: 70, skipDayChance: 0.55, spendShare: 0.45, ambition: 0.45 } },
+  { id: 'pedagang_pasar_subuh', name: 'Pedagang pasar subuh', group: 'Kehidupan sehari-hari', description: 'Aktif dini hari untuk belanja & masak banyak, siang istirahat, tidur sore.', patch: { wakeHour: 2, sleepHour: 19, sessionsPerDay: 3, weekendSessions: 3, sessionMinutes: 60, batch: 20, restockBelow: 10, spendShare: 0.55, interests: all(0.3, { market: 0.9 }) } },
+  { id: 'harga_moody', name: 'Harga sesuai mood', group: 'Kehidupan sehari-hari', description: 'Harga jual naik turun tiap hari tanpa pola; kadang lupa masak ulang.', patch: { priceJitter: 0.25, idleChance: 0.3, restockBelow: 1, tickJitter: 0.7 } },
+  { id: 'teliti_hitung', name: 'Teliti berhitung', group: 'Kehidupan sehari-hari', description: 'Jadwal dan harga sangat konsisten, belanja terukur, tidak pernah AFK.', patch: { priceJitter: 0, idleChance: 0, tickJitter: 0.1, skipDayChance: 0, spendShare: 0.3, markup: 1.05 } },
+  { id: 'boros_belanja', name: 'Boros belanja', group: 'Kehidupan sehari-hari', description: 'Menghabiskan sebagian besar saldo untuk stok dan langkah besar.', patch: { spendShare: 0.8, batch: 25, restockBelow: 15, risk: 0.8, ambition: 0.6 } },
+  { id: 'begadang_akhir_pekan', name: 'Begadang akhir pekan', group: 'Kehidupan sehari-hari', description: 'Hari kerja sesi malam singkat; Sabtu–Minggu begadang sampai tengah malam.', patch: { wakeHour: 7, sleepHour: 24, sessionsPerDay: 1, weekendSessions: 6, sessionMinutes: 75, idleChance: 0.15 } },
+  { id: 'warung_keluarga', name: 'Warung keluarga', group: 'Kehidupan sehari-hari', description: 'Dijaga bergantian: sesi banyak dengan gaya berbeda-beda, harga dan jeda tidak seragam.', patch: { sessionsPerDay: 5, weekendSessions: 6, sessionMinutes: 50, tickJitter: 0.8, priceJitter: 0.1, idleChance: 0.2, interests: all(0.35, { staff: 0.8, upgrade: 0.7 }) } },
+
   { id: 'acak', name: 'Acak (dari seed)', group: 'Gaya main', description: 'Tanpa template: seluruh sifat dari seed bot.', patch: {} },
 ];
 
