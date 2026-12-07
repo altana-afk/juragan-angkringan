@@ -18,7 +18,8 @@
     "mp:dev": "npm --prefix server/multiplayer run db:migrate:local && npm --prefix server/multiplayer run dev",
     "mp:deploy": "npm --prefix server/multiplayer run deploy:dev",
     "mp:admin": "vite --config vite.mpadmin.config.ts",
-    "mp:admin:build": "vite build --config vite.mpadmin.config.ts"
+    "mp:admin:build": "vite build --config vite.mpadmin.config.ts",
+    "spbot:build": "vite build --config vite.spbot.config.ts && node -e \"require('fs').cpSync('tools/sp-bot/deploy','dist-sp-bot',{recursive:true})\""
   },
   "license": "UNLICENSED",
   "dependencies": {

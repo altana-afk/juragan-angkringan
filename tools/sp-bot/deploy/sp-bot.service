@@ -1,0 +1,21 @@
+# systemd: /etc/systemd/system/sp-bot.service
+[Unit]
+Description=Juragan Angkringan - runner bot single player
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=jbot
+WorkingDirectory=/home/jbot/sp-bot
+ExecStart=/usr/bin/node --env-file=/home/jbot/sp-bot/sp-bot.env /home/jbot/sp-bot/main.js
+Restart=always
+RestartSec=15
+# Batas aman: runner memakai < 300 MB untuk ratusan bot.
+MemoryMax=1500M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/jbot/sp-bot/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

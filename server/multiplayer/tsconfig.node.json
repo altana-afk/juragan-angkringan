@@ -1,0 +1,9 @@
+{
+  // Typecheck server Node/VPS (src/node). Konfigurasi utama (tsconfig.json) memakai tipe Cloudflare.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/node", "../../src/multiplayer/shared"],
+  "exclude": []
+}

@@ -27,6 +27,7 @@ import {
 } from '../../src/multiplayer/shared/admin';
 import { MP_CONFIG } from '../../src/multiplayer/shared/config';
 import { BOT_TEMPLATES, BOT_TEMPLATE_BY_ID } from '../../src/multiplayer/shared/botTemplates';
+import { SP_BOT_TEMPLATES, SP_BOT_TEMPLATE_BY_ID, SP_PERSONA_LIMITS, type AdminSpBot, type AdminSpRunner, type SpBotPersona, type SpPersonaKey } from '../../src/multiplayer/shared/spBot';
 import { ADMIN_EVENT_LIMITS, EVENT_DEFS, FESTIVAL_LOCATIONS, TRADE_GOODS, type WorldEvent } from '../../src/multiplayer/shared/events/worldEvents';
 import { GOOD_BY_ID } from '../../src/multiplayer/shared/production/productionRules';
 import { LOCATION_BY_ID, RECIPE_BY_ID } from '../../src/multiplayer/shared/stall/stallRules';
@@ -128,14 +129,14 @@ const state = {
   /** Pesan bila daftar bot gagal dimuat (mis. server belum diperbarui). */
   botsError: null as string | null,
   log: [] as AdminLogEntry[],
-  roomTab: 'players' as 'players' | 'log',
+  roomTab: 'players' as 'players' | 'bots' | 'log',
   loading: false,
 };
 const app = document.getElementById('app')!;
 
 // ------------------------------------------------------------------------------------------- lembar / dialog
 
-function sheet(title: string, body: Node[], onClose?: () => void): () => void {
+function sheet(title: string, body: Node[], onClose?: () => void, size?: 'wide'): () => void {
   const close = () => {
     scrim.remove();
     document.removeEventListener('keydown', esc);
@@ -145,7 +146,7 @@ function sheet(title: string, body: Node[], onClose?: () => void): () => void {
   const scrim = h(
     'div',
     { class: 'scrim', onclick: (e: Event) => e.target === scrim && close() },
-    h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('div', { class: 'sheet-head' }, h('h2', {}, title), h('button', { class: 'btn btn-ghost btn-sm', onclick: close, 'aria-label': 'Tutup' }, '✕')), ...body),
+    h('div', { class: size === 'wide' ? 'sheet wide' : 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('div', { class: 'sheet-head' }, h('h2', {}, title), h('button', { class: 'btn btn-ghost btn-sm', onclick: close, 'aria-label': 'Tutup' }, '✕')), ...body),
   );
   document.body.append(scrim);
   document.addEventListener('keydown', esc);
@@ -234,6 +235,7 @@ function render(): void {
       h('h1', {}, 'Admin Multiplayer'),
       h('span', { class: 'spacer' }),
       h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void openLibrary() }, 'Storage bot'),
+      h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void openSpBots() }, 'Bot single player'),
       h('span', { class: 'who' }, state.adminName),
       h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void signOut() }, 'Keluar'),
     ),
@@ -295,65 +297,107 @@ function wib(ms: number): string {
   return new Date(ms + 7 * 3_600_000).toISOString().slice(11, 16).replace(':', '.');
 }
 
-/** Jadwal online hari ini + sesi berikutnya. Bot memang offline di luar sesi ini (bukan error). */
-function scheduleText(b: AdminBotSummary): string {
-  if (b.paused) return 'dijeda';
-  const today = b.schedule.map((s) => `${wib(s.start)}–${wib(s.end)}`).join(', ');
-  const next = b.online ? `online sampai ${wib(b.sessionEnd)}` : b.nextSession ? `online berikutnya ${wib(b.nextSession)} WIB` : '';
-  return `${next}${today ? ` · sesi hari ini: ${today}` : ''}`;
-}
 
 /** Kartu bot di room: daftar, status online, dan tombol tambah/keluarkan. */
-function botsCard(r: AdminRoomPlayers): HTMLElement {
-  const list = state.bots.length
-    ? h(
-        'ul',
-        { class: 'list' },
-        ...state.bots.map((b) =>
-          h(
-            'li',
-            {},
-            h('span', { class: 'badge' }, b.missing ? 'tidak aktif' : b.paused ? 'dijeda' : b.online ? 'online' : 'offline'),
-            ' ',
-            h('strong', {}, b.username),
-            h(
-              'span',
-              { class: 'muted' },
-              b.missing
-                ? ' · slot ada di lobby, data bot tidak ada di room. Keluarkan lalu tambah lagi.'
-                : ` · ${b.persona?.template ? `${BOT_TEMPLATE_BY_ID.get(b.persona.template)?.name ?? b.persona.template} · ` : ''}${b.favorites.map((f) => RECIPE_BY_ID.get(f)?.name ?? f).join(', ')} · ${b.sessionsPerDay} sesi/hari · ${scheduleText(b)}`,
-            ),
-            ' ',
-            b.missing ? null : h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void pauseBot(b) }, b.paused ? 'Lanjutkan' : 'Jeda'),
-            b.missing || !b.persona ? null : h('button', { class: 'btn btn-ghost btn-sm', onclick: () => openPersona(b) }, 'Persona…'),
-            b.missing || !b.persona || state.library.some((l) => l.uid === b.uid)
-              ? null
-              : h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void importToLibrary(b) }, 'Simpan ke storage'),
-            h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void removeBot(b) }, 'Keluarkan'),
-          ),
-        ),
-      )
-    : h('p', { class: state.botsError ? 'danger-note' : 'empty' }, state.botsError ?? 'Belum ada bot di room ini.');
-  const add =
-    r.room.archived || state.botsError === SERVER_OUTDATED
-      ? null
-      : h(
+/** Status bot sebagai teks + kelas warna (tidak hanya warna: teksnya selalu ikut). */
+function botStatus(b: AdminBotSummary): { text: string; cls: string } {
+  if (b.missing) return { text: 'Tidak aktif', cls: 'warn' };
+  if (b.paused) return { text: 'Dijeda', cls: 'idle' };
+  return b.online ? { text: 'Online', cls: 'on' } : { text: 'Offline', cls: 'idle' };
+}
+
+/** Pasangan label–nilai yang rapi (dipakai kartu bot & storage). */
+function facts(pairs: [string, Child][]): HTMLElement {
+  return h('dl', { class: 'facts' }, ...pairs.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
+}
+
+function sessionChips(b: AdminBotSummary): HTMLElement {
+  const now = Date.now();
+  if (!b.schedule.length) return h('span', { class: 'muted' }, '–');
+  return h(
+    'span',
+    { class: 'chips' },
+    ...b.schedule.map((x) => h('span', { class: `chip${x.start <= now && now < x.end ? ' now' : x.end <= now ? ' past' : ''}` }, `${wib(x.start)}–${wib(x.end)}`)),
+  );
+}
+
+function botItem(b: AdminBotSummary): HTMLElement {
+  const st = botStatus(b);
+  const tpl = b.persona?.template ? (BOT_TEMPLATE_BY_ID.get(b.persona.template)?.name ?? b.persona.template) : 'Persona acak';
+  const inLibrary = state.library.some((l) => l.uid === b.uid);
+  const nextText = b.paused ? 'Dijeda admin' : b.online ? `Online sampai ${wib(b.sessionEnd)} WIB` : b.nextSession ? `${wib(b.nextSession)} WIB` : '–';
+  return h(
+    'li',
+    { class: 'item' },
+    h(
+      'div',
+      { class: 'item-head' },
+      h('span', { class: `status ${st.cls}` }, st.text),
+      h('strong', { class: 'item-name' }, b.username),
+      b.missing ? null : h('span', { class: 'muted' }, tpl),
+      inLibrary ? h('span', { class: 'tag' }, 'Di storage') : null,
+    ),
+    b.missing
+      ? h('p', { class: 'muted small' }, 'Slot ada di lobby, tetapi data bot tidak ada di room. Keluarkan lalu tambah lagi.')
+      : facts([
+          ['Resep favorit', b.favorites.map((f) => RECIPE_BY_ID.get(f)?.name ?? f).join(', ') || '–'],
+          ['Sesi per hari', String(b.sessionsPerDay)],
+          [b.online ? 'Sesi berjalan' : 'Online berikutnya', nextText],
+          ['Jadwal hari ini (WIB)', sessionChips(b)],
+        ]),
+    h(
+      'div',
+      { class: 'item-actions' },
+      b.missing ? null : h('button', { class: 'btn btn-sm', onclick: () => void pauseBot(b) }, b.paused ? 'Lanjutkan' : 'Jeda'),
+      b.missing || !b.persona ? null : h('button', { class: 'btn btn-sm', onclick: () => openPersona(b) }, 'Persona…'),
+      b.missing || !b.persona || inLibrary ? null : h('button', { class: 'btn btn-sm', onclick: () => void importToLibrary(b) }, 'Simpan ke storage'),
+      h('button', { class: 'btn btn-sm btn-danger', onclick: () => void removeBot(b) }, 'Keluarkan'),
+    ),
+  );
+}
+
+/** Pemakaian kuota tulis hari ini sebagai dua meter: jatah bot dan batas room. */
+function budgetMeter(): HTMLElement | null {
+  const bud = state.botBudget;
+  if (!bud) return null;
+  const bar = (label: string, used: number, max: number) => {
+    const pct = max > 0 ? Math.min(100, Math.round((used / max) * 100)) : 100;
+    return h(
+      'div',
+      { class: 'meter' },
+      h('div', { class: 'meter-label' }, h('span', {}, label), h('span', { class: 'num' }, `${used.toLocaleString('id-ID')} / ${max.toLocaleString('id-ID')} baris`)),
+      h('div', { class: `meter-track${pct >= 90 ? ' hot' : ''}`, role: 'meter', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': String(max), 'aria-valuenow': String(used) }, h('span', { style: `width:${pct}%` })),
+    );
+  };
+  return h(
+    'div',
+    { class: 'card' },
+    h('div', { class: 'card-head' }, h('h3', {}, 'Kuota tulis hari ini'), h('span', { class: 'muted small' }, 'Reset 07.00 WIB')),
+    bar('Tulisan bot', bud.botWrites, bud.limit),
+    bar('Tulisan seluruh room', bud.roomWrites, bud.guard),
+    bud.exhausted ? h('p', { class: 'danger-note' }, 'Kuota habis. Semua bot offline sampai reset.') : null,
+  );
+}
+
+function botsTab(r: AdminRoomPlayers): Node[] {
+  const canAdd = !r.room.archived && state.botsError !== SERVER_OUTDATED;
+  const head = h(
+    'div',
+    { class: 'tab-head' },
+    h('p', { class: 'muted small' }, 'Bot memang offline di luar jadwal sesinya. Jadwal tersebar acak setelah jam bangun.'),
+    canAdd
+      ? h(
           'div',
           { class: 'actions' },
-          h('button', { class: 'btn btn-sm', onclick: () => void openAddFromLibrary() }, 'Dari storage…'),
-          ' ',
-          h('button', { class: 'btn btn-ghost btn-sm', onclick: () => openAddBot() }, 'Bot baru…'),
-        );
-  const bud = state.botBudget;
-  const budget = bud
-    ? h(
-        'p',
-        { class: bud.exhausted ? 'danger-note' : 'empty' },
-        `Kuota tulis hari ini (reset 07.00 WIB): bot ${bud.botWrites.toLocaleString('id-ID')}/${bud.limit.toLocaleString('id-ID')} baris, room ${bud.roomWrites.toLocaleString('id-ID')}/${bud.guard.toLocaleString('id-ID')}.` +
-          (bud.exhausted ? ' Kuota habis — bot offline sampai reset.' : ''),
-      )
-    : null;
-  return h('div', { class: 'card' }, h('h3', {}, `Bot (${state.bots.length})`), budget, list, add);
+          h('button', { class: 'btn btn-primary btn-sm', onclick: () => void openAddFromLibrary() }, 'Tambah dari storage…'),
+          h('button', { class: 'btn btn-sm', onclick: () => openAddBot() }, 'Bot baru…'),
+        )
+      : null,
+  );
+  const list = state.bots.length
+    ? h('ul', { class: 'items' }, ...state.bots.map(botItem))
+    : h('p', { class: state.botsError ? 'danger-note' : 'empty' }, state.botsError ?? 'Belum ada bot di room ini.');
+  return [head, budgetMeter(), list].filter((n): n is HTMLElement => n !== null);
 }
 
 /** Tambah satu bot ke room. Username boleh dikosongkan (dibuat otomatis oleh server). */
@@ -426,7 +470,7 @@ function personaForm(p: AdminBotPersona): { nodes: Node[]; patch: () => Record<s
     num('markup', 'Markup harga', 0.5, 2, 0.05),
     num('restockBelow', 'Masak ulang bila stok di bawah', 1, 30, 1),
     num('batch', 'Porsi sekali masak', 1, 50, 1),
-    num('wakeHour', 'Jam bangun WIB — paling awal bot boleh online; sesi tersebar acak setelahnya', 0, 12, 1),
+    num('wakeHour', 'Jam bangun WIB (sesi tersebar acak setelahnya)', 0, 12, 1),
     num('sessionsPerDay', 'Sesi online per hari', 1, 6, 1),
     num('sessionMinutes', 'Lama sesi (menit)', 10, 180, 1),
     num('tickMinutes', 'Jeda antar tindakan (menit)', 2, 30, 1),
@@ -438,10 +482,17 @@ function personaForm(p: AdminBotPersona): { nodes: Node[]; patch: () => Record<s
   ];
   const interests = ADMIN_BOT_INTERESTS.map((k) => {
     const input = h('input', { type: 'number', min: '0', max: '1', step: '0.05', value: String(p.interests[k]), 'aria-label': INTEREST_LABEL[k] });
-    return { k, input, field: h('label', { class: 'field' }, h('span', {}, `Minat: ${INTEREST_LABEL[k]} (0–1)`), input) };
+    return { k, input, field: h('label', { class: 'field' }, h('span', {}, INTEREST_LABEL[k]), input) };
   });
   const favorites = h('input', { value: p.favorites.join(', '), 'aria-label': 'Resep favorit' });
-  const nodes: Node[] = [h('label', { class: 'field' }, h('span', {}, 'Resep favorit (id, pisahkan koma)'), favorites), ...fields.map((f) => f.field), ...interests.map((f) => f.field)];
+  const pick = (keys: (keyof AdminBotPersona)[]) => fields.filter((f) => keys.includes(f.key)).map((f) => f.field);
+  const group = (title: string, hint: string, children: Node[]) => h('fieldset', { class: 'group' }, h('legend', {}, title), h('p', { class: 'muted small' }, hint), h('div', { class: 'group-grid' }, ...children));
+  const nodes: Node[] = [
+    group('Dagangan', 'Menu dan cara bot memasak.', [h('label', { class: 'field wide' }, h('span', {}, 'Resep favorit (id, pisahkan koma)'), favorites), ...pick(['markup', 'restockBelow', 'batch'])]),
+    group('Jadwal online', 'Kapan dan seberapa sering bot bermain.', pick(['wakeHour', 'sessionsPerDay', 'sessionMinutes', 'tickMinutes'])),
+    group('Strategi', 'Seberapa berani bot berkembang.', pick(['ambition', 'risk', 'maxPlots', 'maxOwnRecipes', 'maxLicenses'])),
+    group('Minat (0–1)', 'Makin tinggi, makin sering bidang itu dipilih.', interests.map((f) => f.field)),
+  ];
   const patch = (): Record<string, unknown> => {
     const patch: Record<string, unknown> = {};
     for (const f of fields) if (Number(f.input.value) !== p[f.key]) patch[f.key] = Number(f.input.value);
@@ -460,7 +511,7 @@ function openPersona(b: AdminBotSummary): void {
   const p = b.persona!;
   const form = personaForm(p);
   const btn = h('button', { class: 'btn btn-primary' }, 'Simpan persona');
-  const close = sheet(`Persona ${b.username}`, [h('p', { class: 'muted' }, `Seed ${p.seed}. Perubahan berlaku mulai tindakan berikutnya; jadwal online dihitung ulang.`), ...form.nodes, btn]);
+  const close = sheet(`Persona ${b.username}`, [h('p', { class: 'muted' }, `Seed ${p.seed}. Perubahan berlaku mulai tindakan berikutnya; jadwal online dihitung ulang.`), ...form.nodes, btn], undefined, 'wide');
   btn.addEventListener('click', async () => {
     const patch = form.patch();
     if (!Object.keys(patch).length) return close();
@@ -513,26 +564,43 @@ async function openLibrary(): Promise<void> {
   const list = state.library.length
     ? h(
         'ul',
-        { class: 'list' },
-        ...state.library.map((b) =>
-          h(
+        { class: 'items' },
+        ...state.library.map((b) => {
+          const p = b.persona;
+          return h(
             'li',
-            {},
-            h('strong', {}, b.username),
-            h('span', { class: 'muted' }, ` · ${libraryLine(b)}`),
-            b.rooms.length ? h('span', { class: 'muted small' }, ` (${b.rooms.map(roomName).join(', ')})`) : null,
-            ' ',
-            h('button', { class: 'btn btn-ghost btn-sm', onclick: () => (close(), openLibraryEdit(b)) }, 'Ubah…'),
-            h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void deleteFromLibrary(b, close) }, 'Hapus'),
-          ),
-        ),
+            { class: 'item' },
+            h(
+              'div',
+              { class: 'item-head' },
+              h('strong', { class: 'item-name' }, b.username),
+              h('span', { class: 'muted' }, p.template ? (BOT_TEMPLATE_BY_ID.get(p.template)?.name ?? p.template) : 'Persona kustom'),
+            ),
+            facts([
+              ['Jadwal', `${p.sessionsPerDay} sesi/hari, mulai jam ${p.wakeHour}.00 WIB, ${p.sessionMinutes} menit`],
+              ['Tempo', `1 tindakan tiap ${p.tickMinutes} menit`],
+              ['Modal awal', b.startingCapital === null ? 'Ikut modal awal room' : rp(b.startingCapital)],
+              ['Dipakai di', b.rooms.length ? b.rooms.map(roomName).join(', ') : 'Belum dipakai'],
+            ]),
+            h(
+              'div',
+              { class: 'item-actions' },
+              h('button', { class: 'btn btn-sm', onclick: () => (close(), openLibraryEdit(b)) }, 'Ubah…'),
+              h('button', { class: 'btn btn-sm btn-danger', onclick: () => void deleteFromLibrary(b, close) }, 'Hapus'),
+            ),
+          );
+        }),
       )
-    : h('p', { class: 'empty' }, 'Storage masih kosong. Buat bot baru, atau simpan bot yang sudah ada di room lewat tombol "Simpan ke storage".');
+    : h('p', { class: 'empty' }, 'Storage masih kosong. Buat bot baru di sini, atau buka tab Bot di sebuah room lalu pilih "Simpan ke storage".');
   const close = sheet(`Storage bot (${state.library.length})`, [
-    h('p', { class: 'muted' }, 'Bot di storage dikonfigurasi sekali, lalu bisa dimasukkan ke room mana pun lewat "Dari storage…" di kartu Bot. Bot memakai username yang sama di setiap room.'),
-    h('button', { class: 'btn btn-primary', onclick: () => (close(), openLibraryEdit(null)) }, '+ Bot baru di storage'),
+    h(
+      'div',
+      { class: 'tab-head' },
+      h('p', { class: 'muted small' }, 'Atur sekali, pakai di banyak room lewat tab Bot → "Tambah dari storage". Username sama di setiap room.'),
+      h('button', { class: 'btn btn-primary btn-sm', onclick: () => (close(), openLibraryEdit(null)) }, 'Buat bot baru'),
+    ),
     list,
-  ]);
+  ], undefined, 'wide');
 }
 
 /** Buat (b = null) atau ubah bot storage. */
@@ -551,7 +619,7 @@ function openLibraryEdit(b: AdminLibraryBot | null): void {
     ...(form ? [h('p', { class: 'muted' }, 'Persona (atur setelah template dipilih; persona bisa diubah lagi kapan saja).'), ...form.nodes] : [h('p', { class: 'muted small' }, 'Setelah disimpan, buka "Ubah…" untuk mengatur persona secara rinci.')]),
     b && b.rooms.length ? h('label', { class: 'field check' }, apply, h('span', {}, ` Terapkan juga ke ${b.rooms.length} room yang sedang memakai bot ini`)) : null,
     btn,
-  ].filter((n): n is Node => n !== null));
+  ].filter((n): n is Node => n !== null), undefined, 'wide');
   btn.addEventListener('click', async () => {
     btn.disabled = true;
     try {
@@ -614,11 +682,18 @@ async function openAddFromLibrary(): Promise<void> {
   }
   const roomId = state.roomId!;
   const available = state.library.filter((b) => !b.rooms.includes(roomId));
-  const checks = available.map((b) => ({ b, input: h('input', { type: 'checkbox' }) as HTMLInputElement }));
+  const checks = available.map((b) => ({ b, input: h('input', { type: 'checkbox', 'aria-label': `Pilih ${b.username}` }) as HTMLInputElement }));
   const btn = h('button', { class: 'btn btn-primary' }, 'Masukkan ke room');
   const close = sheet('Tambah dari storage', [
+    h('p', { class: 'muted small' }, 'Centang bot yang ingin dimasukkan. Bot yang sudah ada di room ini tidak ditampilkan.'),
     available.length
-      ? h('ul', { class: 'list' }, ...checks.map(({ b, input }) => h('li', {}, h('label', { class: 'check' }, input, ' ', h('strong', {}, b.username), h('span', { class: 'muted' }, ` · ${libraryLine(b)}`)))))
+      ? h(
+          'ul',
+          { class: 'items' },
+          ...checks.map(({ b, input }) =>
+            h('li', { class: 'item pick' }, h('label', { class: 'pick-label' }, input, h('span', { class: 'row-text' }, h('strong', {}, b.username), h('span', { class: 'muted small' }, libraryLine(b))))),
+          ),
+        )
       : h('p', { class: 'empty' }, state.library.length ? 'Semua bot storage sudah ada di room ini.' : 'Storage masih kosong. Buka "Storage bot" di atas untuk membuat bot.'),
     ...(available.length ? [btn] : []),
   ]);
@@ -637,8 +712,228 @@ async function openAddFromLibrary(): Promise<void> {
       }
     }
     close();
-    toast(errors.length ? `${ok} bot masuk. Gagal — ${errors.join('; ')}` : `${ok} bot masuk ke room.`, errors.length > 0);
+    toast(errors.length ? `${ok} bot masuk. Gagal: ${errors.join('; ')}` : `${ok} bot masuk ke room.`, errors.length > 0);
     await refresh();
+  });
+}
+
+// ------------------------------------------------------------------------------------------- bot single player
+
+const SP_ACTIVITY: Record<string, { text: string; cls: string }> = {
+  playing: { text: 'Sedang main', cls: 'on' },
+  break: { text: 'Rehat sebentar', cls: 'idle' },
+  resting: { text: 'Istirahat', cls: 'idle' },
+  sleeping: { text: 'Tidur', cls: 'idle' },
+  paused: { text: 'Dijeda', cls: 'idle' },
+  error: { text: 'Error', cls: 'warn' },
+};
+
+function spStatus(b: AdminSpBot, now: number): { text: string; cls: string } {
+  if (b.status === 'deleting') return { text: 'Sedang dihapus', cls: 'warn' };
+  if (b.status === 'paused') return SP_ACTIVITY.paused!;
+  // Laporan lebih tua dari 15 menit = runner berhenti / belum menjalankan bot ini.
+  if (!b.report || !b.reportAt || now - b.reportAt > 15 * 60_000) return { text: 'Menunggu runner', cls: 'idle' };
+  return SP_ACTIVITY[b.report.activity] ?? { text: b.report.activity, cls: 'idle' };
+}
+
+function spRunnerLine(runner: AdminSpRunner, now: number): HTMLElement {
+  if (!runner.lastSeenAt) return h('p', { class: 'danger-note' }, 'Runner di VPS belum pernah terhubung. Bot tercatat di sini tetapi belum bermain. Lihat docs/multiplayer/SP_BOT.md untuk memasangnya.');
+  const ago = Math.round((now - runner.lastSeenAt) / 60_000);
+  const stale = ago > 15;
+  return h(
+    'p',
+    { class: stale ? 'danger-note' : 'muted small' },
+    `${stale ? 'Runner tidak melapor' : 'Runner terhubung'} · laporan terakhir ${ago <= 0 ? 'baru saja' : `${ago} menit lalu`}${runner.host ? ` · ${runner.host}` : ''}${runner.version ? ` · ${runner.version}` : ''}`,
+  );
+}
+
+function spSessionChips(b: AdminSpBot, now: number): HTMLElement {
+  if (!b.schedule.length) return h('span', { class: 'muted' }, 'Libur hari ini');
+  return h('span', { class: 'chips' }, ...b.schedule.map((x) => h('span', { class: `chip${x.start <= now && now < x.end ? ' now' : x.end <= now ? ' past' : ''}` }, `${wib(x.start)}–${wib(x.end)}`)));
+}
+
+function spItem(b: AdminSpBot, now: number, reload: () => void): HTMLElement {
+  const st = spStatus(b, now);
+  const rep = b.report;
+  const tpl = b.persona.template ? (SP_BOT_TEMPLATE_BY_ID.get(b.persona.template)?.name ?? b.persona.template) : 'Persona kustom';
+  return h(
+    'li',
+    { class: 'item' },
+    h('div', { class: 'item-head' }, h('span', { class: `status ${st.cls}` }, st.text), h('strong', { class: 'item-name' }, b.username), h('span', { class: 'muted' }, tpl)),
+    facts([
+      ['Hari permainan', rep ? String(rep.day) : '–'],
+      ['Uang', rep ? rp(rep.money) : '–'],
+      ['Rekor pendapatan sehari', rep ? rp(rep.bestDayRevenue) : '–'],
+      ['Dimainkan hari ini', rep ? `${rep.daysToday} / ${b.persona.maxDaysPerRealDay} hari` : `0 / ${b.persona.maxDaysPerRealDay} hari`],
+      ['Sesi hari ini (WIB)', spSessionChips(b, now)],
+    ]),
+    rep?.error ? h('p', { class: 'danger-note' }, `Error terakhir: ${rep.error}`) : null,
+    b.status === 'deleting'
+      ? h('p', { class: 'muted small' }, 'Runner akan menghapus akun leaderboard & save bot ini pada putaran berikutnya.')
+      : h(
+          'div',
+          { class: 'item-actions' },
+          h('button', { class: 'btn btn-sm', onclick: () => void spPause(b, reload) }, b.status === 'paused' ? 'Lanjutkan' : 'Jeda'),
+          h('button', { class: 'btn btn-sm', onclick: () => openSpPersona(b, reload) }, 'Persona…'),
+          h('button', { class: 'btn btn-sm btn-danger', onclick: () => void spDelete(b, reload) }, 'Hapus…'),
+        ),
+  );
+}
+
+/** Daftar & kontrol bot single player. */
+async function openSpBots(): Promise<void> {
+  const body = h('div', { class: 'tab-body' }, h('p', { class: 'muted' }, 'Memuat…'));
+  const close = sheet('Bot single player', [body], undefined, 'wide');
+  const load = async () => {
+    let data: { bots: AdminSpBot[]; runner: AdminSpRunner; serverNow: number };
+    try {
+      data = await api('GET', '/api/admin/sp-bots');
+    } catch (e) {
+      body.replaceChildren(h('p', { class: 'danger-note' }, botErrorMessage(e)), h('button', { class: 'btn btn-sm', onclick: () => void load() }, 'Coba lagi'));
+      return;
+    }
+    const now = data.serverNow;
+    const count = (pred: (b: AdminSpBot) => boolean) => data.bots.filter(pred).length;
+    const playing = count((b) => spStatus(b, now).text === 'Sedang main');
+    // Form tambah
+    const qty = h('input', { type: 'number', min: '1', max: '50', value: '1', 'aria-label': 'Jumlah bot' }) as HTMLInputElement;
+    const tpl = h('select', { 'aria-label': 'Template persona' }, ...SP_BOT_TEMPLATES.map((t) => h('option', { value: t.id }, t.name))) as HTMLSelectElement;
+    const desc = h('p', { class: 'muted small' }, SP_BOT_TEMPLATES[0]!.description);
+    tpl.addEventListener('change', () => (desc.textContent = SP_BOT_TEMPLATE_BY_ID.get(tpl.value)?.description ?? ''));
+    const name = h('input', { maxlength: '16', placeholder: 'Kosongkan untuk otomatis', autocomplete: 'off', 'aria-label': 'Username (hanya untuk 1 bot)' }) as HTMLInputElement;
+    const addBtn = h('button', { class: 'btn btn-primary' }, 'Tambah bot');
+    addBtn.addEventListener('click', async () => {
+      addBtn.disabled = true;
+      try {
+        const n = Number(qty.value);
+        const r = await api<{ bots: AdminSpBot[] }>('POST', '/api/admin/sp-bots', { count: n, template: tpl.value, ...(name.value.trim() ? { username: name.value.trim() } : {}) });
+        toast(`${r.bots.length} bot ditambahkan: ${r.bots.map((b) => b.username).join(', ')}.`);
+        await load();
+      } catch (e) {
+        toast(botErrorMessage(e), true);
+        addBtn.disabled = false;
+      }
+    });
+    body.replaceChildren(
+      spRunnerLine(data.runner, now),
+      h(
+        'dl',
+        { class: 'stats' },
+        h('div', {}, h('dt', {}, 'Total bot'), h('dd', { class: 'num' }, String(data.bots.length))),
+        h('div', {}, h('dt', {}, 'Sedang main'), h('dd', { class: 'num' }, String(playing))),
+        h('div', {}, h('dt', {}, 'Dijeda'), h('dd', { class: 'num' }, String(count((b) => b.status === 'paused')))),
+        h('div', {}, h('dt', {}, 'Menunggu dihapus'), h('dd', { class: 'num' }, String(count((b) => b.status === 'deleting')))),
+      ),
+      h(
+        'fieldset',
+        { class: 'group' },
+        h('legend', {}, 'Tambah bot'),
+        h('p', { class: 'muted small' }, 'Setiap bot mendapat username, persona, dan jadwal istirahat sendiri. Template hanya titik awal; persona tiap bot tetap berbeda.'),
+        h(
+          'div',
+          { class: 'group-grid' },
+          h('label', { class: 'field' }, h('span', {}, 'Jumlah (1–50)'), qty),
+          h('label', { class: 'field' }, h('span', {}, `Template (${SP_BOT_TEMPLATES.length})`), tpl),
+          h('label', { class: 'field' }, h('span', {}, 'Username (hanya untuk 1 bot)'), name),
+        ),
+        desc,
+        addBtn,
+      ),
+      data.bots.length
+        ? h('ul', { class: 'items' }, ...data.bots.map((b) => spItem(b, now, () => void load())))
+        : h('p', { class: 'empty' }, 'Belum ada bot single player.'),
+      h('button', { class: 'btn btn-sm', onclick: () => void load() }, 'Muat ulang'),
+    );
+  };
+  void load();
+  // Muat ulang otomatis tiap 30 detik selama panel terbuka (dilewati saat admin sedang mengisi form).
+  const timer = setInterval(() => {
+    if (!body.isConnected) return clearInterval(timer);
+    const active = document.activeElement;
+    const typing = active instanceof HTMLInputElement || active instanceof HTMLSelectElement;
+    if (!typing && document.visibilityState === 'visible' && document.querySelectorAll('.sheet').length <= 1) void load();
+  }, 30_000);
+  void close;
+}
+
+async function spPause(b: AdminSpBot, reload: () => void): Promise<void> {
+  try {
+    await api('POST', `/api/admin/sp-bots/${b.id}/pause`, { paused: b.status !== 'paused' });
+    toast(b.status === 'paused' ? `${b.username} dilanjutkan.` : `${b.username} dijeda.`);
+    reload();
+  } catch (e) {
+    toast(botErrorMessage(e), true);
+  }
+}
+
+async function spDelete(b: AdminSpBot, reload: () => void): Promise<void> {
+  if (!(await confirmDanger('Hapus bot single player?', `${b.username} dihapus penuh: nama & rekornya hilang dari leaderboard, save-nya di VPS dihapus, dan username bisa dipakai lagi. Tidak bisa dibatalkan.`, 'Hapus', b.username))) return;
+  try {
+    await api('POST', `/api/admin/sp-bots/${b.id}/delete`);
+    toast(`${b.username} akan dihapus runner pada putaran berikutnya.`);
+    reload();
+  } catch (e) {
+    toast(botErrorMessage(e), true);
+  }
+}
+
+const SP_GROUPS: { title: string; hint: string; keys: SpPersonaKey[] }[] = [
+  { title: 'Cara bermain', hint: 'Menentukan seberapa jago & gaya dagangnya.', keys: ['skill', 'priceFactor', 'stockBias', 'upgradeAppetite', 'cashReserve'] },
+  { title: 'Jadwal & istirahat', hint: 'Bot hanya bermain di dalam sesi; di luar itu tidur atau istirahat.', keys: ['wakeHour', 'sleepHour', 'sessionsPerDay', 'sessionMinutes', 'restDaysPerWeek'] },
+  { title: 'Tempo', hint: 'Seberapa cepat bot memainkan hari permainan.', keys: ['dayPaceMinutes', 'breakChance', 'maxDaysPerRealDay'] },
+];
+
+function openSpPersona(b: AdminSpBot, reload: () => void): void {
+  const p = b.persona;
+  const tpl = h('select', { 'aria-label': 'Ganti template' }, h('option', { value: '' }, 'Tidak diganti'), ...SP_BOT_TEMPLATES.map((t) => h('option', { value: t.id }, t.name))) as HTMLSelectElement;
+  const inputs = new Map<SpPersonaKey, HTMLInputElement>();
+  const groups = SP_GROUPS.map((g) =>
+    h(
+      'fieldset',
+      { class: 'group' },
+      h('legend', {}, g.title),
+      h('p', { class: 'muted small' }, g.hint),
+      h(
+        'div',
+        { class: 'group-grid' },
+        ...g.keys.map((k) => {
+          const lim = SP_PERSONA_LIMITS[k];
+          const input = h('input', { type: 'number', min: String(lim.min), max: String(lim.max), step: lim.int ? (k === 'cashReserve' ? '10000' : '1') : '0.05', value: String(p[k]), 'aria-label': lim.label }) as HTMLInputElement;
+          inputs.set(k, input);
+          return h('label', { class: 'field' }, h('span', {}, `${lim.label} (${lim.min}–${lim.max})`), input, lim.hint ? h('small', { class: 'muted' }, lim.hint) : null);
+        }),
+      ),
+    ),
+  );
+  const btn = h('button', { class: 'btn btn-primary' }, 'Simpan persona');
+  const close = sheet(
+    `Persona ${b.username}`,
+    [
+      h('p', { class: 'muted small' }, `Seed ${p.seed}. Perubahan dipakai runner paling lambat satu menit lagi; jadwal hari ini dihitung ulang.`),
+      h('label', { class: 'field' }, h('span', {}, 'Ganti template (menimpa nilai di bawah)'), tpl),
+      ...groups,
+      btn,
+    ],
+    undefined,
+    'wide',
+  );
+  btn.addEventListener('click', async () => {
+    const patch: Record<string, number> = {};
+    for (const [k, input] of inputs) if (Number(input.value) !== (p as SpBotPersona)[k]) patch[k] = Number(input.value);
+    const body: Record<string, unknown> = {};
+    if (tpl.value) body.template = tpl.value;
+    else if (Object.keys(patch).length) body.patch = patch;
+    else return close();
+    btn.disabled = true;
+    try {
+      await api('POST', `/api/admin/sp-bots/${b.id}/persona`, body);
+      toast(`Persona ${b.username} disimpan.`);
+      close();
+      reload();
+    } catch (e) {
+      toast(botErrorMessage(e), true);
+      btn.disabled = false;
+    }
   });
 }
 
@@ -661,27 +956,24 @@ function roomPane(): HTMLElement {
   const info = h(
     'div',
     { class: 'card' },
-    h('div', { class: 'sheet-head' }, h('h2', {}, r.room.name), r.room.archived ? h('span', { class: 'badge warn' }, 'Diarsipkan') : null),
+    h('div', { class: 'room-title' }, h('h2', {}, r.room.name), h('span', { class: 'muted small num' }, r.room.id), r.room.archived ? h('span', { class: 'status warn' }, 'Diarsipkan') : null),
     h(
       'dl',
-      { class: 'kv' },
-      h('dt', {}, 'ID'),
-      h('dd', {}, r.room.id),
-      h('dt', {}, 'Pemain'),
-      h('dd', {}, `${r.players.length}/${r.room.capacity} · ${online} online`),
-      h('dt', {}, 'Modal awal'),
-      h('dd', {}, rp(r.room.startingCapital)),
-      ...(meta ? [h('dt', {}, 'Dibuat'), h('dd', {}, when(meta.createdAt)), h('dt', {}, 'Terakhir aktif'), h('dd', {}, when(meta.lastActiveAt))] : []),
+      { class: 'stats' },
+      h('div', {}, h('dt', {}, 'Anggota'), h('dd', { class: 'num' }, `${r.players.length} / ${r.room.capacity}`)),
+      h('div', {}, h('dt', {}, 'Online'), h('dd', { class: 'num' }, String(online))),
+      h('div', {}, h('dt', {}, 'Modal awal'), h('dd', { class: 'num' }, rp(r.room.startingCapital))),
+      ...(meta ? [h('div', {}, h('dt', {}, 'Terakhir aktif'), h('dd', {}, when(meta.lastActiveAt))), h('div', {}, h('dt', {}, 'Dibuat'), h('dd', {}, when(meta.createdAt)))] : []),
     ),
     h(
       'div',
       { class: 'actions' },
+      h('button', { class: 'btn btn-sm', onclick: () => void refresh() }, 'Muat ulang'),
+      r.room.archived ? null : h('button', { class: 'btn btn-sm', onclick: () => void openEvents() }, 'Event dunia…'),
+      r.room.archived ? null : h('button', { class: 'btn btn-sm', onclick: () => openRewind() }, 'Pulihkan ke waktu…'),
       r.room.archived
-        ? h('button', { class: 'btn btn-primary', onclick: () => void restoreRoom() }, 'Pulihkan room')
-        : h('button', { class: 'btn btn-danger', onclick: () => void archiveRoom() }, 'Hapus room…'),
-      r.room.archived ? null : h('button', { class: 'btn', onclick: () => void openEvents() }, 'Event dunia…'),
-      r.room.archived ? null : h('button', { class: 'btn', onclick: () => openRewind() }, 'Pulihkan ke waktu…'),
-      h('button', { class: 'btn', onclick: () => void refresh() }, 'Muat ulang'),
+        ? h('button', { class: 'btn btn-primary btn-sm', onclick: () => void restoreRoom() }, 'Pulihkan room')
+        : h('button', { class: 'btn btn-danger btn-sm', onclick: () => void archiveRoom() }, 'Hapus room…'),
     ),
   );
   const players = r.players.length
@@ -691,18 +983,44 @@ function roomPane(): HTMLElement {
     ? h(
         'ul',
         { class: 'log' },
-        ...state.log.map((e) => h('li', {}, h('time', {}, when(e.at)), h('span', {}, `${ACTION_LABELS[e.action] ?? e.action}${e.targetUid ? ` · ${r.players.find((p) => p.uid === e.targetUid)?.username ?? e.targetUid}` : ''}${e.detail ? ` · ${summarizeDetail(e.detail)}` : ''}`))),
+        ...state.log.map((e) =>
+          h(
+            'li',
+            {},
+            h('time', {}, when(e.at)),
+            h(
+              'span',
+              {},
+              h('strong', {}, ACTION_LABELS[e.action] ?? e.action),
+              e.targetUid ? ` · ${r.players.find((p) => p.uid === e.targetUid)?.username ?? e.targetUid}` : '',
+              e.detail && summarizeDetail(e.detail) ? h('span', { class: 'muted' }, ` · ${summarizeDetail(e.detail)}`) : null,
+            ),
+          ),
+        ),
       )
     : h('p', { class: 'empty' }, 'Belum ada aksi admin di room ini.');
+  const humans = r.players.filter((p) => !p.bot).length;
+  const tabs: [typeof state.roomTab, string][] = [
+    ['players', `Pemain (${r.players.length})`],
+    ['bots', `Bot (${state.bots.length})`],
+    ['log', 'Log admin'],
+  ];
+  const body: Node[] =
+    state.roomTab === 'bots'
+      ? botsTab(r)
+      : state.roomTab === 'log'
+        ? [h('div', { class: 'card' }, log)]
+        : [h('p', { class: 'muted small' }, `${humans} pemain asli, ${r.players.length - humans} bot. Pilih nama untuk mengelola saldo, plot, larangan, atau reset.`), players];
   return h(
     'section',
-    { class: 'pane', 'aria-label': 'Detail room' },
+    { class: 'pane room-pane', 'aria-label': 'Detail room' },
+    info,
     h(
       'div',
-      { class: 'detail-grid' },
-      h('div', { class: 'pane', style: 'padding:0' }, info, h('div', { class: 'card' }, h('h3', {}, `Pemain (${r.players.length})`), players), botsCard(r)),
-      h('div', { class: 'card' }, h('h3', {}, 'Log admin'), log),
+      { class: 'seg', role: 'tablist', 'aria-label': 'Bagian room' },
+      ...tabs.map(([id, label]) => h('button', { role: 'tab', 'aria-selected': String(state.roomTab === id), onclick: () => ((state.roomTab = id), render()) }, label)),
     ),
+    h('div', { class: 'tab-body', role: 'tabpanel' }, ...body),
   );
 }
 
@@ -723,14 +1041,30 @@ const ACTION_LABELS: Record<string, string> = {
   event_stop: 'Event dihentikan',
   event_auto: 'Jadwal event otomatis',
   room_rewind: 'Room dipulihkan ke waktu lampau',
+  bot_add: 'Bot ditambahkan',
+  bot_remove: 'Bot dikeluarkan',
+  bot_delete: 'Bot dihapus',
+  bot_pause: 'Bot dijeda/dilanjutkan',
+  bot_persona: 'Persona bot diubah',
+  bot_library_add: 'Bot dibuat di storage',
+  bot_library_import: 'Bot disimpan ke storage',
+  bot_library_update: 'Bot storage diubah',
+  bot_library_delete: 'Bot dihapus dari storage',
+  sp_bot_add: 'Bot single player ditambahkan',
+  sp_bot_pause: 'Bot single player dijeda',
+  sp_bot_resume: 'Bot single player dilanjutkan',
+  sp_bot_persona: 'Persona bot single player diubah',
+  sp_bot_delete: 'Bot single player dihapus',
 };
+const DETAIL_LABELS: Record<string, string> = { count: 'jumlah bot', username: 'nama', library: 'dari storage', template: 'template', seed: 'seed', startingCapital: 'modal', delta: 'jumlah', note: 'catatan', reason: 'alasan' };
 
 function summarizeDetail(json: string): string {
   try {
-    const d = JSON.parse(json) as Record<string, unknown>;
+    const d = JSON.parse(json) as Record<string, unknown> | null;
+    if (!d || typeof d !== 'object') return '';
     return Object.entries(d)
-      .filter(([, v]) => v !== null && v !== undefined && v !== '')
-      .map(([k, v]) => `${k}: ${typeof v === 'number' && /delta|capital/i.test(k) ? rp(v) : String(v)}`)
+      .filter(([k, v]) => v !== null && v !== undefined && v !== '' && k !== 'seed')
+      .map(([k, v]) => (v === true ? (DETAIL_LABELS[k] ?? k) : `${DETAIL_LABELS[k] ?? k}: ${typeof v === 'number' && /delta|capital/i.test(k) ? rp(v) : String(v)}`))
       .join(', ')
       .slice(0, 120);
   } catch {

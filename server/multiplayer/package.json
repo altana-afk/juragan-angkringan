@@ -2,18 +2,28 @@
   "name": "juragan-angkringan-multiplayer-server",
   "private": true,
   "type": "module",
-  "description": "Server Multiplayer Juragan Angkringan (Cloudflare Workers + Durable Objects + D1). Terpisah dari game Single-player.",
+  "description": "Server Multiplayer Juragan Angkringan: Cloudflare Workers + Durable Objects + D1, dan versi Node.js + SQLite untuk VPS (src/node). Terpisah dari game Single-player.",
   "scripts": {
     "dev": "wrangler dev --local --port 8788",
     "db:migrate:local": "wrangler d1 migrations apply juragan_mp_dev --local",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "test:e2e": "node test/e2e-two-clients.mjs",
     "test:load": "node test/load.mjs",
-    "deploy:dev": "wrangler d1 migrations apply juragan_mp_dev --remote --env dev && wrangler deploy --env dev"
+    "deploy:dev": "wrangler d1 migrations apply juragan_mp_dev --remote --env dev && wrangler deploy --env dev",
+    "dev:node": "node scripts/dev-node.mjs",
+    "build:node": "node scripts/build-node.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261201.1",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
     "wrangler": "^4.170.0"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "ws": "^8.23.1"
   }
 }

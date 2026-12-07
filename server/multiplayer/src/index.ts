@@ -3,6 +3,7 @@
  * Semua alamat di bawah /api/. Logika ada di LobbyApi (HTTP) dan RoomDO (WebSocket per room).
  */
 import { LobbyApi, type RoomGateway } from './api/LobbyApi';
+import { MigrationApi } from './api/MigrationApi';
 import { FirebaseVerifier } from './auth/identity';
 import { firestoreUsernameFetcher } from './auth/username';
 import { ConfigError, parseConfig, type ServerConfig } from './config';
@@ -74,6 +75,13 @@ function build(env: Env): LobbyApi {
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    // Ekspor pindah server (docs/multiplayer/VPS_DEPLOYMENT.md): hanya aktif bila secret MIGRATION_SECRET dipasang.
+    const migrated = await new MigrationApi({
+      secret: (env.MIGRATION_SECRET ?? '').trim(),
+      db: env.DB as unknown as D1Like,
+      roomExport: (roomId) => env.ROOM.get(env.ROOM.idFromName(roomId)).fetch('https://room/export'),
+    }).handle(req);
+    if (migrated) return migrated;
     let api: LobbyApi;
     try {
       api = build(env);

@@ -19,6 +19,8 @@ export interface RawEnv {
   BOT_DAILY_WRITES?: string;
   /** Bot berhenti bila room sudah menulis sebanyak ini hari ini (default 60000). */
   ROOM_WRITE_GUARD?: string;
+  /** Secret runner bot single player di VPS (≥ 32 karakter). Kosong = runner ditolak. */
+  SP_BOT_SECRET?: string;
 }
 
 export interface ServerConfig {
@@ -31,6 +33,7 @@ export interface ServerConfig {
   timeScale: number;
   maxActiveRooms: number;
   adminUids: Set<string>;
+  spBotSecret: string;
 }
 
 export class ConfigError extends Error {}
@@ -66,5 +69,6 @@ export function parseConfig(env: RawEnv): ServerConfig {
         .map((s) => s.trim())
         .filter(Boolean),
     ),
+    spBotSecret: (env.SP_BOT_SECRET ?? '').trim(),
   };
 }

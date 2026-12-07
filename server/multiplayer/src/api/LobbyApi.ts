@@ -92,6 +92,9 @@ export class LobbyApi {
     if (m === 'GET' && path === '/api/health') return json({ ok: true, environment: this.deps.config.environment, protocol: MP_CONFIG.protocolVersion, serverNow: this.now() });
     if (m === 'GET' && path === '/api/time') return json({ serverNow: this.now() });
     if (m === 'POST' && path === '/api/dev/token') return this.devToken(req);
+    // Runner bot single player di VPS (SP_BOT_SECRET, bukan login pemain).
+    const runner = await this.admin.sp.runner(req, path);
+    if (runner) return runner;
 
     const wsMatch = /^\/api\/rooms\/([a-z0-9]{10})\/ws$/.exec(path);
     if (m === 'GET' && wsMatch) return this.websocket(req, wsMatch[1]!, url);

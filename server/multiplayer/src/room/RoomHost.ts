@@ -1,0 +1,271 @@
+/**
+ * Logika satu room yang tidak bergantung pada platform: rute HTTP internal (init, anggota, admin, bot),
+ * penerimaan WebSocket, dan "alarm" bot. Dipakai oleh dua pembungkus:
+ *
+ * - `RoomDO` (Cloudflare Durable Object): soket Hibernation API, alarm DO, storage DO.
+ * - `NodeRoom` (server VPS, src/node/rooms.ts): soket `ws`, alarm = timer, SQLite per room (better-sqlite3).
+ *
+ * Pembungkus menyediakan `RoomPlatform`; semua aturan room tetap di sini agar kedua server berperilaku sama.
+ */
+import { dumpSync, type RoomDump } from '../db/dump';
+import type { RoomStorageLike, SqlLike } from '../db/types';
+import type { LobbyStore } from '../lobby/LobbyStore';
+import { addBot, deleteBot, hasBots, kickBot, listBots, removeBot, runBots, setBotPaused, updateBotPersona } from './BotRunner';
+import { isBotUid, RoomAdmin } from './RoomAdmin';
+import { RoomCore, type RoomConn, type RoomInit } from './RoomCore';
+import { parseWriteBudget, WriteMeter, type WriteBudget } from './WriteMeter';
+
+export interface RoomPlatform {
+  /** Penyimpanan SQL milik room ini. */
+  storage: RoomStorageLike;
+  /** Database global (lobby). */
+  lobby: () => LobbyStore;
+  /** Semua koneksi WebSocket room yang masih terbuka. */
+  sockets(): RoomConn[];
+  getAlarm(): Promise<number | null>;
+  setAlarm(at: number): Promise<void>;
+  /** Hapus permanen seluruh data room (soket sudah ditutup sebelumnya). */
+  deleteAll(): Promise<void>;
+  /** Variabel lingkungan untuk jatah tulis bot (BOT_DAILY_WRITES, ROOM_WRITE_GUARD). */
+  env: Record<string, string | undefined>;
+}
+
+export interface SocketIdentity {
+  uid: string;
+  username: string;
+}
+
+export class RoomHost {
+  readonly core: RoomCore;
+  private readonly admin: RoomAdmin;
+  private pending: Promise<unknown>[] = [];
+  private readonly meter: WriteMeter;
+  private readonly budget: WriteBudget;
+  /** Cache uid bot yang punya slot di database lobby (dibaca tiap 5 menit, bukan tiap alarm). */
+  private assignedCache: { at: number; uids: Set<string> } | null = null;
+
+  constructor(private readonly p: RoomPlatform) {
+    this.meter = new WriteMeter(p.storage);
+    this.budget = parseWriteBudget(p.env);
+    const storage = this.meter.storage;
+    this.core = new RoomCore(storage, () => p.sockets(), Date.now, {
+      onOnlineChange: (online) => {
+        const roomId = this.core.roomInfo().id;
+        if (!roomId) return;
+        this.pending.push(
+          p
+            .lobby()
+            .setOnline(roomId, online, Date.now())
+            .catch((e) => console.error('online_update_failed', e)),
+        );
+      },
+    });
+    this.admin = new RoomAdmin(this.core, storage);
+  }
+
+  private sqlStore(): SqlLike {
+    return this.meter.storage.sql;
+  }
+
+  /**
+   * Pastikan alarm bot terjadwal bila room punya bot. Alarm bisa hilang setelah room diarsipkan lalu dipulihkan,
+   * pemulihan titik-waktu, atau alarm yang gagal berulang kali; tanpa ini bot berhenti selamanya.
+   */
+  async ensureBotAlarm(): Promise<void> {
+    if (!this.core.isInitialized() || this.core.isArchived() || !hasBots(this.sqlStore())) return;
+    if ((await this.p.getAlarm()) === null) await this.p.setAlarm(Date.now() + 1000);
+  }
+
+  /** Tunggu tulisan ke database lobby yang dipicu event room (status online). */
+  async settle(): Promise<void> {
+    if (this.pending.length) await Promise.allSettled(this.pending.splice(0));
+  }
+
+  /** Rute internal selain `/connect` dan `/admin/rewind` (keduanya khusus platform). */
+  async handle(req: Request, url: URL): Promise<Response> {
+    if (req.method === 'POST' && url.pathname === '/init') {
+      const info = (await req.json()) as RoomInit;
+      return Response.json(this.core.init(info));
+    }
+    if (req.method === 'POST' && url.pathname === '/member') {
+      const body = (await req.json()) as { uid: string; username: string };
+      return Response.json(this.core.registerMember(body.uid, body.username));
+    }
+    if (req.method === 'GET' && url.pathname === '/usage') {
+      return Response.json({ room: this.core.roomInfo(), online: this.core.onlineCount(), worldNow: this.core.worldNow(), usage: this.core.usageReport(14) });
+    }
+    if (req.method === 'GET' && url.pathname === '/export') {
+      // Pindah server (lobby → MigrationApi). Dibaca sekaligus tanpa jeda → snapshot konsisten.
+      if (!this.core.isInitialized()) return new Response('room_missing', { status: 404 });
+      const raw = this.p.storage.sql;
+      const dump = dumpSync((q) => raw.exec<Record<string, unknown>>(q).toArray());
+      const body: RoomDump = { ...dump, alarm: await this.p.getAlarm() };
+      return Response.json(body, { headers: { 'Cache-Control': 'no-store' } });
+    }
+    if (req.method === 'GET' && url.pathname === '/ban') {
+      const ban = this.core.isInitialized() ? this.core.banOf(url.searchParams.get('uid') ?? '') : null;
+      return Response.json({ ban, archived: this.core.isArchived() });
+    }
+    if (url.pathname.startsWith('/admin/')) {
+      const res = await this.adminRoute(req, url);
+      await this.settle();
+      return res;
+    }
+    return new Response('not found', { status: 404 });
+  }
+
+  /**
+   * Periksa permintaan WebSocket (identitas sudah diverifikasi lobby, dikirim lewat header X-MP-*).
+   * Mengembalikan identitas bila boleh masuk, atau Response penolakan.
+   */
+  admitSocket(headers: Headers): SocketIdentity | Response {
+    if (headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('expected websocket', { status: 426 });
+    const uid = headers.get('X-MP-Uid') ?? '';
+    const username = headers.get('X-MP-Username') ?? '';
+    const nonce = headers.get('X-MP-Nonce') ?? '';
+    if (!uid || !username || !nonce) return new Response('missing identity', { status: 400 });
+    const admitted = this.core.admit(nonce, uid);
+    if (admitted !== 'ok') return new Response(admitted, { status: admitted === 'room_missing' ? 404 : 403 });
+    return { uid, username };
+  }
+
+  /** Soket sudah diterima platform → daftarkan ke room. */
+  async socketAccepted(conn: RoomConn, who: SocketIdentity): Promise<void> {
+    this.core.accept(conn, who);
+    await this.ensureBotAlarm();
+    await this.settle();
+  }
+
+  async socketMessage(conn: RoomConn, message: string | ArrayBuffer): Promise<void> {
+    this.core.message(conn, message);
+    await this.settle();
+  }
+
+  async socketClosed(conn: RoomConn): Promise<void> {
+    this.core.closed(conn);
+    await this.settle();
+  }
+
+  /** Perintah admin dari lobby (uid admin sudah diverifikasi di sana, dikirim lewat X-MP-Admin). */
+  private async adminRoute(req: Request, url: URL): Promise<Response> {
+    const adminUid = req.headers.get('X-MP-Admin') ?? '';
+    if (!adminUid) return new Response('missing admin', { status: 400 });
+    if (url.pathname === '/admin/purge') {
+      // Hapus permanen seluruh data room (dipanggil setelah 7 hari diarsipkan).
+      for (const ws of this.p.sockets()) {
+        try {
+          ws.close(4010, 'room_closed');
+        } catch {
+          /* abaikan */
+        }
+      }
+      await this.p.deleteAll();
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === '/admin/rewind') return Response.json({ ok: false, error: 'unsupported' }, { status: 501 });
+    if (!this.core.isInitialized()) return new Response('room_missing', { status: 404 });
+    const body = req.method === 'POST' ? ((await req.json().catch(() => ({}))) as Record<string, unknown>) : {};
+    const path = url.pathname.slice('/admin/'.length);
+    if (req.method === 'GET' && path === 'players') return Response.json(this.admin.players());
+    if (req.method === 'GET' && path === 'events') return Response.json(this.admin.events());
+    if (req.method === 'POST' && path === 'events') return Response.json(this.admin.eventAction(adminUid, body));
+    if (req.method === 'POST' && path === 'archive') return Response.json(this.admin.archive(adminUid));
+    if (req.method === 'POST' && path === 'restore') {
+      this.admin.restore(adminUid);
+      await this.ensureBotAlarm();
+      return Response.json({ ok: true });
+    }
+    // Bot (docs/multiplayer/BOT.md). Slot di database lobby sudah dipastikan sebelum operasi ini dipanggil.
+    if (req.method === 'GET' && path === 'bots') {
+      await this.ensureBotAlarm();
+      const u = this.meter.snapshot();
+      return Response.json({
+        bots: listBots(this.sqlStore(), Date.now()),
+        budget: { botWrites: u.bot, limit: this.budget.botDaily, roomWrites: u.total, guard: this.budget.roomGuard, exhausted: !this.meter.botAllowed(this.budget) },
+      });
+    }
+    if (req.method === 'POST' && path.startsWith('bot/')) this.assignedCache = null;
+    if (req.method === 'POST' && path === 'bot/add') {
+      const b = body as { uid?: unknown; username?: unknown; seed?: unknown; startingCapital?: unknown; template?: unknown; persona?: unknown };
+      if (typeof b.uid !== 'string' || typeof b.username !== 'string' || typeof b.seed !== 'number') return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
+      const capital = typeof b.startingCapital === 'number' && Number.isInteger(b.startingCapital) && b.startingCapital >= 0 ? b.startingCapital : undefined;
+      const persona = addBot(this.core, this.sqlStore(), { uid: b.uid, username: b.username, seed: b.seed, startingCapital: capital, template: typeof b.template === 'string' ? b.template : undefined, persona: b.persona && typeof b.persona === 'object' ? (b.persona as Record<string, unknown>) : undefined }, Date.now());
+      // Alarm segera: runBots akan menjadwalkan sesi berikutnya.
+      await this.p.setAlarm(Date.now() + 1000);
+      return Response.json({ ok: true, persona });
+    }
+    if (req.method === 'POST' && path === 'bot/remove') {
+      const b = body as { uid?: unknown };
+      if (typeof b.uid !== 'string') return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
+      return Response.json({ ok: removeBot(this.core, this.sqlStore(), b.uid, Date.now()) });
+    }
+    if (req.method === 'POST' && path === 'bot/delete') {
+      // Hapus bot dari room: keluar (bila masih bot aktif), progres direset, lalu baris pemain & dompetnya dihapus.
+      const b = body as { uid?: unknown };
+      if (typeof b.uid !== 'string' || !isBotUid(b.uid)) return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
+      const uid = b.uid;
+      return Response.json({ ok: deleteBot(this.core, this.sqlStore(), uid, Date.now(), () => this.admin.act(adminUid, uid, { action: 'reset' })) });
+    }
+    if (req.method === 'POST' && path === 'bot/pause') {
+      const b = body as { uid?: unknown; paused?: unknown };
+      if (typeof b.uid !== 'string' || typeof b.paused !== 'boolean') return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
+      const ok = setBotPaused(this.core, this.sqlStore(), b.uid, b.paused, Date.now());
+      if (ok && !b.paused) await this.p.setAlarm(Date.now() + 1000);
+      return Response.json({ ok });
+    }
+    if (req.method === 'POST' && path === 'bot/persona') {
+      const b = body as { uid?: unknown; patch?: unknown };
+      if (typeof b.uid !== 'string' || !b.patch || typeof b.patch !== 'object') return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
+      const res = updateBotPersona(this.sqlStore(), b.uid, b.patch as Record<string, unknown>, Date.now());
+      // Jadwal sesi bisa berubah → alarm dihitung ulang segera.
+      if (res.ok) await this.p.setAlarm(Date.now() + 1000);
+      return Response.json(res);
+    }
+    const player = /^player\/([A-Za-z0-9_-]{1,128})$/.exec(path);
+    if (player) {
+      const uid = player[1]!;
+      if (req.method === 'GET') {
+        const detail = this.admin.player(uid);
+        return detail ? Response.json(detail) : new Response('no_player', { status: 404 });
+      }
+      const result = this.admin.act(adminUid, uid, body);
+      // Bot tidak punya soket, jadi `disconnect` tidak menyentuhnya: akhiri sesinya di sini (larangan dicek runner).
+      if (result.ok && body.action === 'kick') kickBot(this.core, this.sqlStore(), uid);
+      return Response.json(result);
+    }
+    return new Response('not found', { status: 404 });
+  }
+
+  /** Alarm: menjalankan bot yang sudah waktunya (sesi online / tindakan) lalu menjadwalkan alarm berikutnya. */
+  async alarm(): Promise<void> {
+    if (!this.core.isInitialized()) return;
+    const now = Date.now();
+    const roomId = this.core.roomInfo().id;
+    // Gagal membaca database lobby (gangguan sementara / kuota) tidak boleh membuat bot terhapus: anggap semua masih punya slot.
+    let isAssigned: (uid: string) => boolean = () => true;
+    try {
+      if (!this.assignedCache || now - this.assignedCache.at > 5 * 60_000) {
+        this.assignedCache = { at: now, uids: await this.p.lobby().assignedBotUids(roomId) };
+      }
+      const assigned = this.assignedCache.uids;
+      isAssigned = (uid) => assigned.has(uid);
+    } catch (e) {
+      console.error('bot_slots_read_failed', e);
+    }
+    let next: number | null;
+    try {
+      next = this.meter.asBot(() => runBots(this.core, this.sqlStore(), now, isAssigned, () => this.meter.botAllowed(this.budget)));
+    } catch (e) {
+      // Alarm yang terus melempar error dihentikan Cloudflare setelah beberapa kali coba; jadwalkan ulang sendiri.
+      console.error('bot_run_failed', e);
+      next = now + 5 * 60_000;
+    }
+    try {
+      this.meter.save();
+    } catch (e) {
+      console.error('write_meter_save_failed', e);
+    }
+    if (next !== null) await this.p.setAlarm(Math.max(next, now + 1000));
+    await this.settle();
+  }
+}

@@ -14,7 +14,7 @@ tools/map-editor/backups/
 .firestore.rules
 vite.*
 dist-mp-admin/
+dist-sp-bot/
 DOCUMENTATION/
-docs/
 Claude outputs/
-server/
+sp-bot.env

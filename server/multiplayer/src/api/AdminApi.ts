@@ -16,6 +16,7 @@ import type { RoomGateway } from './LobbyApi';
 import { applyPersonaPatch, generateUsername, isHumanLikeUsername, normalizePersona, personaFromTemplate, type BotPersona } from '../bot/persona';
 import type { LibraryBotRow } from '../lobby/LobbyStore';
 import { BOT_TEMPLATE_BY_ID } from '../../../../src/multiplayer/shared/botTemplates';
+import { SpBotApi } from './SpBotApi';
 
 export interface AdminDeps {
   config: ServerConfig;
@@ -27,7 +28,16 @@ export interface AdminDeps {
 const ROOM = '([a-z0-9]{10})';
 
 export class AdminApi {
-  constructor(private readonly deps: AdminDeps) {}
+  readonly sp: SpBotApi;
+
+  constructor(private readonly deps: AdminDeps) {
+    this.sp = new SpBotApi({
+      store: deps.store,
+      now: deps.now,
+      runnerSecret: deps.config.spBotSecret,
+      adminLog: (e) => deps.store.adminLog({ ...e, roomId: null }),
+    });
+  }
 
   isAdmin(uid: string): boolean {
     return this.deps.config.adminUids.has(uid);
@@ -38,6 +48,10 @@ export class AdminApi {
     const m = req.method;
     const sub = path.slice('/api/admin'.length);
     let match: RegExpExecArray | null;
+    if (sub.startsWith('/sp-bots')) {
+      const res = await this.sp.admin(req, me.uid, sub);
+      if (res) return res;
+    }
 
     if (m === 'GET' && sub === '/me') return json({ uid: me.uid, username: me.username, admin: true });
     if (m === 'GET' && sub === '/rooms') {

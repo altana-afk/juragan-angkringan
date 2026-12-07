@@ -344,6 +344,55 @@ export class LobbyStore {
       .run();
   }
 
+  // ---- Bot single player (sp_bots) ----
+
+  async spBots(): Promise<SpBotRow[]> {
+    const rows = await this.db.prepare('SELECT * FROM sp_bots ORDER BY created_at').all<SpBotRow>();
+    return rows.results ?? [];
+  }
+
+  async spBot(id: string): Promise<SpBotRow | null> {
+    return (await this.db.prepare('SELECT * FROM sp_bots WHERE id = ?').bind(id).first<SpBotRow>()) ?? null;
+  }
+
+  async spUsernameTaken(username: string): Promise<boolean> {
+    return Boolean(await this.db.prepare('SELECT 1 AS ok FROM sp_bots WHERE lower(username) = lower(?)').bind(username).first());
+  }
+
+  async insertSpBot(b: { id: string; firebaseUid: string; username: string; personaJson: string }, now: number): Promise<void> {
+    await this.db
+      .prepare("INSERT INTO sp_bots (id, firebase_uid, username, persona_json, status, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?5)")
+      .bind(b.id, b.firebaseUid, b.username, b.personaJson, now)
+      .run();
+  }
+
+  async updateSpBot(id: string, fields: { status?: string; personaJson?: string; username?: string }, now: number): Promise<boolean> {
+    const sets: string[] = [];
+    const vals: unknown[] = [];
+    if (fields.status !== undefined) (sets.push('status = ?'), vals.push(fields.status));
+    if (fields.personaJson !== undefined) (sets.push('persona_json = ?'), vals.push(fields.personaJson));
+    if (fields.username !== undefined) (sets.push('username = ?'), vals.push(fields.username));
+    sets.push('updated_at = ?');
+    vals.push(now, id);
+    const res = await this.db.prepare(`UPDATE sp_bots SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+    return (res.meta?.changes ?? 0) > 0;
+  }
+
+  async deleteSpBotRow(id: string): Promise<void> {
+    await this.db.prepare('DELETE FROM sp_bots WHERE id = ?').bind(id).run();
+  }
+
+  /** Laporan runner: satu batch, satu UPDATE per bot + detak runner. */
+  async saveSpReports(reports: { id: string; json: string }[], runnerInfo: string, now: number): Promise<void> {
+    const stmts = reports.map((r) => this.db.prepare('UPDATE sp_bots SET report_json = ?1, report_at = ?2 WHERE id = ?3').bind(r.json, now, r.id));
+    stmts.push(this.db.prepare('INSERT INTO sp_runner (id, last_seen, info_json) VALUES (1, ?1, ?2) ON CONFLICT(id) DO UPDATE SET last_seen = excluded.last_seen, info_json = excluded.info_json').bind(now, runnerInfo));
+    await this.db.batch(stmts);
+  }
+
+  async spRunner(): Promise<{ last_seen: number; info_json: string | null } | null> {
+    return (await this.db.prepare('SELECT last_seen, info_json FROM sp_runner WHERE id = 1').first<{ last_seen: number; info_json: string | null }>()) ?? null;
+  }
+
   // ---- Storage bot (bot_library) ----
 
   async libraryBots(): Promise<LibraryBotRow[]> {
@@ -472,4 +521,16 @@ export interface LibraryBotRow {
   updated_at: number;
   /** Room tempat bot ini sedang dipakai. */
   rooms: string[];
+}
+
+export interface SpBotRow {
+  id: string;
+  firebase_uid: string;
+  username: string;
+  persona_json: string;
+  status: 'active' | 'paused' | 'deleting';
+  created_at: number;
+  updated_at: number;
+  report_json: string | null;
+  report_at: number | null;
 }

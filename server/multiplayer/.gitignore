@@ -2,3 +2,5 @@
 .wrangler/
 node_modules/
 .e2e-state.json
+dist-node/
+.node-data/

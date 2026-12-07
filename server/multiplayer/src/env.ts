@@ -7,4 +7,6 @@ export interface Env extends RawEnv {
   DB: D1Database;
   /** Durable Object room. */
   ROOM: DurableObjectNamespace<RoomDO>;
+  /** Secret ekspor pindah server (src/api/MigrationApi.ts). Kosong = /api/migrate/* nonaktif. */
+  MIGRATION_SECRET?: string;
 }
