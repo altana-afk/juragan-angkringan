@@ -172,3 +172,17 @@ Detail langkah ada di `CLOUDFLARE_DEPLOYMENT.md` §7.
 | `admin_events` | event yang dipicu admin: jenis, barang/lokasi, mulai & selesai (waktu game), pembuat |
 | meta `auto_events` | `0` = jadwal event otomatis dimatikan admin |
 | meta `pruned_at` | waktu pemangkasan data lama terakhir (M10) |
+
+## Global Bot Activity Manager (lobby 0006, room schema v18)
+
+Lihat `BOT_ACTIVITY.md`. Hanya menambah; tidak ada tabel/kolom lama yang diubah.
+
+| Tabel / kolom | Isi |
+|---|---|
+| `bot_identities` | bot global: `bot_id`, `mp_uid` (UNIQUE), `sp_id` (UNIQUE), `username`, `life_json` (preferensi), `paused` |
+| `bot_global_activity` | satu baris per bot: `activity_mode` IDLE/SINGLE_PLAYER/MULTIPLAYER, `activity_status`, `active_room_id`, `session_id` (UNIQUE), `owner`, `session_started_at`, `session_expires_at` (lease), `planned_end`, `end_requested_at`, `last_*`, `next_decision_at`, `next_plan_json`, `last_reason`, `version`. CHECK: IDLE ⇔ tanpa sesi, MULTIPLAYER ⇔ ada room |
+| `bot_activity_log` | event terstruktur (`BOT_*`), dipangkas setelah 14 hari |
+| `bot_activity_stats` | penghitung (sesi SP/MP, klaim ditolak, pindah room, ganti mode, lease habis, dipulihkan) |
+| room `bots.global_session` | sesi global yang sedang dijalankan room untuk bot ini; `session_end = 0` + `global_session` terisi = outbox yang belum dilepas di registry |
+
+Backfill saat migrasi: identitas dari `bot_library`, `room_bots`, dan `sp_bots` (bukan yang sedang dihapus), semua IDLE.

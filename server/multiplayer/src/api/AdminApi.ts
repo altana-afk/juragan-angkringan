@@ -16,7 +16,10 @@ import type { RoomGateway } from './LobbyApi';
 import { applyPersonaPatch, generateUsername, isHumanLikeUsername, normalizePersona, personaFromTemplate, type BotPersona } from '../bot/persona';
 import type { LibraryBotRow } from '../lobby/LobbyStore';
 import { BOT_TEMPLATE_BY_ID } from '../../../../src/multiplayer/shared/botTemplates';
-import { SpBotApi } from './SpBotApi';
+import { firebaseLikeUid, SpBotApi } from './SpBotApi';
+import type { BotActivityManager } from '../bot/activity/manager';
+import { applyBotLifePatch, lifeHash } from '../../../../src/multiplayer/shared/botLife';
+import { spPersonaFromTemplate, spUsername, spUsernameOk } from '../../../../src/multiplayer/shared/spBot';
 
 export interface AdminDeps {
   config: ServerConfig;
@@ -24,6 +27,8 @@ export interface AdminDeps {
   rooms: RoomGateway;
   now: () => number;
   serverInfo?: () => AdminServerInfo;
+  /** Global Bot Activity Manager (VPS). Tidak ada → rute /bot-activity menjawab "tidak aktif". */
+  activity?: BotActivityManager | null;
 }
 
 const ROOM = '([a-z0-9]{10})';
@@ -37,6 +42,7 @@ export class AdminApi {
       now: deps.now,
       runnerSecret: deps.config.spBotSecret,
       adminLog: (e) => deps.store.adminLog({ ...e, roomId: null }),
+      activity: deps.activity ?? null,
     });
   }
 
@@ -54,6 +60,7 @@ export class AdminApi {
       if (res) return res;
     }
 
+    if (sub === '/bot-activity' || sub.startsWith('/bot-activity/')) return this.botActivity(req, me.uid, sub, url);
     if (m === 'GET' && sub === '/server') return json(this.deps.serverInfo?.() ?? { platform: 'cloudflare', rewind: true });
     if (m === 'GET' && sub === '/me') return json({ uid: me.uid, username: me.username, admin: true });
     if (m === 'GET' && sub === '/rooms') {
@@ -92,6 +99,111 @@ export class AdminApi {
       if (m === 'POST') return this.playerAction(req, me.uid, roomId, target);
     }
     throw new HttpError(404, 'not_found', 'Alamat API admin tidak dikenal.');
+  }
+
+  // ------------------------------------------------------------------------------- Global Bot Activity Manager
+
+  /** Panel "Aktivitas bot" (docs/multiplayer/BOT_ACTIVITY.md). Semua aksi dicatat di admin_log. */
+  private async botActivity(req: Request, adminUid: string, sub: string, url: URL): Promise<Response> {
+    const act = this.deps.activity;
+    const m = req.method;
+    if (!act) {
+      if (m === 'GET' && sub === '/bot-activity') return json({ enabled: false, serverNow: this.deps.now(), scheduler: null, stats: null, bots: [] });
+      throw new HttpError(409, 'conflict', 'Global Bot Activity Manager hanya aktif di server VPS.');
+    }
+    const now = this.deps.now();
+    const log = (targetUid: string | null, action: string, detail?: unknown) => this.deps.store.adminLog({ at: now, adminUid, roomId: null, targetUid, action, detail });
+    if (m === 'GET' && sub === '/bot-activity') {
+      await act.store.syncIdentities(now);
+      return json(await act.overview(now));
+    }
+    if (m === 'POST' && sub === '/bot-activity/link') {
+      const body = await readJson<{ spId?: unknown; mpUid?: unknown }>(req);
+      if (typeof body.spId !== 'string' || typeof body.mpUid !== 'string') throw new HttpError(400, 'bad_request', 'Isi spId dan mpUid.');
+      await act.store.syncIdentities(now);
+      const res = await act.store.link(body.spId, body.mpUid, now);
+      if (!res.ok) throw new HttpError(409, 'conflict', res.code === 'missing' ? 'Bot tidak ditemukan.' : res.code === 'busy' ? 'Kedua bot harus sedang istirahat (IDLE).' : 'Bot sudah tergabung.');
+      await log(res.botId, 'bot_activity_link', { spId: body.spId, mpUid: body.mpUid });
+      return json({ ok: true, botId: res.botId });
+    }
+    const match = /^\/bot-activity\/(bot_[A-Za-z0-9]{1,64}|sp_[a-z0-9]{12})(?:\/([a-z]+))?$/.exec(sub);
+    if (!match) throw new HttpError(404, 'not_found', 'Alamat API admin tidak dikenal.');
+    const botId = match[1]!;
+    const op = match[2] ?? '';
+    const state = await act.store.state(botId);
+    if (!state) throw new HttpError(404, 'not_found', 'Bot tidak ditemukan.');
+    if (m === 'GET' && op === 'history') return json({ entries: await act.store.history(botId, Number(url.searchParams.get('limit') ?? 100) || 100) });
+    if (m !== 'POST') throw new HttpError(404, 'not_found', 'Alamat API admin tidak dikenal.');
+    if (op === 'stop') {
+      const res = await act.adminStop(botId, now);
+      if (!res.ok) throw new HttpError(409, 'conflict', res.code === 'idle' ? 'Bot sedang tidak bermain.' : `Gagal menghentikan (${res.code}).`);
+      await log(botId, 'bot_activity_stop', { mode: state.activity_mode, roomId: state.active_room_id, pending: res.detail === 'end_requested' });
+      return json({ ok: true, pending: res.detail === 'end_requested' });
+    }
+    if (op === 'pause') {
+      const body = await readJson<{ paused?: unknown }>(req);
+      if (typeof body.paused !== 'boolean') throw new HttpError(400, 'bad_request', 'Isi paused true/false.');
+      await act.adminPause(botId, body.paused, now);
+      await log(botId, body.paused ? 'bot_activity_pause' : 'bot_activity_resume');
+      return json({ ok: true });
+    }
+    if (op === 'life') {
+      const body = await readJson<{ patch?: unknown }>(req);
+      if (!body.patch || typeof body.patch !== 'object') throw new HttpError(400, 'bad_request', 'Persona tidak valid.');
+      const res = applyBotLifePatch(act.life(state), body.patch as Record<string, unknown>);
+      if (!res.ok) throw new HttpError(400, 'bad_request', `Nilai "${res.field}" harus 0–1.`);
+      const { seed: _seed, ...stored } = res.persona;
+      await act.store.setLife(botId, JSON.stringify(stored), now);
+      await log(botId, 'bot_activity_life', body.patch);
+      return json({ ok: true, life: res.persona });
+    }
+    if (op === 'provision') {
+      const body = await readJson<{ mode?: unknown }>(req);
+      if (body.mode === 'mp') return this.provisionMp(botId, state.username, state.mp_uid, now, adminUid);
+      if (body.mode === 'sp') return this.provisionSp(botId, state.username, state.sp_id, now, adminUid);
+      throw new HttpError(400, 'bad_request', 'mode harus "mp" atau "sp".');
+    }
+    throw new HttpError(404, 'not_found', 'Alamat API admin tidak dikenal.');
+  }
+
+  /** Beri bot single player kemampuan main multiplayer: profil MP + storage bot (persona dari seed bot). */
+  private async provisionMp(botId: string, username: string, current: string | null, now: number, adminUid: string): Promise<Response> {
+    const act = this.deps.activity!;
+    if (current) throw new HttpError(409, 'conflict', 'Bot sudah bisa main multiplayer.');
+    const seed = lifeHash(botId) >>> 1;
+    const store = this.deps.store;
+    const name = isHumanLikeUsername(username) && !(await store.usernameTaken(username)) ? username : await this.pickUsername(undefined, seed);
+    const uid = `bot_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    // Identitas dipasang dulu supaya sinkronisasi tidak membuat identitas terpisah untuk profil baru ini.
+    if (!(await act.store.attach(botId, 'mp_uid', uid, now))) throw new HttpError(409, 'conflict', 'Bot sudah bisa main multiplayer.');
+    await store.createBotProfile(uid, name, now);
+    await store.saveLibraryBot({ uid, username: name, personaJson: JSON.stringify(personaFromTemplate(seed, undefined)!), startingCapital: null }, now);
+    await store.adminLog({ at: now, adminUid, roomId: null, targetUid: botId, action: 'bot_activity_provision', detail: { mode: 'mp', uid, username: name } });
+    return json({ ok: true, mpUid: uid, username: name });
+  }
+
+  /** Beri bot multiplayer kemampuan main single player: baris sp_bots (runner memasang akun leaderboard). */
+  private async provisionSp(botId: string, username: string, current: string | null, now: number, adminUid: string): Promise<Response> {
+    const act = this.deps.activity!;
+    if (current) throw new HttpError(409, 'conflict', 'Bot sudah bisa main single player.');
+    const seed = lifeHash(botId) >>> 1;
+    const store = this.deps.store;
+    let name: string | null = spUsernameOk(username) && !(await store.spUsernameTaken(username)) ? username : null;
+    for (let k = 0; name === null && k < 30; k++) {
+      const c = spUsername(seed + k);
+      if (spUsernameOk(c) && !(await store.spUsernameTaken(c))) name = c;
+    }
+    if (!name) throw new HttpError(409, 'conflict', 'Tidak menemukan username single player kosong.');
+    const id = `sp_${Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('')}`;
+    if (!(await act.store.attach(botId, 'sp_id', id, now))) throw new HttpError(409, 'conflict', 'Bot sudah bisa main single player.');
+    try {
+      await store.insertSpBot({ id, firebaseUid: firebaseLikeUid(), username: name, personaJson: JSON.stringify(spPersonaFromTemplate(seed, 'acak')) }, now);
+    } catch (e) {
+      await this.deps.store.adminLog({ at: now, adminUid, roomId: null, targetUid: botId, action: 'bot_activity_provision_failed', detail: { mode: 'sp' } });
+      throw e;
+    }
+    await store.adminLog({ at: now, adminUid, roomId: null, targetUid: botId, action: 'bot_activity_provision', detail: { mode: 'sp', id, username: name } });
+    return json({ ok: true, spId: id, username: name });
   }
 
   private async requireRoom(roomId: string) {
@@ -327,6 +439,7 @@ export class AdminApi {
         }
       }
     }
+    await this.deps.activity?.store.wake('mp_uid', uid, now);
     await store.adminLog({ at: now, adminUid, roomId: null, targetUid: uid, action: 'bot_library_update', detail: body.applyToRooms === true ? { rooms: lib.rooms.length, failed: failed.length } : null });
     return json({ ok: true, bot: libraryView((await store.libraryBot(uid))!), failedRooms: failed });
   }

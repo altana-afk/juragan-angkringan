@@ -32,6 +32,16 @@ import {
 } from '../../src/multiplayer/shared/admin';
 import { MP_CONFIG } from '../../src/multiplayer/shared/config';
 import { BOT_TEMPLATES, BOT_TEMPLATE_BY_ID } from '../../src/multiplayer/shared/botTemplates';
+import {
+  BOT_LIFE_ARCHETYPES,
+  BOT_LIFE_ARCHETYPE_BY_ID,
+  BOT_LIFE_KEYS,
+  BOT_LIFE_LABELS,
+  type AdminBotActivity,
+  type AdminBotActivityLogEntry,
+  type AdminBotActivityOverview,
+  type BotLifeKey,
+} from '../../src/multiplayer/shared/botLife';
 import { SP_BOT_TEMPLATES, SP_BOT_TEMPLATE_BY_ID, SP_PERSONA_LIMITS, type AdminSpBot, type AdminSpRunner, type SpBotPersona, type SpPersonaKey } from '../../src/multiplayer/shared/spBot';
 import { ADMIN_EVENT_LIMITS, EVENT_DEFS, FESTIVAL_LOCATIONS, TRADE_GOODS, type WorldEvent } from '../../src/multiplayer/shared/events/worldEvents';
 import { GOOD_BY_ID } from '../../src/multiplayer/shared/production/productionRules';
@@ -246,6 +256,7 @@ function render(): void {
       h('span', { class: 'spacer' }),
       h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void openLibrary() }, 'Storage bot'),
       h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void openSpBots() }, 'Bot single player'),
+      h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void openBotActivity() }, 'Aktivitas bot'),
       h('span', { class: 'who' }, state.adminName),
       h('button', { class: 'btn btn-ghost btn-sm', onclick: () => void signOut() }, 'Keluar'),
     ),
@@ -794,6 +805,7 @@ const SP_ACTIVITY: Record<string, { text: string; cls: string }> = {
   sleeping: { text: 'Tidur', cls: 'idle' },
   paused: { text: 'Dijeda', cls: 'idle' },
   error: { text: 'Error', cls: 'warn' },
+  multiplayer: { text: 'Main multiplayer', cls: 'idle' },
 };
 
 function spStatus(b: AdminSpBot, now: number): { text: string; cls: string } {
@@ -922,6 +934,266 @@ async function openSpBots(): Promise<void> {
     if (!typing && document.visibilityState === 'visible' && document.querySelectorAll('.sheet').length <= 1) void load();
   }, 30_000);
   void close;
+}
+
+// ------------------------------------------------------------------------------------------- aktivitas bot global
+
+const MODE_TEXT: Record<string, string> = { IDLE: 'Istirahat', SINGLE_PLAYER: 'Single player', MULTIPLAYER: 'Multiplayer' };
+const END_REASON: Record<string, string> = {
+  planned: 'durasi rencana selesai',
+  window_end: 'jam main habis',
+  daily_limit: 'batas hari harian',
+  switch: 'ganti mode/room',
+  admin_stop: 'dihentikan admin',
+  paused: 'dijeda',
+  expired: 'lease habis',
+  recovered: 'dipulihkan setelah crash',
+  room_ended: 'sesi room berakhir',
+  start_failed: 'gagal mulai',
+  requested: 'diminta berhenti',
+  shutdown: 'runner berhenti',
+  deleting: 'bot dihapus',
+  error: 'error',
+};
+const EVENT_TEXT: Record<string, string> = {
+  BOT_DECISION: 'Keputusan',
+  BOT_ACTIVITY_CLAIMED: 'Hak aktivitas diambil',
+  BOT_ACTIVITY_REJECTED: 'Hak aktivitas ditolak',
+  BOT_SP_STARTED: 'Mulai single player',
+  BOT_MP_JOINED: 'Masuk room',
+  BOT_MP_LEFT: 'Keluar room',
+  BOT_MODE_SWITCH: 'Ganti mode',
+  BOT_ROOM_SWITCH: 'Pindah room',
+  BOT_ACTIVITY_RELEASED: 'Hak aktivitas dilepas',
+  BOT_SESSION_RECOVERED: 'Sesi dipulihkan',
+  BOT_SESSION_EXPIRED: 'Lease habis',
+  BOT_ADMIN: 'Tindakan admin',
+};
+
+function activityStatus(b: AdminBotActivity): { text: string; cls: string } {
+  if (b.paused && b.mode === 'IDLE') return { text: 'Dijeda', cls: 'idle' };
+  if (b.lock === 'expired') return { text: `${MODE_TEXT[b.mode]} · lease habis`, cls: 'warn' };
+  if (b.mode === 'IDLE') return { text: 'Istirahat', cls: 'idle' };
+  if (b.status === 'pending') return { text: `${MODE_TEXT[b.mode]} · menunggu mulai`, cls: 'idle' };
+  if (b.endRequestedAt) return { text: `${MODE_TEXT[b.mode]} · diminta berhenti`, cls: 'idle' };
+  return { text: MODE_TEXT[b.mode]!, cls: 'on' };
+}
+
+function minutes(ms: number): string {
+  const m = Math.max(0, Math.round(ms / 60_000));
+  return m < 60 ? `${m} mnt` : `${Math.floor(m / 60)} j ${m % 60} mnt`;
+}
+
+function activityItem(b: AdminBotActivity, now: number, reload: () => void): HTMLElement {
+  const st = activityStatus(b);
+  const arche = BOT_LIFE_ARCHETYPE_BY_ID.get(b.life.archetype)?.name ?? b.life.archetype;
+  const capable = [b.spId ? 'SP' : null, b.mpUid ? 'MP' : null].filter(Boolean).join(' + ');
+  const where = b.mode === 'MULTIPLAYER' ? (b.roomName ? `${b.roomName} (${b.roomId})` : b.roomId) : b.mode === 'SINGLE_PLAYER' ? 'Single player' : '–';
+  const last = b.lastMode ? `${MODE_TEXT[b.lastMode]}${b.lastRoomId ? ` · ${b.lastRoomId}` : ''}${b.lastSessionEnd ? ` · selesai ${when(b.lastSessionEnd)}` : ''}${b.lastEndReason ? ` (${END_REASON[b.lastEndReason] ?? b.lastEndReason})` : ''}` : '–';
+  const plan = b.nextPlan?.mode ? ` → ${MODE_TEXT[b.nextPlan.mode]}${b.nextPlan.roomId ? ` ${b.nextPlan.roomId}` : ''}` : '';
+  return h(
+    'li',
+    { class: 'item' },
+    h('div', { class: 'item-head' }, h('span', { class: `status ${st.cls}` }, st.text), h('strong', { class: 'item-name' }, b.username), h('span', { class: 'muted' }, `${arche} · ${capable || 'tanpa mode'}`)),
+    facts([
+      ['Sekarang', where ?? '–'],
+      ['Mulai', b.sessionStartedAt ? `${when(b.sessionStartedAt)} (${minutes(now - b.sessionStartedAt)})` : '–'],
+      ['Rencana selesai', b.plannedEnd ? `${wib(b.plannedEnd)} WIB` : '–'],
+      ['Lock', b.lock === 'none' ? 'tidak ada' : `${b.lock === 'held' ? 'dipegang' : 'kedaluwarsa'}${b.owner ? ` oleh ${b.owner}` : ''}${b.leaseExpiresAt ? ` · lease s/d ${wib(b.leaseExpiresAt)}` : ''}`],
+      ['Aktivitas sebelumnya', last],
+      ['Keputusan berikutnya', b.mode === 'IDLE' || b.nextDecisionAt ? `${b.nextDecisionAt <= now ? 'segera' : `${wib(b.nextDecisionAt)} WIB`}${plan}` : '–'],
+      ['Alasan terakhir', b.lastReason ?? '–'],
+      ['Suka SP / MP', `${Math.round(b.life.singlePlayerPreference * 100)}% / ${Math.round(b.life.multiplayerPreference * 100)}%`],
+    ]),
+    h(
+      'div',
+      { class: 'item-actions' },
+      b.mode !== 'IDLE' ? h('button', { class: 'btn btn-sm', onclick: () => void activityStop(b, reload) }, 'Hentikan') : null,
+      h('button', { class: 'btn btn-sm', onclick: () => void activityPause(b, reload) }, b.paused ? 'Lanjutkan' : 'Jeda'),
+      h('button', { class: 'btn btn-sm', onclick: () => openActivityLife(b, reload) }, 'Preferensi…'),
+      h('button', { class: 'btn btn-sm', onclick: () => void openActivityHistory(b) }, 'Riwayat'),
+      !b.mpUid ? h('button', { class: 'btn btn-sm', onclick: () => void activityProvision(b, 'mp', reload) }, 'Izinkan multiplayer') : null,
+      !b.spId ? h('button', { class: 'btn btn-sm', onclick: () => void activityProvision(b, 'sp', reload) }, 'Izinkan single player') : null,
+    ),
+  );
+}
+
+/** Pusat aktivitas bot: satu sumber kebenaran untuk SP & MP (Global Bot Activity Manager di VPS). */
+async function openBotActivity(): Promise<void> {
+  const body = h('div', { class: 'tab-body' }, h('p', { class: 'muted' }, 'Memuat…'));
+  const close = sheet('Aktivitas bot', [body], undefined, 'wide');
+  let filter = 'all';
+  const load = async () => {
+    let data: AdminBotActivityOverview;
+    try {
+      data = await api('GET', '/api/admin/bot-activity');
+    } catch (e) {
+      body.replaceChildren(h('p', { class: 'danger-note' }, botErrorMessage(e)), h('button', { class: 'btn btn-sm', onclick: () => void load() }, 'Coba lagi'));
+      return;
+    }
+    if (!data.enabled) {
+      body.replaceChildren(h('p', { class: 'muted' }, 'Global Bot Activity Manager tidak aktif di server ini (hanya tersedia di server VPS dengan BOT_ACTIVITY_MANAGER tidak di-set "off"). Bot memakai jadwal lama.'));
+      return;
+    }
+    const now = data.serverNow;
+    const st = data.stats;
+    const c = st.counters;
+    const sched = data.scheduler;
+    const shown = data.bots.filter((b) => filter === 'all' || (filter === 'paused' ? b.paused : b.mode === filter));
+    const sel = h(
+      'select',
+      { 'aria-label': 'Saring bot' },
+      ...[
+        ['all', 'Semua bot'],
+        ['SINGLE_PLAYER', 'Single player'],
+        ['MULTIPLAYER', 'Multiplayer'],
+        ['IDLE', 'Istirahat'],
+        ['paused', 'Dijeda'],
+      ].map(([v, t]) => h('option', { value: v, ...(v === filter ? { selected: true } : {}) }, t!)),
+    ) as HTMLSelectElement;
+    sel.addEventListener('change', () => ((filter = sel.value), void load()));
+    body.replaceChildren(
+      h('p', { class: 'muted small' }, sched?.lastTickAt ? `Scheduler pusat: putaran terakhir ${wib(sched.lastTickAt)} WIB (${sched.lastTickMs ?? 0} ms), tiap ${Math.round(sched.intervalMs / 1000)} detik.` : 'Scheduler pusat belum berputar.'),
+      h(
+        'dl',
+        { class: 'stats' },
+        h('div', {}, h('dt', {}, 'Total bot'), h('dd', { class: 'num' }, String(st.total))),
+        h('div', {}, h('dt', {}, 'Istirahat'), h('dd', { class: 'num' }, String(st.idle))),
+        h('div', {}, h('dt', {}, 'Single player'), h('dd', { class: 'num' }, String(st.singlePlayer))),
+        h('div', {}, h('dt', {}, 'Multiplayer'), h('dd', { class: 'num' }, String(st.multiplayer))),
+        h('div', {}, h('dt', {}, 'Dijeda'), h('dd', { class: 'num' }, String(st.paused))),
+      ),
+      facts([
+        ['Bot per room', st.perRoom.length ? h('span', { class: 'chips' }, ...st.perRoom.map((r) => h('span', { class: 'chip' }, `${r.roomName ?? r.roomId}: ${r.bots}`))) : 'Tidak ada bot di room'],
+        ['Sesi SP / MP', `${c.sp_sessions ?? 0} / ${c.mp_sessions ?? 0}`],
+        ['Pindah room / ganti mode', `${c.room_switches ?? 0} / ${c.mode_switches ?? 0}`],
+        ['Klaim ditolak', String(c.rejected ?? 0)],
+        ['Lease habis / dipulihkan', `${c.expired ?? 0} / ${c.recovered ?? 0}`],
+      ]),
+      h('label', { class: 'field' }, h('span', {}, `Tampilkan (${shown.length})`), sel),
+      shown.length ? h('ul', { class: 'items' }, ...shown.map((b) => activityItem(b, now, () => void load()))) : h('p', { class: 'empty' }, 'Tidak ada bot.'),
+      h('button', { class: 'btn btn-sm', onclick: () => void load() }, 'Muat ulang'),
+    );
+  };
+  void load();
+  const timer = setInterval(() => {
+    if (!body.isConnected) return clearInterval(timer);
+    const active = document.activeElement;
+    const typing = active instanceof HTMLInputElement || active instanceof HTMLSelectElement;
+    if (!typing && document.visibilityState === 'visible' && document.querySelectorAll('.sheet').length <= 1) void load();
+  }, 30_000);
+  void close;
+}
+
+async function activityStop(b: AdminBotActivity, reload: () => void): Promise<void> {
+  if (!(await confirmDanger('Hentikan aktivitas bot?', `${b.username} berhenti ${b.mode === 'MULTIPLAYER' ? `dan keluar dari room ${b.roomName ?? b.roomId}` : 'bermain single player (runner berhenti setelah hari yang sedang dimainkan)'}, lalu istirahat sebelum memutuskan lagi.`, 'Hentikan'))) return;
+  try {
+    const r = await api<{ pending: boolean }>('POST', `/api/admin/bot-activity/${b.botId}/stop`);
+    toast(r.pending ? `${b.username} diminta berhenti; runner melepasnya di putaran berikutnya.` : `${b.username} dihentikan.`);
+    reload();
+  } catch (e) {
+    toast(botErrorMessage(e), true);
+  }
+}
+
+async function activityPause(b: AdminBotActivity, reload: () => void): Promise<void> {
+  try {
+    await api('POST', `/api/admin/bot-activity/${b.botId}/pause`, { paused: !b.paused });
+    toast(b.paused ? `${b.username} dilanjutkan.` : `${b.username} dijeda (aktivitas yang berjalan dihentikan).`);
+    reload();
+  } catch (e) {
+    toast(botErrorMessage(e), true);
+  }
+}
+
+async function activityProvision(b: AdminBotActivity, mode: 'mp' | 'sp', reload: () => void): Promise<void> {
+  const text = mode === 'mp' ? `${b.username} mendapat profil multiplayer & masuk storage bot, sehingga scheduler bisa memasukkannya ke room.` : `${b.username} mendapat akun single player (runner memasang username leaderboard).`;
+  if (!(await confirmDanger(mode === 'mp' ? 'Izinkan multiplayer?' : 'Izinkan single player?', text, 'Izinkan'))) return;
+  try {
+    await api('POST', `/api/admin/bot-activity/${b.botId}/provision`, { mode });
+    toast('Bot diperbarui.');
+    reload();
+  } catch (e) {
+    toast(botErrorMessage(e), true);
+  }
+}
+
+function openActivityLife(b: AdminBotActivity, reload: () => void): void {
+  const arche = h('select', { 'aria-label': 'Ganti tipe' }, h('option', { value: '' }, 'Tidak diganti'), ...BOT_LIFE_ARCHETYPES.map((a) => h('option', { value: a.id }, a.name))) as HTMLSelectElement;
+  const desc = h('p', { class: 'muted small' }, BOT_LIFE_ARCHETYPE_BY_ID.get(b.life.archetype)?.description ?? '');
+  arche.addEventListener('change', () => (desc.textContent = BOT_LIFE_ARCHETYPE_BY_ID.get(arche.value || b.life.archetype)?.description ?? ''));
+  const inputs = new Map<BotLifeKey, HTMLInputElement>();
+  const fields = BOT_LIFE_KEYS.map((k) => {
+    const input = h('input', { type: 'number', min: '0', max: '1', step: '0.05', value: String(b.life[k]), 'aria-label': BOT_LIFE_LABELS[k].label }) as HTMLInputElement;
+    inputs.set(k, input);
+    return h('label', { class: 'field' }, h('span', {}, `${BOT_LIFE_LABELS[k].label} (0–1)`), input, h('small', { class: 'muted' }, BOT_LIFE_LABELS[k].hint));
+  });
+  const btn = h('button', { class: 'btn btn-primary' }, 'Simpan preferensi');
+  const close = sheet(
+    `Preferensi ${b.username}`,
+    [
+      h('p', { class: 'muted small' }, `Tipe sekarang: ${BOT_LIFE_ARCHETYPE_BY_ID.get(b.life.archetype)?.name ?? b.life.archetype}. Seed ${b.life.seed}. Dipakai pada keputusan berikutnya; aktivitas yang sedang berjalan tidak diputus.`),
+      h('label', { class: 'field' }, h('span', {}, 'Ganti tipe (menimpa nilai di bawah)'), arche),
+      desc,
+      h('fieldset', { class: 'group' }, h('legend', {}, 'Preferensi aktivitas'), h('div', { class: 'group-grid' }, ...fields)),
+      btn,
+    ],
+    undefined,
+    'wide',
+  );
+  btn.addEventListener('click', async () => {
+    const patch: Record<string, unknown> = {};
+    if (arche.value) patch.archetype = arche.value;
+    else for (const [k, input] of inputs) if (Number(input.value) !== b.life[k]) patch[k] = Number(input.value);
+    if (!Object.keys(patch).length) return close();
+    btn.disabled = true;
+    try {
+      await api('POST', `/api/admin/bot-activity/${b.botId}/life`, { patch });
+      toast(`Preferensi ${b.username} disimpan.`);
+      close();
+      reload();
+    } catch (e) {
+      toast(botErrorMessage(e), true);
+      btn.disabled = false;
+    }
+  });
+}
+
+async function openActivityHistory(b: AdminBotActivity): Promise<void> {
+  const body = h('div', { class: 'tab-body' }, h('p', { class: 'muted' }, 'Memuat…'));
+  sheet(`Riwayat ${b.username}`, [body], undefined, 'wide');
+  try {
+    const { entries } = await api<{ entries: AdminBotActivityLogEntry[] }>('GET', `/api/admin/bot-activity/${b.botId}/history?limit=100`);
+    const detail = (d: string | null) => {
+      if (!d) return '';
+      try {
+        const o = JSON.parse(d) as Record<string, unknown>;
+        return Object.entries(o)
+          .map(([k, v]) => (k === 'reason' && typeof v === 'string' ? (END_REASON[v] ?? v) : `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`))
+          .join(' · ');
+      } catch {
+        return d;
+      }
+    };
+    body.replaceChildren(
+      entries.length
+        ? h(
+            'ul',
+            { class: 'log' },
+            ...entries.map((e) =>
+              h(
+                'li',
+                {},
+                h('time', {}, when(e.at)),
+                h('span', {}, h('strong', {}, EVENT_TEXT[e.event] ?? e.event), e.mode ? ` · ${MODE_TEXT[e.mode] ?? e.mode}` : '', e.roomId ? ` · ${e.roomId}` : '', e.detail ? h('div', { class: 'muted small' }, detail(e.detail)) : null),
+              ),
+            ),
+          )
+        : h('p', { class: 'empty' }, 'Belum ada riwayat.'),
+    );
+  } catch (e) {
+    body.replaceChildren(h('p', { class: 'danger-note' }, botErrorMessage(e)));
+  }
 }
 
 async function spPause(b: AdminSpBot, reload: () => void): Promise<void> {
@@ -1123,6 +1395,13 @@ const ACTION_LABELS: Record<string, string> = {
   sp_bot_resume: 'Bot single player dilanjutkan',
   sp_bot_persona: 'Persona bot single player diubah',
   sp_bot_delete: 'Bot single player dihapus',
+  bot_activity_stop: 'Aktivitas bot dihentikan',
+  bot_activity_pause: 'Aktivitas bot dijeda',
+  bot_activity_resume: 'Aktivitas bot dilanjutkan',
+  bot_activity_life: 'Preferensi aktivitas bot diubah',
+  bot_activity_link: 'Bot SP & MP digabung',
+  bot_activity_provision: 'Mode bot ditambahkan',
+  bot_autojoin: 'Bot masuk room (otomatis)',
 };
 const DETAIL_LABELS: Record<string, string> = { count: 'jumlah bot', username: 'nama', library: 'dari storage', template: 'template', seed: 'seed', startingCapital: 'modal', delta: 'jumlah', note: 'catatan', reason: 'alasan' };
 

@@ -13,6 +13,8 @@ import { join } from 'node:path';
 import type { WebSocket } from 'ws';
 import { MP_CONFIG } from '../../../../src/multiplayer/shared/config';
 import type { RoomGateway } from '../api/LobbyApi';
+import type { RoomDirectory } from '../bot/activity/manager';
+import type { BotActivityStore } from '../bot/activity/registry';
 import { LobbyStore } from '../lobby/LobbyStore';
 import type { ConnState, RoomConn } from '../room/RoomCore';
 import { RoomHost, type SocketIdentity } from '../room/RoomHost';
@@ -30,6 +32,8 @@ export interface RoomManagerOptions {
   env: Record<string, string | undefined>;
   /** Room menganggur (tanpa soket & alarm) dilepas dari memori setelah ini. */
   idleMs?: number;
+  /** Global Bot Activity Manager: room berjalan dalam mode terkelola (lihat RoomPlatform.activity). */
+  activity?: { store: BotActivityStore; leaseMs: number } | null;
 }
 
 /**
@@ -71,6 +75,7 @@ class NodeRoom {
       env: mgr.env,
       // SQLite lokal tidak punya kuota tulis harian seperti Cloudflare: bot tidak dibatasi kecuali env diisi.
       defaultWriteBudget: null,
+      activity: mgr.activity,
     });
     // Alarm tersimpan bisa ditunda jauh oleh aturan lama (mis. jatah tulis habis → tunggu 00:00 UTC, warisan
     // Cloudflare). Saat dimuat, jalankan segera: runBots menghitung ulang jadwal yang benar dari keadaan sekarang.
@@ -242,6 +247,7 @@ function toArrayBuffer(data: unknown): ArrayBuffer {
 export class RoomManager {
   readonly lobbyStore: LobbyStore;
   readonly env: Record<string, string | undefined>;
+  readonly activity: { store: BotActivityStore; leaseMs: number } | null;
   private readonly rooms = new Map<string, NodeRoom>();
   private readonly dir: string;
   private readonly idleMs: number;
@@ -253,6 +259,12 @@ export class RoomManager {
     this.lobbyStore = new LobbyStore(opts.lobby);
     this.env = opts.env;
     this.idleMs = opts.idleMs ?? 15 * 60_000;
+    this.activity = opts.activity ?? null;
+  }
+
+  /** Room sudah ada (dimuat atau punya file) — tanpa membuat file baru. */
+  private exists(id: string): boolean {
+    return this.rooms.has(id) || (ROOM_ID.test(id) && existsSync(this.fileOf(id)));
   }
 
   private fileOf(id: string): string {
@@ -322,6 +334,63 @@ export class RoomManager {
     const all = [...this.rooms.values()];
     this.rooms.clear();
     await Promise.allSettled(all.map((r) => r.close(1012, 'server_restart')));
+  }
+
+  /**
+   * Eksekutor multiplayer untuk Global Bot Activity Manager: semua room berada di proses ini, jadi perintah
+   * scheduler (masuk/keluar room) berjalan langsung tanpa jaringan.
+   */
+  directory(): RoomDirectory {
+    return {
+      startSession: async (roomId, uid, sessionId, hardEnd) => {
+        if (this.stopping) return { ok: false, code: 'server_stopping' };
+        if (!this.exists(roomId)) return { ok: false, code: 'room_missing' };
+        return this.room(roomId).host.startBotSession(uid, sessionId, hardEnd);
+      },
+      endSession: async (roomId, uid, sessionId) => {
+        if (this.stopping || !this.exists(roomId)) return false;
+        return this.room(roomId).host.endBotSession(uid, sessionId);
+      },
+      extendSession: async (roomId, uid, sessionId, hardEnd) => (this.exists(roomId) ? this.room(roomId).host.extendBotSession(uid, sessionId, hardEnd) : false),
+      botInfo: async (roomId, uid) => (this.exists(roomId) ? this.room(roomId).host.botInfo(uid) : null),
+      join: async (roomId, uid) => this.joinBot(roomId, uid),
+      managedSessions: async (include = []) => {
+        const out: { roomId: string; uid: string; sessionId: string | null; online: boolean }[] = [];
+        if (!this.stopping) for (const id of include) if (ROOM_ID.test(id) && this.exists(id)) this.room(id);
+        for (const r of this.rooms.values()) if (!r.closed) for (const m of r.host.managedSessions()) out.push({ roomId: r.id, ...m });
+        return out;
+      },
+    };
+  }
+
+  /**
+   * Bot masuk room baru atas keputusannya sendiri: slot lobby (kapasitas dijaga database seperti pemain biasa), lalu
+   * baris bot di room dengan persona & modal awal dari storage bot. Gagal di room → slot dikembalikan.
+   */
+  private async joinBot(roomId: string, uid: string): Promise<boolean> {
+    if (this.stopping || !this.exists(roomId)) return false;
+    const lib = await this.lobbyStore.libraryBot(uid);
+    if (!lib) return false;
+    const now = Date.now();
+    const assigned = await this.lobbyStore.assignBot(roomId, uid, now);
+    if (assigned !== 'joined' && assigned !== 'already') return false;
+    // Sudah punya baris bot di room: jangan ditambah ulang (modal awal akan menimpa saldo).
+    if (this.room(roomId).host.botInfo(uid)) return true;
+    const persona = JSON.parse(lib.persona_json) as { seed: number };
+    const res = await this.room(roomId).host.handle(
+      new Request('http://room/admin/bot/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-MP-Admin': 'gbam' },
+        body: JSON.stringify({ uid, username: lib.username, seed: persona.seed, persona, ...(lib.starting_capital !== null ? { startingCapital: lib.starting_capital } : {}) }),
+      }),
+      new URL('http://room/admin/bot/add'),
+    );
+    if (!res.ok) {
+      if (assigned === 'joined') await this.lobbyStore.unassignBot(roomId, uid, now);
+      return false;
+    }
+    if (assigned === 'joined') await this.lobbyStore.audit(now, uid, roomId, 'bot_autojoin');
+    return true;
   }
 
   /** Pengganti binding ROOM (stub Durable Object) untuk LobbyApi. */

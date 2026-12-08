@@ -398,6 +398,11 @@ export const ROOM_MIGRATIONS: readonly string[] = [
   ALTER TABLE bots ADD COLUMN paused INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE bots ADD COLUMN memory_json TEXT;
   `,
+  // v18 — Global Bot Activity Manager: sesi global (lease di lobby) yang membuat bot online di room ini.
+  // global_session terisi & session_end = 0 → sesi sudah berakhir di room tapi belum dilepas di registry (outbox).
+  `
+  ALTER TABLE bots ADD COLUMN global_session TEXT;
+  `,
 ];
 
 export function currentSchemaVersion(sql: SqlLike): number {

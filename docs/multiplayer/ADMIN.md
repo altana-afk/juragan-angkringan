@@ -61,6 +61,13 @@ sebelum pemulihan (waktunya ada di log admin). Hanya berjalan di Cloudflare, buk
 
 Pemain yang sedang online langsung melihat perubahan (saldo, peta, gudang, event).
 
+**Aktivitas bot** (tombol di bilah atas; server VPS) — satu tempat untuk semua bot SP & MP (`BOT_ACTIVITY.md`):
+- statistik (istirahat / single player / multiplayer / dijeda, bot per room, penghitung), waktu putaran scheduler;
+- per bot: mode, room, mulai & durasi, rencana selesai, lock & pemilik lease, aktivitas sebelumnya, keputusan berikutnya
+  & alasannya, preferensi SP/MP;
+- **Hentikan**, **Jeda / Lanjutkan**, **Preferensi…** (arketipe & 9 nilai 0–1), **Riwayat**, **Izinkan multiplayer /
+  single player** (memberi bot mode yang belum dimiliki). Semua tercatat di log admin.
+
 ## 4. Keamanan
 
 - Otorisasi di server: token Firebase diverifikasi (RS256) → UID dicek terhadap `ADMIN_UIDS`. Durable Object room hanya

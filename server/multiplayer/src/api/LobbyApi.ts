@@ -26,6 +26,7 @@ import { corsHeaders, errorResponse, HttpError, json, RateLimiter, readJson } fr
 import { LobbyStore } from '../lobby/LobbyStore';
 import { AdminApi } from './AdminApi';
 import type { AdminServerInfo } from '../../../../src/multiplayer/shared/admin';
+import type { BotActivityManager } from '../bot/activity/manager';
 
 /** Akses ke Durable Object room (di produksi lewat binding ROOM). */
 export interface RoomGateway {
@@ -48,6 +49,8 @@ export interface LobbyDeps {
   now?: () => number;
   /** Info tempat server berjalan untuk panel admin. */
   serverInfo?: () => AdminServerInfo;
+  /** Global Bot Activity Manager (hanya server VPS). */
+  botActivity?: BotActivityManager | null;
 }
 
 interface Authed {
@@ -65,7 +68,7 @@ export class LobbyApi {
 
   constructor(private readonly deps: LobbyDeps) {
     this.now = deps.now ?? Date.now;
-    this.admin = new AdminApi({ config: deps.config, store: deps.store, rooms: deps.rooms, now: this.now, serverInfo: deps.serverInfo });
+    this.admin = new AdminApi({ config: deps.config, store: deps.store, rooms: deps.rooms, now: this.now, serverInfo: deps.serverInfo, activity: deps.botActivity ?? null });
   }
 
   async handle(req: Request): Promise<Response> {

@@ -9,6 +9,17 @@ sampai `VITE_MP_API_URL` diisi). Entri changelog game (`src/data/changelog.ts`) 
 
 
 
+## 2026-12-08 · Global Bot Activity Manager (VPS)
+
+- Satu bot = satu aktivitas global (istirahat / single player / multiplayer di satu room), dijaga registry di
+  `lobby.sqlite` dengan klaim atomik (`UPDATE … WHERE`), lease, dan `session_id`. Lihat `BOT_ACTIVITY.md`.
+- Scheduler pusat (1×/menit) + Decision Engine berbasis persona kehidupan (9 preferensi, 6 arketipe), deterministik.
+- Room VPS dalam mode terkelola; bot bisa pindah room sendiri (keluar dulu, baru masuk).
+- Runner SP `sp-bot 1.2`: `playDay()` hanya dengan lease SP; tidak memainkan hari dua kali saat restart.
+- Panel admin: lembar **Aktivitas bot**. API `/api/admin/bot-activity…`, `/api/sp-runner/activity`.
+- Migrasi lobby `0006` + room schema v18 (hanya menambah). Env opsional `BOT_ACTIVITY_MANAGER`, `BOT_ACTIVITY_TICK_MS`,
+  `BOT_ACTIVITY_MAX_BOTS_PER_ROOM` (server) dan `SP_BOT_RUNNER_ID` (runner).
+
 ## 2026-12-06 · Tampilan desktop: pilihan, kolom angka, scrollbar
 
 - **Laporan Altana:** di desktop, daftar pilihan (`<select>`) tampil sebagai kotak abu-abu bawaan sistem operasi.

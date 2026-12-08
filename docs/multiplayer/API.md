@@ -29,6 +29,11 @@ Kode sumber: `server/multiplayer/src/api/LobbyApi.ts`. Tipe data bersama: `src/m
 | POST | `/api/admin/rooms/{id}/players/{uid}` | ✔ admin | Aksi: `{action:'reset'}`, `{action:'money', delta, note?}`, `{action:'plot', op:'grant'\|'release', plotId}`, `{action:'building', op:'remove'\|'level', buildingId, level?}`, `{action:'kick', mode:'disconnect'\|'ban24h'\|'ban', reason?}`, `{action:'unban'}` → `{ ok, code?, player? }` |
 | GET | `/api/admin/log?room=&limit=` | ✔ admin | Log aksi admin terbaru |
 | GET | `/api/admin/rooms/{id}/usage` | ✔ admin | Pemakaian room 14 hari + online + waktu dunia |
+| GET | `/api/admin/bot-activity` | ✔ admin | Global Bot Activity Manager (VPS): statistik, penghitung, semua bot & status lock. Server tanpa GBAM → `{ enabled: false }`. Lihat `BOT_ACTIVITY.md` |
+| GET | `/api/admin/bot-activity/{botId}/history?limit=` | ✔ admin | Event aktivitas satu bot (maks. 100) |
+| POST | `/api/admin/bot-activity/{botId}/stop` \| `pause` \| `life` \| `provision` | ✔ admin | Hentikan aktivitas; `{paused}`; `{patch}` preferensi (0–1 / `archetype`); `{mode:'mp'\|'sp'}` beri mode baru |
+| POST | `/api/admin/bot-activity/link` | ✔ admin | `{ spId, mpUid }` gabungkan bot SP & MP (keduanya harus IDLE) |
+| POST | `/api/sp-runner/activity` | secret runner | Lease single player: `{ runnerId, start[], renew[], release[] }` (item `{id, sessionId, reason?}`) → hasil per item + `serverNow`, `leaseMs` |
 
 `RoomListItem`:
 

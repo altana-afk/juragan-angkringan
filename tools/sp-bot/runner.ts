@@ -8,6 +8,14 @@
  * - setelah tiap hari, rekornya dikirim ke leaderboard (hanya bila naik, seperti game asli);
  * - bangkrut → mulai permainan baru (rekor leaderboard tetap, karena rekor tidak pernah turun).
  *
+ * Global Bot Activity Manager (server VPS, docs/multiplayer/BOT_ACTIVITY.md): bila server mengirim `activity`
+ * untuk setiap bot, runner TIDAK memakai jadwal sendiri. Scheduler pusat yang memutuskan kapan bot main single
+ * player; runner hanya boleh memanggil `playDay()` selama memegang lease sesi single player yang sah:
+ * - sesi pending diambil lewat `start` (runner lain / sesi lain ditolak server),
+ * - lease diperpanjang sebelum habis, dan tidak ada hari dimainkan bila sisa lease < 90 detik,
+ * - sesi dilepas saat rencana akhir tercapai, diminta berhenti, batas harian tercapai, dijeda, atau dihapus.
+ * Bot yang sedang multiplayer / istirahat tidak dimainkan sama sekali.
+ *
  * Bergantung pada antarmuka kecil (kontrol, leaderboard, penyimpanan) supaya bisa dites tanpa Firebase/VPS.
  */
 import { GameContext } from '../../src/core/GameContext';
@@ -21,6 +29,43 @@ export interface RunnerBot {
   username: string;
   status: 'active' | 'paused' | 'deleting';
   persona: SpBotPersona;
+  /** Status aktivitas global (hanya dari server dengan Global Bot Activity Manager). */
+  activity?: RunnerActivity;
+}
+
+export interface RunnerActivity {
+  mode: 'IDLE' | 'SINGLE_PLAYER' | 'MULTIPLAYER';
+  status: 'idle' | 'pending' | 'active';
+  roomId: string | null;
+  sessionId: string | null;
+  owner: string | null;
+  plannedEnd: number | null;
+  leaseExpiresAt: number | null;
+  endRequested: boolean;
+}
+
+export interface LeaseItem {
+  id: string;
+  sessionId: string;
+  reason?: string;
+}
+
+export interface LeaseResult {
+  id: string;
+  sessionId: string;
+  ok: boolean;
+  code?: string;
+  leaseExpiresAt?: number | null;
+  plannedEnd?: number | null;
+  endRequested?: boolean;
+}
+
+export interface ActivityResponse {
+  serverNow: number;
+  leaseMs: number;
+  start: LeaseResult[];
+  renew: LeaseResult[];
+  release: LeaseResult[];
 }
 
 export interface ScoreDoc {
@@ -46,7 +91,12 @@ export interface Leaderboard {
 export interface Control {
   bots(): Promise<RunnerBot[]>;
   report(body: { reports: { id: string; report: SpBotReport }[]; deleted: string[]; renamed: { id: string; username: string }[] }): Promise<void>;
+  /** Lease aktivitas global (wajib bila server memakai Global Bot Activity Manager). */
+  activity?(body: { runnerId: string; start: LeaseItem[]; renew: LeaseItem[]; release: LeaseItem[] }): Promise<ActivityResponse>;
 }
+
+/** Sisa lease minimal untuk memainkan satu hari permainan. */
+export const SP_MIN_LEASE_TO_PLAY_MS = 90_000;
 
 /** Penyimpanan per bot (save game + memori runner). */
 export interface BotDisk {
@@ -71,6 +121,11 @@ export interface Memory {
   /** Hitungan permainan (bertambah setiap mulai baru setelah bangkrut). */
   run: number;
   error?: string;
+  /**
+   * Ditulis SEBELUM playDay dan dihapus sesudahnya. Bila runner mati di tengah, saat jalan lagi hari itu dihitung
+   * (bila save sudah maju) — bukan dimainkan dua kali.
+   */
+  playing?: { day: number; at: number };
 }
 
 const emptyMemory = (): Memory => ({ claimed: null, wibDay: 0, daysToday: 0, nextPlayAt: 0, breakUntil: 0, lastPlayedAt: null, best: null, run: 0 });
@@ -109,6 +164,14 @@ export class SpBotRunner {
   private readonly renamed: { id: string; username: string }[] = [];
   /** Status terakhir yang sudah terkirim ke Worker; bot baru / status berubah → laporan segera dikirim. */
   private readonly sent = new Map<string, string>();
+  /** Lease sesi single player yang dipegang runner ini (waktu server). */
+  private readonly leases = new Map<string, { sessionId: string; expiresAt: number; plannedEnd: number; endRequested: boolean }>();
+  private readonly releaseQueue = new Map<string, LeaseItem>();
+  /** Sesi yang sudah dilepas/ditolak: jangan diambil lagi walau daftar bot belum diperbarui. */
+  private readonly doneSessions = new Set<string>();
+  /** Selisih jam server − jam runner. */
+  private clockOffset = 0;
+  private leaseMs = 10 * 60_000;
 
   constructor(
     private readonly deps: {
@@ -117,8 +180,85 @@ export class SpBotRunner {
       disk: BotDisk;
       now?: () => number;
       log?: (msg: string) => void;
+      /** Identitas runner untuk kepemilikan lease (stabil antar-restart: hostname / SP_BOT_RUNNER_ID). */
+      runnerId?: string;
     },
   ) {}
+
+  /** Server memakai Global Bot Activity Manager (setiap bot membawa `activity`). */
+  get managed(): boolean {
+    return this.bots.length > 0 && this.bots.every((b) => b.activity !== undefined);
+  }
+
+  private get runnerId(): string {
+    return this.deps.runnerId ?? 'sp-runner';
+  }
+
+  private serverNow(): number {
+    return this.now() + this.clockOffset;
+  }
+
+  /** Lease yang sedang dipegang (untuk tes & laporan). */
+  leaseOf(botId: string): { sessionId: string; expiresAt: number; plannedEnd: number; endRequested: boolean } | null {
+    return this.leases.get(botId) ?? null;
+  }
+
+  /**
+   * Satu permintaan ke server: ambil sesi pending, perpanjang lease yang mendekati habis, lepas sesi yang selesai.
+   * Gagal jaringan → antrean lepas disimpan untuk dicoba lagi; lease lama tetap menjaga (tidak main bila hampir habis).
+   */
+  async syncLeases(): Promise<void> {
+    const control = this.deps.control;
+    if (!control.activity || !this.managed) return;
+    const sNow = this.serverNow();
+    const start: LeaseItem[] = [];
+    for (const b of this.bots) {
+      const a = b.activity;
+      if (!a || a.mode !== 'SINGLE_PLAYER' || !a.sessionId || this.doneSessions.has(a.sessionId) || b.status !== 'active') continue;
+      const held = this.leases.get(b.id);
+      if (held?.sessionId === a.sessionId) continue;
+      const mine = a.status === 'pending' || a.owner === `sp:${this.runnerId}`;
+      if (mine) start.push({ id: b.id, sessionId: a.sessionId });
+    }
+    const renew: LeaseItem[] = [];
+    for (const [id, l] of this.leases) if (!this.releaseQueue.has(id) && l.expiresAt - sNow < this.leaseMs * 0.6) renew.push({ id, sessionId: l.sessionId });
+    const release = [...this.releaseQueue.values()];
+    if (!start.length && !renew.length && !release.length) return;
+    const before = this.now();
+    const res = await control.activity({ runnerId: this.runnerId, start, renew, release });
+    this.clockOffset = res.serverNow - Math.round((before + this.now()) / 2);
+    this.leaseMs = res.leaseMs || this.leaseMs;
+    const apply = (r: LeaseResult) => {
+      if (r.ok && r.leaseExpiresAt) this.leases.set(r.id, { sessionId: r.sessionId, expiresAt: r.leaseExpiresAt, plannedEnd: r.plannedEnd ?? r.leaseExpiresAt, endRequested: !!r.endRequested });
+      else if (!r.ok) {
+        if (this.leases.get(r.id)?.sessionId === r.sessionId) this.leases.delete(r.id);
+        this.doneSessions.add(r.sessionId);
+      }
+    };
+    for (const r of res.start) {
+      apply(r);
+      if (r.ok) this.log(`[${this.bots.find((b) => b.id === r.id)?.username ?? r.id}] sesi single player dimulai`);
+    }
+    for (const r of res.renew) apply(r);
+    for (const r of res.release) {
+      // Dilepas, atau sudah bukan milik runner ini: keduanya berarti selesai.
+      this.releaseQueue.delete(r.id);
+      this.doneSessions.add(r.sessionId);
+      if (this.leases.get(r.id)?.sessionId === r.sessionId) this.leases.delete(r.id);
+    }
+  }
+
+  private queueRelease(botId: string, reason: string): void {
+    const l = this.leases.get(botId);
+    if (!l || this.releaseQueue.has(botId)) return;
+    this.releaseQueue.set(botId, { id: botId, sessionId: l.sessionId, reason });
+  }
+
+  /** Runner berhenti: lepas semua sesi yang dipegang (scheduler bisa langsung memakai bot di tempat lain). */
+  async releaseAll(reason = 'shutdown'): Promise<void> {
+    for (const id of this.leases.keys()) this.queueRelease(id, reason);
+    await this.syncLeases();
+  }
 
   private now(): number {
     return (this.deps.now ?? Date.now)();
@@ -160,6 +300,13 @@ export class SpBotRunner {
 
   /** Satu putaran: setiap bot paling banyak memainkan satu hari. */
   async tick(): Promise<void> {
+    if (this.managed) {
+      try {
+        await this.syncLeases();
+      } catch (e) {
+        this.log(`lease gagal disinkronkan: ${(e as Error).message ?? e}`);
+      }
+    }
     for (const bot of [...this.bots]) {
       try {
         await this.step(bot);
@@ -172,6 +319,14 @@ export class SpBotRunner {
         m.nextPlayAt = this.now() + 10 * 60_000;
         this.deps.disk.writeMemory(bot.id, m);
         this.reports.set(bot.id, { ...(this.reports.get(bot.id) ?? this.emptyReport()), activity: 'error', error: m.error });
+        if (this.managed) this.queueRelease(bot.id, 'error');
+      }
+    }
+    if (this.managed && this.releaseQueue.size) {
+      try {
+        await this.syncLeases();
+      } catch (e) {
+        this.log(`lease gagal dilepas: ${(e as Error).message ?? e}`);
       }
     }
   }
@@ -197,6 +352,7 @@ export class SpBotRunner {
   private async step(bot: RunnerBot): Promise<void> {
     const now = this.now();
     if (bot.status === 'deleting') {
+      this.queueRelease(bot.id, 'deleting');
       await this.deps.leaderboard.remove(bot.firebaseUid, this.deps.disk.readMemory(bot.id)?.claimed ?? bot.username);
       this.deps.disk.remove(bot.id);
       this.contexts.delete(bot.id);
@@ -228,16 +384,48 @@ export class SpBotRunner {
 
     const ctx = this.context(bot, m);
     const st = ctx.store.get();
-    const session = spSessionAt(bot.persona, now);
+    // Runner sempat mati di tengah playDay: hari yang sudah tersimpan dihitung, tidak dimainkan ulang.
+    // playDay sinkron dan diakhiri saveNow(): save yang maju (atau bangkrut) berarti hari itu sudah selesai.
+    if (m.playing) {
+      if (st.calendar.day > m.playing.day || st.bankrupt) {
+        if (spWibDay(m.playing.at) === today) m.daysToday += 1;
+        m.lastPlayedAt = m.playing.at;
+        m.nextPlayAt = Math.max(m.nextPlayAt, m.playing.at + bot.persona.dayPaceMinutes * 60_000);
+        if (st.bankrupt) {
+          ctx.startNewGame();
+          skipTutorial(ctx);
+          m.run += 1;
+        }
+      }
+      delete m.playing;
+    }
+    const managed = this.managed;
+    const lease = managed ? this.leases.get(bot.id) : undefined;
+    const sNow = this.serverNow();
+    if (managed && lease) {
+      if (bot.status === 'paused') this.queueRelease(bot.id, 'paused');
+      else if (lease.endRequested) this.queueRelease(bot.id, 'requested');
+      else if (sNow >= lease.plannedEnd) this.queueRelease(bot.id, 'planned');
+      else if (m.daysToday >= bot.persona.maxDaysPerRealDay) this.queueRelease(bot.id, 'daily_limit');
+    }
+    const session = managed
+      ? lease && !this.releaseQueue.has(bot.id) && lease.expiresAt - sNow >= SP_MIN_LEASE_TO_PLAY_MS
+        ? { start: 0, end: lease.plannedEnd }
+        : null
+      : spSessionAt(bot.persona, now);
     let activity: SpBotReport['activity'];
     if (bot.status === 'paused') activity = 'paused';
+    else if (managed && !session && bot.activity?.mode === 'MULTIPLAYER') activity = 'multiplayer';
     else if (!session) activity = new Date(now + 7 * 3_600_000).getUTCHours() >= bot.persona.wakeHour && new Date(now + 7 * 3_600_000).getUTCHours() < Math.min(24, bot.persona.sleepHour) ? 'resting' : 'sleeping';
     else if (m.daysToday >= bot.persona.maxDaysPerRealDay) activity = 'resting';
     else if (now < m.nextPlayAt) activity = now < m.breakUntil ? 'break' : 'playing';
     else {
       // Mainkan satu hari permainan.
       const r = spRng((bot.persona.seed ^ Math.imul(st.calendar.day + m.run * 100_000, 2654435761)) >>> 0);
+      m.playing = { day: st.calendar.day, at: now };
+      this.deps.disk.writeMemory(bot.id, m);
       const res = playDay(ctx, bot.persona, r);
+      delete m.playing;
       m.daysToday += 1;
       m.lastPlayedAt = now;
       const pace = bot.persona.dayPaceMinutes * 60_000 * (0.7 + r() * 0.6);

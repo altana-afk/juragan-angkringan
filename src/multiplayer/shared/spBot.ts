@@ -237,7 +237,7 @@ export const spUsernameOk = (name: string): boolean => SP_USERNAME_RE.test(name)
 /** Laporan runner tentang satu bot (dikirim berkala ke Worker). */
 export interface SpBotReport {
   /** Sedang apa sekarang. */
-  activity: 'playing' | 'break' | 'resting' | 'sleeping' | 'paused' | 'error';
+  activity: 'playing' | 'break' | 'resting' | 'sleeping' | 'paused' | 'error' | 'multiplayer';
   day: number;
   money: number;
   bestDayRevenue: number;
