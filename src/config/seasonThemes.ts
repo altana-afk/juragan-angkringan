@@ -75,11 +75,13 @@ export interface SeasonThemeInput {
 }
 
 export const SEASON_THEMES = [
-  // ---- Season 1
   {
     id: 'senja_kopi',
     name: { id: 'Senja Kopi', en: 'Coffee Dusk' },
-    description: { id: 'Tema eksklusif Monthly Pass: cokelat kopi & jingga senja.', en: 'Exclusive Monthly Pass theme: coffee brown & dusk orange.' },
+    description: {
+      id: 'Tema eksklusif Monthly Pass: cokelat kopi & jingga senja.',
+      en: 'Exclusive Monthly Pass theme: coffee brown & dusk orange.',
+    },
     css: {
       '--c-bg': '#1b120d',
       '--c-panel': 'rgba(43, 28, 20, 0.93)',
@@ -98,7 +100,10 @@ export const SEASON_THEMES = [
   {
     id: 'malam_hujan',
     name: { id: 'Malam Hujan', en: 'Rainy Night' },
-    description: { id: 'Tema eksklusif Monthly Pass: biru hujan & lampu kuning hangat.', en: 'Exclusive Monthly Pass theme: rainy blue & warm yellow lamps.' },
+    description: {
+      id: 'Tema eksklusif Monthly Pass: biru hujan & lampu kuning hangat.',
+      en: 'Exclusive Monthly Pass theme: rainy blue & warm yellow lamps.',
+    },
     css: {
       '--c-bg': '#0a1118',
       '--c-panel': 'rgba(18, 30, 42, 0.93)',
@@ -114,15 +119,54 @@ export const SEASON_THEMES = [
     },
     lightTint: 0xffd27a,
   },
-
-  // ---- Season 2 (contoh, hapus tanda komentar & ubah sesukamu)
-  // {
-  //   id: 'pasar_malam',
-  //   name: { id: 'Pasar Malam', en: 'Night Market' },
-  //   description: { id: 'Tema eksklusif Monthly Pass: merah lampion & ungu malam.', en: 'Exclusive Monthly Pass theme: lantern red & night purple.' },
-  //   css: { ...11 warna seperti di atas... },
-  //   lightTint: 0xff7a5c,
-  // },
+  {
+    id: 'festival_bunga',
+    category: 'lingkungan',
+    name: { id: 'Festival Bunga', en: 'Flower Festival' },
+    description: { id: 'Kelopak bunga beterbangan dan warna-warna cerah.', en: 'Drifting petals and bright colors.' },
+    css: {
+      '--c-bg': '#20111d',
+      '--c-panel': 'rgba(59, 32, 50, 0.93)',
+      '--c-panel-solid': '#3b2032',
+      '--c-panel-edge': '#804764',
+      '--c-border': '#d477a1',
+      '--c-border-soft': 'rgba(212, 119, 161, 1)',
+      '--c-accent': '#ff8fc0',
+      '--c-accent-strong': '#ffb6d6',
+      '--c-accent-ink': '#26151d',
+      '--c-text': '#fff2f8',
+      '--c-muted': '#b4a5af',
+    },
+    lightTint: 0xffc6e0,
+    world: { grade: { saturation: 0.4, brightness: 0.1 }, particles: 'petals', flicker: 0.85 },
+    panelImage: 'season/festival_bunga/panel.jpg',
+    panelVeil: 0.3,
+  },
+  {
+    id: 'musim_salju',
+    category: 'lingkungan',
+    name: { id: 'Musim Salju', en: 'Snowy Season' },
+    description: { id: 'Salju turun pelan di angkringan yang hangat.', en: 'Snow falls softly over a warm angkringan.' },
+    css: {
+      '--c-bg': '#0f1823',
+      '--c-panel': 'rgba(30, 46, 63, 1)',
+      '--c-panel-solid': '#1e2e3f',
+      '--c-panel-edge': '#466882',
+      '--c-border': '#76afd5',
+      '--c-border-soft': 'rgba(118, 175, 213, 0.62)',
+      '--c-accent': '#8fd3ff',
+      '--c-accent-strong': '#b6e2ff',
+      '--c-accent-ink': '#152026',
+      '--c-text': '#f2f8ff',
+      '--c-muted': '#a4acb6',
+    },
+    lightTint: 0xffe2b0,
+    world: {
+      grade: { brightness: 0.05, saturation: -0.2, hue: -10 },
+      overlay: { color: '#bcd7ff', alpha: 0.21 },
+      particles: 'snow',
+    },
+  },
 ] as const satisfies readonly SeasonThemeInput[];
 
 export type SeasonThemeId = (typeof SEASON_THEMES)[number]['id'];
