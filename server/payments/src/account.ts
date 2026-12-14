@@ -31,7 +31,7 @@ const MAX_ATTEMPTS = 5;
 /** Riwayat transaksi yang dikirim ke game. */
 const SNAPSHOT_LEDGER = 60;
 
-interface AccountState extends WalletState {
+export interface AccountState extends WalletState {
   imports: { devices: string[]; diamonds: number };
 }
 
@@ -40,7 +40,8 @@ function freshState(): AccountState {
   return { wallet: p.wallet, items: p.items, boosters: p.boosters, daily: p.daily, flags: p.flags, imports: { devices: [], diamonds: 0 } };
 }
 
-function parseState(row: AccountRow | null): AccountState {
+/** Baca dompet akun dari baris database (dipakai juga halaman admin). */
+export function parseState(row: AccountRow | null): AccountState {
   if (!row) return freshState();
   let raw: Partial<AccountState> = {};
   try {

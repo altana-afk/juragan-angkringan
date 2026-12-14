@@ -4,6 +4,8 @@ import { MonthlyService } from './monthly';
 import { SERVER_PRODUCTS } from './catalog';
 import { MidtransClient } from './midtrans';
 import { D1Repo, type D1Like } from './repo';
+import { AdminService } from './admin';
+import { ADMIN_PAGE } from './adminPage';
 import { PaymentError, PaymentService } from './service';
 import type { PaymentMode } from './types';
 
@@ -37,6 +39,10 @@ export const RATE_LIMITS = {
   ordersPerMinute: 6,
   /** Menghapus akun. */
   deletesPerMinute: 3,
+  /** Permintaan halaman admin per IP. */
+  adminPerMinute: 120,
+  /** Token admin salah per IP sebelum dikunci sampai menit berikutnya. */
+  adminFailsPerMinute: 5,
 } as const;
 
 export interface Env {
@@ -49,6 +55,75 @@ export interface Env {
   NOTIFY_URL?: string;
   /** "false" = pembelian QRIS ditutup sementara; Worker berjalan tanpa MIDTRANS_SERVER_KEY. */
   PURCHASES_ENABLED?: string;
+  /** Rahasia halaman admin (`wrangler secret put ADMIN_TOKEN`, minimal 32 karakter). Kosong = admin mati. */
+  ADMIN_TOKEN?: string;
+}
+
+const ADMIN_MIN_TOKEN = 32;
+
+async function sha256(text: string): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+}
+
+/** Bandingkan token tanpa membocorkan panjang/isi lewat waktu respons. */
+async function tokenMatches(given: string, expected: string): Promise<boolean> {
+  const [a, b] = await Promise.all([sha256(given), sha256(expected)]);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i]! ^ b[i]!;
+  return diff === 0;
+}
+
+const ADMIN_HEADERS: Record<string, string> = {
+  'Cache-Control': 'no-store',
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+};
+
+async function handleAdmin(req: Request, env: Env, path: string, url: URL, m: PaymentMode): Promise<Response> {
+  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < ADMIN_MIN_TOKEN) return json({ error: 'admin_disabled' }, 404, ADMIN_HEADERS);
+  if (req.method === 'GET' && path === '/admin') {
+    return new Response(ADMIN_PAGE, {
+      status: 200,
+      headers: {
+        ...ADMIN_HEADERS,
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+      },
+    });
+  }
+  const repo = new D1Repo(env.DB);
+  const ip = req.headers.get('CF-Connecting-IP');
+  const win = Math.floor(Date.now() / 60_000);
+  const ipKey = ip ?? 'unknown';
+  if ((await repo.hitRateLimit(`admin:${ipKey}`, win)) > RATE_LIMITS.adminPerMinute) throw new PaymentError('rate_limited', 429);
+  const auth = req.headers.get('Authorization') ?? '';
+  const given = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!given || !(await tokenMatches(given, env.ADMIN_TOKEN))) {
+    // Token salah berkali-kali dari IP yang sama → dikunci sampai menit berikutnya.
+    if ((await repo.hitRateLimit(`adminfail:${ipKey}`, win)) > RATE_LIMITS.adminFailsPerMinute) throw new PaymentError('rate_limited', 429);
+    throw new PaymentError('admin_unauthorized', 401, 'Token admin salah.');
+  }
+  const admin = new AdminService(env.DB, { ip });
+  const H = ADMIN_HEADERS;
+  if (req.method === 'GET') {
+    if (path === '/v1/admin/overview') return json({ mode: m, ...(await admin.overview()) }, 200, H);
+    if (path === '/v1/admin/search') return json(await admin.search(url.searchParams.get('q')), 200, H);
+    if (path === '/v1/admin/account') return json(await admin.account(url.searchParams.get('uid')), 200, H);
+    if (path === '/v1/admin/logs') return json({ logs: await admin.logs(100) }, 200, H);
+  }
+  if (req.method === 'POST') {
+    const b = await body(req);
+    if (path === '/v1/admin/diamonds') return json(await admin.diamonds(b), 200, H);
+    if (path === '/v1/admin/item') return json(await admin.setItem(b), 200, H);
+    if (path === '/v1/admin/booster') return json(await admin.booster(b), 200, H);
+    if (path === '/v1/admin/entitlement') return json(await admin.entitlement(b), 200, H);
+    if (path === '/v1/admin/monthly/points') return json(await admin.monthlyPoints(b), 200, H);
+    if (path === '/v1/admin/monthly/reset-claims') return json(await admin.monthlyResetClaims(b), 200, H);
+    if (path === '/v1/admin/account/delete') return json(await admin.deleteAccount(b), 200, H);
+    if (path === '/v1/admin/sql') return json(await admin.sql(b), 200, H);
+  }
+  return json({ error: 'not_found' }, 404, H);
 }
 
 /** Gateway pengganti saat pembelian ditutup: tidak pernah menghubungi Midtrans. */
@@ -124,6 +199,8 @@ export default {
         notifyUrl: env.NOTIFY_URL || undefined,
         purchasesOpen,
       });
+
+      if (path === '/admin' || path.startsWith('/v1/admin/')) return await handleAdmin(req, env, path, url, m);
 
       if (req.method === 'GET' && path === '/v1/time') return json({ now: Date.now(), purchasesOpen }, 200, headers);
       if (req.method === 'GET' && path === '/v1/catalog') return json({ mode: m, purchasesOpen, products: SERVER_PRODUCTS }, 200, headers);

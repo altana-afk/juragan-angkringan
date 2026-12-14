@@ -67,6 +67,7 @@ function setup() {
   db.exec(readFileSync('server/payments/migrations/0002_account_wallet.sql', 'utf8'));
   db.exec(readFileSync('server/payments/migrations/0003_account_safety.sql', 'utf8'));
   db.exec(readFileSync('server/payments/migrations/0004_monthly_pass.sql', 'utf8'));
+  db.exec(readFileSync('server/payments/migrations/0005_admin_log.sql', 'utf8'));
   const api = d1(db);
   const repo = new D1Repo(api);
   let t = 1_800_000_000_000;
@@ -178,3 +179,70 @@ describe.skipIf(!DatabaseSync)('server pembayaran di SQLite (D1)', () => {
   });
 });
 
+
+describe.skipIf(!DatabaseSync)('halaman admin (D1)', () => {
+  const uid = 'admin-test-uid-1';
+  const mk = async () => {
+    const { AdminService } = await import('../server/payments/src/admin');
+    const env = setup();
+    return { ...env, admin: new AdminService(env.api, { ip: '1.2.3.4' }) };
+  };
+
+  it('diamond: tambah, kurangi (berhenti di 0), tercatat di riwayat & log admin', async () => {
+    const { admin, acc } = await mk();
+    await admin.diamonds({ uid, amount: 150, reason: 'kompensasi' });
+    expect((await acc.snapshot(uid)).wallet.diamonds).toBe(150);
+    await admin.diamonds({ uid, amount: -500 });
+    expect((await acc.snapshot(uid)).wallet.diamonds).toBe(0);
+    const view = (await admin.account(uid)) as { wallet: { ledger: { source: string }[] } };
+    expect(view.wallet.ledger[0]!.source).toBe('admin');
+    const logs = (await admin.logs(10)) as { action: string; ip: string }[];
+    expect(logs.map((l) => l.action)).toEqual(['diamonds', 'diamonds']);
+    expect(logs[0]!.ip).toBe('1.2.3.4');
+    await expect(admin.diamonds({ uid, amount: 1.5 })).rejects.toMatchObject({ code: 'bad_number' });
+    await expect(admin.diamonds({ uid: 'x', amount: 1 })).rejects.toMatchObject({ code: 'bad_uid' });
+  });
+
+  it('item, booster, kepemilikan, Monthly Pass', async () => {
+    const { admin, acc, repo } = await mk();
+    await admin.setItem({ uid, item: 'lucky_box', qty: 3 });
+    expect((await acc.snapshot(uid)).items.lucky_box).toBe(3);
+    await admin.booster({ uid, kind: 'income', days: 2 });
+    const v1 = (await admin.account(uid)) as { wallet: { boosters: Record<string, number> } };
+    expect(v1.wallet.boosters.income).toBeGreaterThan(Date.now() + 47 * 3_600_000);
+    await admin.booster({ uid, kind: 'income', days: 0 });
+    const v2 = (await admin.account(uid)) as { wallet: { boosters: Record<string, number> } };
+    expect(v2.wallet.boosters.income).toBe(0);
+    await admin.entitlement({ uid, productId: 'angkringan_pass', action: 'grant' });
+    await admin.entitlement({ uid, productId: 'angkringan_pass', action: 'grant' });
+    expect(await repo.ownsProduct(uid, 'angkringan_pass')).toBe(true);
+    await admin.entitlement({ uid, productId: 'monthly_pass:1', action: 'grant' });
+    expect(await repo.ownsProduct(uid, 'monthly_pass:1')).toBe(true);
+    await admin.entitlement({ uid, productId: 'angkringan_pass', action: 'revoke' });
+    expect(await repo.ownsProduct(uid, 'angkringan_pass')).toBe(false);
+    await expect(admin.entitlement({ uid, productId: 'diamond_small', action: 'grant' })).rejects.toMatchObject({ code: 'bad_product' });
+    await admin.monthlyPoints({ uid, season: 1, points: 777 });
+    expect(await repo.mpPoints(uid, 1)).toBe(777);
+    expect((await admin.monthlyResetClaims({ uid, season: 1 })).removed).toBe(0);
+  });
+
+  it('konsol SQL: baca langsung, tulis butuh izin', async () => {
+    const { admin } = await mk();
+    await admin.diamonds({ uid, amount: 10 });
+    const r = (await admin.sql({ sql: "SELECT json_extract(state, '$.wallet.diamonds') AS d FROM premium_accounts" })) as { rows: { d: number }[] };
+    expect(r.rows[0]!.d).toBe(10);
+    await expect(admin.sql({ sql: 'DELETE FROM admin_log' })).rejects.toMatchObject({ code: 'write_confirm' });
+    const w = (await admin.sql({ sql: "DELETE FROM rate_limits WHERE key = 'none'", write: true })) as { changes: number };
+    expect(w.changes).toBe(0);
+    await expect(admin.sql({ sql: 'SELEC x' })).rejects.toMatchObject({ code: 'write_confirm' });
+    await expect(admin.sql({ sql: 'SELECT * FROM tabel_tidak_ada' })).rejects.toMatchObject({ code: 'sql_error' });
+  });
+
+  it('hapus akun butuh konfirmasi HAPUS', async () => {
+    const { admin, repo } = await mk();
+    await admin.diamonds({ uid, amount: 5 });
+    await expect(admin.deleteAccount({ uid, confirm: 'ya' })).rejects.toMatchObject({ code: 'confirm_required' });
+    await admin.deleteAccount({ uid, confirm: 'HAPUS' });
+    expect(await repo.loadAccount(uid)).toBeNull();
+  });
+});
