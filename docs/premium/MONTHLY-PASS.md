@@ -58,6 +58,7 @@ menjadi "bayar untuk menang". Ulangi simulasi: `npx vitest run -c tools/monthly-
   (Lv 10, 20, 40), Voucher Upgrade (Lv 7, 22, 37), Voucher Ekspansi Cabang (Lv 15 & 45), **tema eksklusif** Senja Kopi
   (Lv 30) & Malam Hujan (Lv 60), **Lencana Juragan Bulanan** (Lv 50).
 - Tidak ada slot kosong; test memeriksa 60 + 60 hadiah.
+- Hadiah khusus tiap season (mis. tema baru) diatur di `src/config/monthlySeasons.ts`; panduan: [`HADIAH-SEASON.md`](HADIAH-SEASON.md).
 - Tema eksklusif bertanda `rewardOnly`: tampil di Toko Premium sebagai "Hadiah eksklusif Monthly Pass" dan tidak bisa
   dibeli (server menolak pesanannya).
 

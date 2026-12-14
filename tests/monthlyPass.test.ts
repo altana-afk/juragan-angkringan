@@ -134,7 +134,7 @@ describe('Monthly Pass: server', () => {
       null,
     );
     const paid = await acc.run('u1', 'mp-claim-30p-2', { type: 'mp_claim', season: 1, level: 30, track: 'paid' });
-    expect(paid.outcome.theme).toBe(PAID_TRACK[29]!.kind === 'theme' ? (PAID_TRACK[29] as { themeId: string }).themeId : undefined);
+    expect(paid.outcome.theme).toBe('senja_kopi');
     expect(paid.account.themes).toContain('senja_kopi');
     // Klaim ulang dengan kunci yang sama = jawaban yang sama, tidak menambah hadiah.
     const replay = await acc.run('u1', 'mp-claim-1f', { type: 'mp_claim', season: 1, level: 1, track: 'free' });

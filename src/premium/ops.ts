@@ -119,7 +119,7 @@ export function parseOp(raw: unknown): PremiumOp | null {
       // Game 0.26.x yang belum diperbarui: booster lama dijual sebagai Booster Pass 1 hari (K3).
       return r.kind === 'customer' || r.kind === 'revenue' ? { type: 'booster_pass', kind: r.kind === 'customer' ? 'customers' : 'income', days: 1 } : null;
     case 'mp_claim':
-      return Number.isInteger(r.season) && (r.season as number) >= 1 && Number.isInteger(r.level) && (r.track === 'free' || r.track === 'paid') && rewardAt(r.level as number, r.track) ? { type: 'mp_claim', season: r.season as number, level: r.level as number, track: r.track } : null;
+      return Number.isInteger(r.season) && (r.season as number) >= 1 && Number.isInteger(r.level) && (r.track === 'free' || r.track === 'paid') && rewardAt(r.level as number, r.track, r.season as number) ? { type: 'mp_claim', season: r.season as number, level: r.level as number, track: r.track } : null;
     case 'use_item':
       return isItem(r.item) ? { type: 'use_item', item: r.item } : null;
     case 'mass_stock':
@@ -235,7 +235,7 @@ export function runOp(w: WalletState, op: PremiumOp, ctx: OpContext): OpOutcome 
       if (!st || st.season !== op.season) throw new GameRuleError('monthly-offline', tr('Monthly Pass butuh koneksi ke server.'));
       const problem = claimProblem(st, op.level, op.track, now);
       if (problem) throw new GameRuleError(problem, monthlyProblemText(problem));
-      const reward = rewardAt(op.level, op.track)!;
+      const reward = rewardAt(op.level, op.track, op.season)!;
       const got = grantMpReward(w, reward, now, `s${op.season}:${op.level}:${op.track}`);
       return { ...base, cash: got.cash, mpReward: { season: op.season, level: op.level, track: op.track, reward }, ...(got.theme ? { theme: got.theme } : {}) };
     }

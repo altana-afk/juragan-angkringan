@@ -79,6 +79,7 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
   <nav aria-label="Menu admin">
     <button class="tab active" data-tab="overview" type="button">Ringkasan</button>
     <button class="tab" data-tab="player" type="button">Pemain</button>
+    <button class="tab" data-tab="seasons" type="button">Hadiah season</button>
     <button class="tab" data-tab="sql" type="button">Konsol SQL</button>
     <button class="tab" data-tab="logs" type="button">Log admin</button>
   </nav>
@@ -110,6 +111,7 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
       </section>
     </div>
     <div id="tab-logs" class="hidden"></div>
+    <div id="tab-seasons" class="hidden"></div>
   </main>
 </div>
 
@@ -164,9 +166,10 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
   document.querySelectorAll('nav .tab').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
   function showTab(id) {
     document.querySelectorAll('nav .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === id));
-    ['overview', 'player', 'sql', 'logs'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== id));
+    ['overview', 'player', 'seasons', 'sql', 'logs'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== id));
     if (id === 'overview') act(loadOverview);
     if (id === 'logs') act(loadLogs);
+    if (id === 'seasons') act(loadSeasons);
   }
 
   // ---------------- ringkasan
@@ -198,6 +201,22 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
       rows.map((r) => '<tr><td>' + fmtTime(r.at) + '</td><td>' + esc(r.action) + '</td><td class="mono">' + (r.uid ? '<button class="link" data-uid="' + esc(r.uid) + '">' + esc(r.uid) + '</button>' : '–') + '</td><td class="mono">' + esc(r.detail) + '</td></tr>').join('') + '</tbody></table></div>';
   }
   async function loadLogs() { const d = await api('/v1/admin/logs'); $('#tab-logs').innerHTML = '<section class="card"><h2>Log admin (100 terakhir)</h2>' + logTable(d.logs) + '</section>'; bindUidLinks($('#tab-logs')); }
+
+  // ---------------- hadiah season
+  async function loadSeasons() {
+    const d = await api('/v1/admin/seasons');
+    const pill = (s) => s.status === 'berjalan' ? '<span class="pill good">berjalan</span>' : s.status === 'selesai' ? '<span class="pill">selesai</span>' : '<span class="pill">akan datang</span>';
+    $('#tab-seasons').innerHTML =
+      '<section class="card"><h2>Hadiah season</h2><p class="muted">Hadiah diatur di <span class="mono">src/config/monthlySeasons.ts</span> (tema baru di <span class="mono">src/config/seasonThemes.ts</span>), lalu dirilis seperti biasa. Season tanpa rencana memakai hadiah dasar. Panduan: <span class="mono">docs/premium/HADIAH-SEASON.md</span>.</p></section>' +
+      d.seasons.map((s) =>
+        '<section class="card"><h2>Season ' + esc(s.id) + (s.title ? ' · ' + esc(s.title) : '') + ' ' + pill(s) + '</h2>' +
+        '<p class="muted">' + fmtTime(s.startsAt) + ' → ' + fmtTime(s.endsAt) + ' · klaim sampai ' + fmtTime(s.claimUntil) + '</p>' +
+        (s.planned ? '' : '<p><span class="pill bad">belum diatur</span> <span class="muted">memakai hadiah dasar (tanpa tema baru)</span></p>') +
+        (s.special.length ? '<p class="muted" style="margin-bottom:4px">Hadiah khusus season ini:</p>' + table(s.special.map((x) => ({ jalur: x.track, level: x.level, hadiah: x.reward }))) : '') +
+        '<details style="margin-top:8px"><summary class="muted">Lihat 60 level</summary>' +
+        table(s.free.map((f, i) => ({ level: i + 1, free: f, paid: s.paid[i] }))) + '</details></section>'
+      ).join('');
+  }
 
   // ---------------- cari & detail pemain
   $('#searchForm').onsubmit = async (e) => {

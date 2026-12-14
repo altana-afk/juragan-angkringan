@@ -68,7 +68,10 @@ export type MpReward =
 
 export type MpTrack = 'free' | 'paid';
 
-/** Hadiah FREE TRACK level 1–60 (semua pemain yang login). */
+/**
+ * HADIAH DASAR. Dipakai setiap season; hadiah khusus per season (mis. tema baru) ditulis di monthlySeasons.ts.
+ * Hadiah FREE TRACK level 1–60 (semua pemain yang login).
+ */
 export const FREE_TRACK: readonly MpReward[] = [
   /*  1 */ { kind: 'diamonds', amount: 10 },
   /*  2 */ { kind: 'cash', amount: 15000 },
@@ -163,7 +166,7 @@ export const PAID_TRACK: readonly MpReward[] = [
   /* 27 */ { kind: 'diamonds', amount: 120 },
   /* 28 */ { kind: 'item', item: 'ingredient_pack_premium', qty: 1 },
   /* 29 */ { kind: 'cash', amount: 110000 },
-  /* 30 */ { kind: 'theme', themeId: 'senja_kopi' },
+  /* 30 */ { kind: 'diamonds', amount: 150 }, // season biasanya mengganti ini dengan tema (monthlySeasons.ts)
   /* 31 */ { kind: 'cash', amount: 140000 },
   /* 32 */ { kind: 'item', item: 'ingredient_pack_premium', qty: 1 },
   /* 33 */ { kind: 'diamonds', amount: 120 },
@@ -193,5 +196,5 @@ export const PAID_TRACK: readonly MpReward[] = [
   /* 57 */ { kind: 'diamonds', amount: 160 },
   /* 58 */ { kind: 'cash', amount: 200000 },
   /* 59 */ { kind: 'diamonds', amount: 250 },
-  /* 60 */ { kind: 'theme', themeId: 'malam_hujan' },
+  /* 60 */ { kind: 'diamonds', amount: 300 }, // season biasanya mengganti ini dengan tema (monthlySeasons.ts)
 ];

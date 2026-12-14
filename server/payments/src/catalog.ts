@@ -1,3 +1,4 @@
+import { PRODUCTS } from '../../../src/config/premiumConfig';
 /**
  * KATALOG HARGA SERVER (sumber kebenaran harga & isi produk berbayar).
  * Klien hanya mengirim `productId`; harga & jumlah diamond SELALU diambil dari sini, bukan dari game.
@@ -35,8 +36,8 @@ export const SERVER_PRODUCTS: readonly ServerProduct[] = [
   { id: 'perm_booster_customers', kind: 'perm_booster', name: 'Booster Customers Pass Permanent', price: 49_000 },
   { id: 'perm_booster_storage', kind: 'perm_booster', name: 'Booster Storage Pass Permanent', price: 79_000 },
   { id: 'monthly_pass', kind: 'monthly_pass', name: 'Monthly Pass (1 season)', price: 129_000 },
-  { id: 'theme_senja_kopi', kind: 'theme', name: 'Tema Senja Kopi', price: 0, rewardOnly: true },
-  { id: 'theme_malam_hujan', kind: 'theme', name: 'Tema Malam Hujan', price: 0, rewardOnly: true },
+  // Tema hadiah Monthly Pass: dibuat otomatis dari src/config/seasonThemes.ts (tidak bisa dibeli).
+  ...PRODUCTS.filter((p) => p.rewardOnly).map((p): ServerProduct => ({ id: p.id, kind: 'theme', name: p.name, price: 0, rewardOnly: true })),
 ];
 
 /** Kepemilikan Monthly Pass disimpan per season sebagai product_id ini di tabel entitlements. */

@@ -2,7 +2,7 @@ import { MONTHLY_SEASON, type MpReward, type MpTrack } from '../../config/monthl
 import { productById } from '../../config/premiumConfig';
 import type { GameContext } from '../../core/GameContext';
 import { tr } from '../../i18n/i18n';
-import { availableRewards, levelFor, rewardAt, rewardStatus, type MonthlySeasonView } from '../../premium/monthly';
+import { availableRewards, levelFor, rewardAt, rewardStatus, seasonTitle, type MonthlySeasonView } from '../../premium/monthly';
 import { mpRewardLabel } from '../../premium/PremiumService';
 import { formatRupiah } from '../../utils/formatting';
 import { openAccountPanel } from '../AccountPanel';
@@ -106,7 +106,7 @@ export function openMonthlyPass(ctx: GameContext, ui: UIManager): ModalHandle {
   };
 
   const rewardCard = (st: MonthlySeasonView, level: number, trackId: MpTrack): HTMLElement => {
-    const r = rewardAt(level, trackId)!;
+    const r = rewardAt(level, trackId, st.season)!;
     const status = rewardStatus(st, level, trackId);
     const card = el('div', {
       className: `mp-card is-${trackId} is-${status}`,
@@ -192,7 +192,7 @@ export function openMonthlyPass(ctx: GameContext, ui: UIManager): ModalHandle {
           el('div', {
             className: 'mp-season-title',
             children: [
-              el('strong', { text: tr('Season {id}', { id: st.season }) }),
+              el('strong', { text: seasonTitle(st.season) ? tr('Season {id} · {title}', { id: st.season, title: seasonTitle(st.season)! }) : tr('Season {id}', { id: st.season }) }),
               el('span', { className: 'item-meta', text: ended ? tr('Berakhir · klaim sampai {at} WIB', { at: wib(st.info.claimUntil) }) : tr('Berakhir dalam {left} · {at} WIB', { left: remainingText(st.info.endsAt - now), at: wib(st.info.endsAt) }) }),
             ],
           }),

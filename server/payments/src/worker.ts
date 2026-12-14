@@ -111,6 +111,7 @@ async function handleAdmin(req: Request, env: Env, path: string, url: URL, m: Pa
     if (path === '/v1/admin/search') return json(await admin.search(url.searchParams.get('q')), 200, H);
     if (path === '/v1/admin/account') return json(await admin.account(url.searchParams.get('uid')), 200, H);
     if (path === '/v1/admin/logs') return json({ logs: await admin.logs(100) }, 200, H);
+    if (path === '/v1/admin/seasons') return json(admin.seasons(), 200, H);
   }
   if (req.method === 'POST') {
     const b = await body(req);

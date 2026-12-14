@@ -12,7 +12,11 @@
  * Harga Rupiah sungguhan (QRIS) TIDAK dipercaya dari sini oleh server: server pembayaran punya katalog
  * harganya sendiri (server/payments/src/catalog.ts) dan harus disamakan bila diubah.
  */
-import { tr } from '../i18n/i18n';
+import { isEnglish, tr } from '../i18n/i18n';
+import { SEASON_THEMES, type SeasonThemeId } from './seasonThemes';
+
+/** Teks dua bahasa dari file konfigurasi season. */
+export const pickLang = (t: { readonly id: string; readonly en: string }): string => (isEnglish() ? t.en : t.id);
 
 /** Nilai dasar satu diamond dalam uang kas game (Rupiah game). */
 export const DIAMOND_CASH_VALUE = 5_000;
@@ -342,7 +346,7 @@ export interface ProductDef {
   readonly rewardOnly?: boolean;
 }
 
-export type ThemeId = 'classic_night' | 'modern_urban' | 'traditional_nusantara' | 'neon_street' | 'premium_gold' | 'senja_kopi' | 'malam_hujan';
+export type ThemeId = 'classic_night' | 'modern_urban' | 'traditional_nusantara' | 'neon_street' | 'premium_gold' | SeasonThemeId;
 
 export const DEFAULT_THEME: ThemeId = 'classic_night';
 
@@ -369,9 +373,10 @@ export const PRODUCTS: readonly ProductDef[] = [
   // 0.27.0: Monthly Pass (Paid Track satu season, tanpa perpanjangan otomatis).
   { id: 'monthly_pass', kind: 'monthly_pass', name: tr('Monthly Pass'), description: tr('Membuka Paid Track satu season (30 hari). Tidak diperpanjang otomatis.'), price: 129_000 },
 
-  // Tema eksklusif hadiah Monthly Pass (tidak dijual).
-  { id: 'theme_senja_kopi', kind: 'theme', themeId: 'senja_kopi', name: tr('Senja Kopi'), description: tr('Tema eksklusif Monthly Pass: cokelat kopi & jingga senja.'), price: 0, rewardOnly: true },
-  { id: 'theme_malam_hujan', kind: 'theme', themeId: 'malam_hujan', name: tr('Malam Hujan'), description: tr('Tema eksklusif Monthly Pass: biru hujan & lampu kuning hangat.'), price: 0, rewardOnly: true },
+  // Tema eksklusif hadiah Monthly Pass (tidak dijual), dibuat otomatis dari src/config/seasonThemes.ts.
+  ...SEASON_THEMES.map(
+    (t): ProductDef => ({ id: `theme_${t.id}`, kind: 'theme', themeId: t.id, name: pickLang(t.name), description: pickLang(t.description), price: 0, rewardOnly: true }),
+  ),
 ];
 
 /** Produk Booster Pass permanen per jenis. */
@@ -485,46 +490,16 @@ export const THEMES: readonly ThemeDef[] = [
     lightTint: 0xffd36b,
     swatch: ['#14110c', '#d4af37', '#e8c25a', '#fff7e0'],
   },
-  {
-    id: 'senja_kopi',
-    name: tr('Senja Kopi'),
-    free: false,
-    css: {
-      '--c-bg': '#1b120d',
-      '--c-panel': 'rgba(43, 28, 20, 0.93)',
-      '--c-panel-solid': '#2b1c14',
-      '--c-panel-edge': '#6b3f22',
-      '--c-border': '#e0874a',
-      '--c-border-soft': 'rgba(224, 135, 74, 0.45)',
-      '--c-accent': '#ff9f5a',
-      '--c-accent-strong': '#ffc08a',
-      '--c-accent-ink': '#2e1405',
-      '--c-text': '#fff1e4',
-      '--c-muted': '#d9b9a0',
-    },
-    lightTint: 0xffa860,
-    swatch: ['#2b1c14', '#e0874a', '#ff9f5a', '#fff1e4'],
-  },
-  {
-    id: 'malam_hujan',
-    name: tr('Malam Hujan'),
-    free: false,
-    css: {
-      '--c-bg': '#0a1118',
-      '--c-panel': 'rgba(18, 30, 42, 0.93)',
-      '--c-panel-solid': '#121e2a',
-      '--c-panel-edge': '#2d4a63',
-      '--c-border': '#6fa3c7',
-      '--c-border-soft': 'rgba(111, 163, 199, 0.45)',
-      '--c-accent': '#f6c453',
-      '--c-accent-strong': '#ffd97e',
-      '--c-accent-ink': '#2b1f02',
-      '--c-text': '#eaf3fb',
-      '--c-muted': '#a3b9cb',
-    },
-    lightTint: 0xffd27a,
-    swatch: ['#121e2a', '#6fa3c7', '#f6c453', '#eaf3fb'],
-  },
+  ...SEASON_THEMES.map(
+    (t): ThemeDef => ({
+      id: t.id,
+      name: pickLang(t.name),
+      free: false,
+      css: t.css,
+      lightTint: t.lightTint,
+      swatch: [t.css['--c-panel-solid'], t.css['--c-border'], t.css['--c-accent'], t.css['--c-text']],
+    }),
+  ),
 ];
 
 export function themeById(id: string): ThemeDef | undefined {

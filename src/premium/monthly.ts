@@ -1,3 +1,5 @@
+import { pickLang } from '../config/premiumConfig';
+import { SEASON_PLANS, type SeasonPlan } from '../config/monthlySeasons';
 import { FREE_TRACK, MONTHLY_LEVELS, MONTHLY_MAX_POINTS_PER_DAY, MONTHLY_POINTS, MONTHLY_SEASON, PAID_TRACK, type MpReward, type MpTrack } from '../config/monthlyPassConfig';
 import { REAL_DAY_MS } from '../config/premiumConfig';
 
@@ -104,9 +106,29 @@ export function levelFor(points: number): LevelProgress {
 
 // ---------------------------------------------------------------- hadiah & klaim
 
-export function rewardAt(level: number, track: MpTrack): MpReward | null {
+const trackCache = new Map<number, { free: readonly MpReward[]; paid: readonly MpReward[] }>();
+
+/** Hadiah lengkap satu season: hadiah dasar + pengganti dari monthlySeasons.ts. */
+export function seasonTracks(season: number): { free: readonly MpReward[]; paid: readonly MpReward[] } {
+  let t = trackCache.get(season);
+  if (!t) {
+    const plan = SEASON_PLANS[season];
+    const merge = (base: readonly MpReward[], over: SeasonPlan['free']): readonly MpReward[] => base.map((r, i) => over?.[i + 1] ?? r);
+    t = { free: merge(FREE_TRACK, plan?.free), paid: merge(PAID_TRACK, plan?.paid) };
+    trackCache.set(season, t);
+  }
+  return t;
+}
+
+/** Nama season (null = tidak diberi nama). */
+export function seasonTitle(season: number): string | null {
+  const t = SEASON_PLANS[season]?.title;
+  return t ? pickLang(t) : null;
+}
+
+export function rewardAt(level: number, track: MpTrack, season: number): MpReward | null {
   if (!Number.isInteger(level) || level < 1 || level > MONTHLY_SEASON.maxLevel) return null;
-  return (track === 'free' ? FREE_TRACK : PAID_TRACK)[level - 1] ?? null;
+  return seasonTracks(season)[track][level - 1] ?? null;
 }
 
 export type RewardStatus = 'locked' | 'available' | 'claimed';
@@ -130,7 +152,7 @@ export function rewardStatus(st: MonthlyState, level: number, track: MpTrack): R
 
 /** Alasan klaim ditolak (null = boleh). Dipakai server sebelum memberi hadiah. */
 export function claimProblem(st: MonthlyState, level: number, track: MpTrack, now: number): string | null {
-  if (!rewardAt(level, track)) return 'bad_level';
+  if (!rewardAt(level, track, st.season)) return 'bad_level';
   if (!claimableSeasons(now).includes(st.season)) return 'season_closed';
   if (st.claimed.includes(claimKey(level, track))) return 'claimed';
   if (levelFor(st.points).level < level) return 'level_locked';

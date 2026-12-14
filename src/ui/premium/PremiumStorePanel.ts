@@ -1,7 +1,7 @@
 import qrcode from 'qrcode-generator';
 import { BOOSTER_PASS_KINDS, PASS_EFFECTS, PERMANENT_BOOSTER_EFFECTS, PRODUCTS, THEMES, permBoosterProduct, productById, type ProductDef, type ThemeDef } from '../../config/premiumConfig';
-import { MONTHLY_SEASON, PAID_TRACK } from '../../config/monthlyPassConfig';
-import { seasonAt, seasonInfo } from '../../premium/monthly';
+import { MONTHLY_SEASON } from '../../config/monthlyPassConfig';
+import { seasonAt, seasonInfo, seasonTitle, seasonTracks } from '../../premium/monthly';
 import { boosterPassName, mpRewardLabel } from '../../premium/PremiumService';
 import { BOOSTER_ART, effectLines, remainingText } from './DiamondShopPanel';
 import type { GameContext } from '../../core/GameContext';
@@ -350,6 +350,7 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab: Tab = 'th
     const now = ctx.premium.clock.now();
     const id = seasonAt(now);
     const owned = ctx.premium.monthly?.current?.season === id && ctx.premium.monthly.current.ownsPaid === true;
+    const PAID_TRACK = seasonTracks(Math.max(1, id)).paid;
     const diamonds = PAID_TRACK.reduce((n, r) => n + (r.kind === 'diamonds' ? r.amount : 0), 0);
     const cash = PAID_TRACK.reduce((n, r) => n + (r.kind === 'cash' ? r.amount : 0), 0);
     const highlights = [
@@ -362,7 +363,7 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab: Tab = 'th
       el('div', {
         className: `pm-pass${owned ? ' is-owned' : ''}`,
         children: [
-          el('div', { className: 'pm-pass-head', children: [premiumArt('calendar', 56), el('div', { children: [el('h3', { className: 'pm-pass-title', text: id >= 1 ? tr('{name} · Season {id}', { name: p.name, id }) : p.name }), el('p', { className: 'item-meta', text: p.description })] })] }),
+          el('div', { className: 'pm-pass-head', children: [premiumArt('calendar', 56), el('div', { children: [el('h3', { className: 'pm-pass-title', text: id >= 1 ? tr('{name} · Season {id}', { name: p.name, id }) + (seasonTitle(id) ? ` · ${seasonTitle(id)}` : '') : p.name }), el('p', { className: 'item-meta', text: p.description })] })] }),
           el('ul', { className: 'pm-pass-list', children: highlights.map((b) => el('li', { text: b })) }),
           el('p', { className: 'panel-note', text: id >= 1 ? monthlyNote() : tr('Season 1 mulai {start} WIB.', { start: wib(seasonInfo(1).startsAt) }) }),
           el('div', {

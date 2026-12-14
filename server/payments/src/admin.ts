@@ -1,5 +1,7 @@
 import { BOOSTER_PASS_KINDS, ITEM_IDS, REAL_DAY_MS, type BoosterPassKind, type ItemId } from '../../../src/config/premiumConfig';
-import { seasonAt, seasonInfo } from '../../../src/premium/monthly';
+import { SEASON_PLANS } from '../../../src/config/monthlySeasons';
+import type { MpReward } from '../../../src/config/monthlyPassConfig';
+import { seasonAt, seasonInfo, seasonTracks } from '../../../src/premium/monthly';
 import { creditDiamonds, debitDiamonds } from '../../../src/premium/profile';
 import { parseState, type AccountState } from './account';
 import { SERVER_PRODUCTS } from './catalog';
@@ -162,6 +164,45 @@ export class AdminService {
       ops: ops.results,
       logs: logs.results,
     };
+  }
+
+  /** Jadwal & hadiah season: season lalu, berjalan, dan 4 berikutnya (untuk memeriksa rencana hadiah). */
+  seasons(): Record<string, unknown> {
+    const now = this.now();
+    const cur = Math.max(1, seasonAt(now));
+    const label = (r: MpReward): string => {
+      switch (r.kind) {
+        case 'cash':
+          return `Kas Rp${r.amount.toLocaleString('id-ID')}`;
+        case 'diamonds':
+          return `${r.amount} diamond`;
+        case 'item':
+          return `${r.qty}× ${r.item}`;
+        case 'theme':
+          return `Tema ${r.themeId}`;
+        case 'badge':
+          return 'Lencana Juragan Bulanan';
+      }
+    };
+    const list = [];
+    for (let id = Math.max(1, cur - 1); id <= cur + 4; id++) {
+      const info = seasonInfo(id);
+      const plan = SEASON_PLANS[id];
+      const tracks = seasonTracks(id);
+      const special = (['free', 'paid'] as const).flatMap((track) =>
+        Object.keys(plan?.[track] ?? {}).map((lv) => ({ track, level: Number(lv), reward: label(tracks[track][Number(lv) - 1]!) })),
+      );
+      list.push({
+        ...info,
+        status: now < info.startsAt ? 'akan datang' : now < info.endsAt ? 'berjalan' : 'selesai',
+        title: plan?.title.id ?? null,
+        planned: Boolean(plan),
+        special,
+        free: tracks.free.map(label),
+        paid: tracks.paid.map(label),
+      });
+    }
+    return { now, current: seasonAt(now), seasons: list };
   }
 
   async logs(limit = 100): Promise<unknown[]> {
