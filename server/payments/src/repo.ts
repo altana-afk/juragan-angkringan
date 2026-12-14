@@ -1,4 +1,4 @@
-import type { AccountCommit, AccountOpRow, AccountRow, EntitlementRow, GrantRow, MailRow, MailStat, MailStateRow, OfferPurchaseRow, OfferRow, OrderRow, OrderStatus, SettlementRow } from './types';
+import type { AccountCommit, AccountOpRow, AccountRow, EntitlementRow, GrantRow, MailRow, MailStat, MailStateRow, OfferPurchaseRow, RedeemCodeRow, RedeemResult, RedeemUseRow, OfferRow, OrderRow, OrderStatus, SettlementRow } from './types';
 
 /** Data penawaran yang ditulis admin (status aktif, versi, dan waktu diatur repo). */
 export type OfferWrite = Omit<OfferRow, 'active' | 'version' | 'created_at' | 'updated_at'>;
@@ -125,6 +125,26 @@ export interface PaymentRepo {
   mailStats(mailIds: readonly string[]): Promise<MailStat[]>;
   /** Waktu akun pertama kali muncul di server (null = akun lama sebelum 0.29.0 / belum pernah). */
   accountCreatedAt(uid: string): Promise<number | null | undefined>;
+
+  // ---- Kode redeem (0.29.0)
+  /** Jumlah hitungan jendela rate limit tanpa menambah (untuk "N percobaan gagal"). */
+  peekRateLimit(key: string, window: number): Promise<number>;
+  /** Simpan kode baru (semua atau tidak sama sekali). false = ada kode yang sudah dipakai. */
+  insertRedeemCodes(rows: readonly RedeemCodeRow[]): Promise<boolean>;
+  getRedeemCode(code: string): Promise<RedeemCodeRow | null>;
+  /** Kode terbaru dulu (halaman admin). */
+  listRedeemCodes(limit: number): Promise<RedeemCodeRow[]>;
+  /** Jumlah pemakaian per kode. */
+  redeemUseCounts(codes: readonly string[]): Promise<{ code: string; uses: number }[]>;
+  /** Aktif/nonaktifkan satu kode bersama atau satu batch kode unik. Mengembalikan jumlah kode yang berubah. */
+  setRedeemActive(codeOrBatch: string, active: boolean): Promise<number>;
+  /** Pemakai satu kode atau satu batch (terbaru dulu). */
+  redeemUses(codeOrBatch: string, limit: number): Promise<RedeemUseRow[]>;
+  /**
+   * Tukar kode secara ATOMIK: periksa kode aktif, masa berlaku, sisa `max_uses`, dan akun belum pernah memakai;
+   * bila lolos, catat pemakaian + buat surat pribadi `mail` untuk `uid` dalam satu transaksi.
+   */
+  redeemCode(uid: string, code: string, mail: MailRow, now: number): Promise<RedeemResult>;
 }
 
 /** Surat 'all' berlaku untuk akun? (aturan new_accounts; `created` undefined = akun belum ada di server). */
@@ -452,6 +472,52 @@ export class MemoryRepo implements PaymentRepo {
     this.rate.set(k, n);
     return n;
   }
+  // ---- Kode redeem (0.29.0)
+  readonly redeemCodes = new Map<string, RedeemCodeRow>();
+  readonly redeemUseRows: RedeemUseRow[] = [];
+
+  async peekRateLimit(key: string, window: number): Promise<number> {
+    return this.rate.get(`${key}@${window}`) ?? 0;
+  }
+  async insertRedeemCodes(rows: readonly RedeemCodeRow[]): Promise<boolean> {
+    if (rows.some((r) => this.redeemCodes.has(r.code)) || new Set(rows.map((r) => r.code)).size !== rows.length) return false;
+    for (const r of rows) this.redeemCodes.set(r.code, { ...r });
+    return true;
+  }
+  async getRedeemCode(code: string): Promise<RedeemCodeRow | null> {
+    const r = this.redeemCodes.get(code);
+    return r ? { ...r } : null;
+  }
+  async listRedeemCodes(limit: number): Promise<RedeemCodeRow[]> {
+    return [...this.redeemCodes.values()].sort((a, b) => b.created_at - a.created_at || a.code.localeCompare(b.code)).slice(0, limit).map((r) => ({ ...r }));
+  }
+  async redeemUseCounts(codes: readonly string[]): Promise<{ code: string; uses: number }[]> {
+    return codes.map((code) => ({ code, uses: this.redeemUseRows.filter((u) => u.code === code).length }));
+  }
+  async setRedeemActive(codeOrBatch: string, active: boolean): Promise<number> {
+    let n = 0;
+    for (const r of this.redeemCodes.values()) {
+      if ((r.code === codeOrBatch || r.batch_id === codeOrBatch) && r.active !== (active ? 1 : 0)) {
+        r.active = active ? 1 : 0;
+        n++;
+      }
+    }
+    return n;
+  }
+  async redeemUses(codeOrBatch: string, limit: number): Promise<RedeemUseRow[]> {
+    const codes = new Set([...this.redeemCodes.values()].filter((r) => r.code === codeOrBatch || r.batch_id === codeOrBatch).map((r) => r.code));
+    return this.redeemUseRows.filter((u) => codes.has(u.code)).sort((a, b) => b.used_at - a.used_at).slice(0, limit).map((u) => ({ ...u }));
+  }
+  async redeemCode(uid: string, code: string, mail: MailRow, now: number): Promise<RedeemResult> {
+    const c = this.redeemCodes.get(code);
+    if (this.redeemUseRows.some((u) => u.code === code && u.uid === uid)) return 'used';
+    if (!c || c.active !== 1 || (c.starts_at !== null && c.starts_at > now) || (c.expires_at !== null && c.expires_at <= now)) return 'invalid';
+    if (c.max_uses !== null && this.redeemUseRows.filter((u) => u.code === code).length >= c.max_uses) return 'invalid';
+    this.redeemUseRows.push({ code, uid, used_at: now, mail_id: mail.id });
+    await this.insertMail(mail, [uid]);
+    return 'ok';
+  }
+
   async deleteAccountData(uid: string, at: number): Promise<void> {
     this.accounts.delete(uid);
     for (let i = this.accountOps.length - 1; i >= 0; i--) if (this.accountOps[i]!.uid === uid) this.accountOps.splice(i, 1);
@@ -465,6 +531,8 @@ export class MemoryRepo implements PaymentRepo {
     for (let i = this.mailTargetRows.length - 1; i >= 0; i--) if (this.mailTargetRows[i]!.uid === uid) this.mailTargetRows.splice(i, 1);
     for (const id of mine) if (this.mails.get(id)?.audience === 'uids' && !this.mailTargetRows.some((t) => t.mail_id === id)) this.mails.delete(id);
     this.accountCreated.delete(uid);
+    // Kode redeem: pemakaian dianonimkan (tetap dihitung untuk batas max_uses).
+    for (const u of this.redeemUseRows) if (u.uid === uid) u.uid = `deleted:${u.mail_id}`;
     this.deletions.set(uid, at);
   }
 }
@@ -675,6 +743,79 @@ export class D1Repo implements PaymentRepo {
     if (Math.random() < 0.01) await this.db.prepare('DELETE FROM rate_limits WHERE win < ?').bind(window - 5).run();
     return row?.count ?? 1;
   }
+  // ---- Kode redeem (0.29.0)
+  async peekRateLimit(key: string, window: number): Promise<number> {
+    const row = await this.db.prepare('SELECT count FROM rate_limits WHERE key = ? AND win = ?').bind(key, window).first<{ count: number }>();
+    return row?.count ?? 0;
+  }
+  async insertRedeemCodes(rows: readonly RedeemCodeRow[]): Promise<boolean> {
+    if (!rows.length) return true;
+    const stmts = rows.map((r) =>
+      this.db
+        .prepare('INSERT INTO redeem_codes (code, batch_id, kind, contents, title, max_uses, starts_at, expires_at, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(r.code, r.batch_id, r.kind, r.contents, r.title, r.max_uses, r.starts_at, r.expires_at, r.active, r.created_at),
+    );
+    try {
+      await this.db.batch(stmts);
+      return true;
+    } catch (e) {
+      if (String(e).includes('UNIQUE')) return false;
+      throw e;
+    }
+  }
+  getRedeemCode(code: string): Promise<RedeemCodeRow | null> {
+    return this.db.prepare('SELECT * FROM redeem_codes WHERE code = ?').bind(code).first<RedeemCodeRow>();
+  }
+  async listRedeemCodes(limit: number): Promise<RedeemCodeRow[]> {
+    return (await this.db.prepare('SELECT * FROM redeem_codes ORDER BY created_at DESC, code ASC LIMIT ?').bind(limit).all<RedeemCodeRow>()).results;
+  }
+  async redeemUseCounts(codes: readonly string[]): Promise<{ code: string; uses: number }[]> {
+    const out: { code: string; uses: number }[] = [];
+    for (let i = 0; i < codes.length; i += 90) {
+      const part = codes.slice(i, i + 90);
+      const rows = (await this.db.prepare(`SELECT code, COUNT(*) AS uses FROM redeem_uses WHERE code IN (${part.map(() => '?').join(',')}) GROUP BY code`).bind(...part).all<{ code: string; uses: number }>()).results;
+      const m = new Map(rows.map((r) => [r.code, r.uses]));
+      for (const code of part) out.push({ code, uses: m.get(code) ?? 0 });
+    }
+    return out;
+  }
+  async setRedeemActive(codeOrBatch: string, active: boolean): Promise<number> {
+    const a = active ? 1 : 0;
+    const r = await this.db.prepare('UPDATE redeem_codes SET active = ? WHERE (code = ? OR batch_id = ?) AND active != ?').bind(a, codeOrBatch, codeOrBatch, a).run();
+    return r.meta.changes;
+  }
+  async redeemUses(codeOrBatch: string, limit: number): Promise<RedeemUseRow[]> {
+    return (
+      await this.db
+        .prepare('SELECT u.* FROM redeem_uses u JOIN redeem_codes c ON c.code = u.code WHERE c.code = ? OR c.batch_id = ? ORDER BY u.used_at DESC LIMIT ?')
+        .bind(codeOrBatch, codeOrBatch, limit)
+        .all<RedeemUseRow>()
+    ).results;
+  }
+  async redeemCode(uid: string, code: string, mail: MailRow, now: number): Promise<RedeemResult> {
+    // Satu batch = satu transaksi: hitungan max_uses & PK (code, uid) diperiksa di dalam transaksi yang sama.
+    // Surat & targetnya hanya dibuat bila baris pemakaian DENGAN id surat ini benar-benar masuk.
+    const used = 'EXISTS (SELECT 1 FROM redeem_uses WHERE code = ? AND uid = ? AND mail_id = ?)';
+    const res = await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT OR IGNORE INTO redeem_uses (code, uid, used_at, mail_id)
+           SELECT c.code, ?, ?, ? FROM redeem_codes c
+           WHERE c.code = ? AND c.active = 1
+             AND (c.starts_at IS NULL OR c.starts_at <= ?) AND (c.expires_at IS NULL OR c.expires_at > ?)
+             AND (c.max_uses IS NULL OR (SELECT COUNT(*) FROM redeem_uses u WHERE u.code = c.code) < c.max_uses)`,
+        )
+        .bind(uid, now, mail.id, code, now, now),
+      this.db
+        .prepare(`INSERT INTO mail (id, audience, title, body, contents, starts_at, expires_at, new_accounts, created_at, revoked_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${used}`)
+        .bind(mail.id, mail.audience, mail.title, mail.body, mail.contents, mail.starts_at, mail.expires_at, mail.new_accounts, mail.created_at, mail.revoked_at, code, uid, mail.id),
+      this.db.prepare(`INSERT OR IGNORE INTO mail_targets (mail_id, uid) SELECT ?, ? WHERE ${used}`).bind(mail.id, uid, code, uid, mail.id),
+    ]);
+    if ((res[0]?.meta.changes ?? 0) > 0) return 'ok';
+    const prior = await this.db.prepare('SELECT 1 AS x FROM redeem_uses WHERE code = ? AND uid = ?').bind(code, uid).first<{ x: number }>();
+    return prior ? 'used' : 'invalid';
+  }
+
   async deleteAccountData(uid: string, at: number): Promise<void> {
     await this.db.batch([
       this.db.prepare('DELETE FROM premium_accounts WHERE uid = ?').bind(uid),
@@ -689,6 +830,8 @@ export class D1Repo implements PaymentRepo {
         .bind(uid, uid),
       this.db.prepare('DELETE FROM mail_targets WHERE uid = ?').bind(uid),
       this.db.prepare('DELETE FROM mail_state WHERE uid = ?').bind(uid),
+      // Kode redeem: pemakaian dianonimkan (tetap dihitung untuk batas max_uses).
+      this.db.prepare("UPDATE redeem_uses SET uid = 'deleted:' || mail_id WHERE uid = ?").bind(uid),
       this.db.prepare('INSERT INTO account_deletions (uid, deleted_at) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET deleted_at = excluded.deleted_at').bind(uid, at),
     ]);
   }

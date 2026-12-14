@@ -109,6 +109,17 @@ export interface RedeemCodeRow {
   created_at: number;
 }
 
+/** Baris tabel redeem_uses (0.29.0). */
+export interface RedeemUseRow {
+  code: string;
+  uid: string;
+  used_at: number;
+  mail_id: string;
+}
+
+/** Hasil tukar kode di repo: 'ok' = surat hadiah dibuat; 'used' = akun ini sudah memakai; 'invalid' = lainnya. */
+export type RedeemResult = 'ok' | 'used' | 'invalid';
+
 export interface EntitlementRow {
   uid: string;
   product_id: string;

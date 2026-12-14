@@ -141,7 +141,7 @@ export function parseUidList(text: unknown): { uids: string[]; bad: string[] } {
   return { uids, bad };
 }
 
-function textField(v: unknown, label: string, max: number, required: boolean, problems: string[]): LocalText {
+export function textField(v: unknown, label: string, max: number, required: boolean, problems: string[]): LocalText {
   const r = (typeof v === 'object' && v !== null ? v : {}) as { id?: unknown; en?: unknown };
   const id = typeof r.id === 'string' ? r.id.trim() : '';
   const en = typeof r.en === 'string' ? r.en.trim() : '';
@@ -150,7 +150,7 @@ function textField(v: unknown, label: string, max: number, required: boolean, pr
   return { id, en };
 }
 
-function timeField(v: unknown, label: string, problems: string[]): number | null {
+export function timeField(v: unknown, label: string, problems: string[]): number | null {
   if (v === null || v === undefined || v === '') return null;
   const n = typeof v === 'string' ? Number(v) : v;
   if (typeof n !== 'number' || !Number.isInteger(n) || n <= 0) {

@@ -3,6 +3,8 @@ import { OFFER_ARTS, OFFER_ID_RE, OFFER_LIMITS, themeProductId, validateOfferInp
 import { offerFromRow, offerWrite } from './offers';
 import { MAIL_ID_RE, MAIL_LIMITS, validateMailInput } from '../../../src/premium/mail';
 import { mailFromRow } from './mail';
+import { normalizeCode, randomCode, REDEEM_LIMITS, validateRedeemInput } from '../../../src/premium/redeem';
+import type { RedeemCodeRow } from './types';
 import { SEASON_PLANS } from '../../../src/config/monthlySeasons';
 import type { MpReward } from '../../../src/config/monthlyPassConfig';
 import { seasonAt, seasonInfo, seasonTracks } from '../../../src/premium/monthly';
@@ -486,6 +488,103 @@ export class AdminService {
     const id = this.needMailId(idRaw);
     if (!(await this.repo.getMail(id))) throw new PaymentError('mail_missing', 404, 'Surat tidak ditemukan.');
     return { id, uids: await this.repo.mailTargets(id, 500) };
+  }
+
+  // ---------------- Kode Redeem (0.29.0)
+
+  /**
+   * Daftar kode: kode bersama satu per baris, kode unik dikelompokkan per batch. Kunci baris (`key`) = kode
+   * bersama atau id batch; dipakai untuk aktif/nonaktif & daftar pemakai.
+   */
+  async redeem(): Promise<Record<string, unknown>> {
+    const rows = await this.repo.listRedeemCodes(5000);
+    const uses = new Map((await this.repo.redeemUseCounts(rows.map((r) => r.code))).map((u) => [u.code, u.uses]));
+    const groups = new Map<string, { rows: RedeemCodeRow[]; uses: number }>();
+    for (const r of rows) {
+      const key = r.kind === 'single' && r.batch_id ? r.batch_id : r.code;
+      const g = groups.get(key) ?? { rows: [], uses: 0 };
+      g.rows.push(r);
+      g.uses += uses.get(r.code) ?? 0;
+      groups.set(key, g);
+    }
+    return {
+      now: this.now(),
+      codes: [...groups.entries()].map(([key, g]) => {
+        const r = g.rows[0]!;
+        const m = mailFromRow({ id: 'R-view', audience: 'uids', title: r.title, body: r.title, contents: r.contents, starts_at: 0, expires_at: null, new_accounts: 1, created_at: 0, revoked_at: null });
+        return {
+          key,
+          kind: r.kind,
+          code: r.kind === 'shared' ? r.code : null,
+          count: g.rows.length,
+          broken: m === null,
+          title: m?.title ?? null,
+          contents: m?.contents ?? [],
+          maxUses: r.kind === 'shared' ? r.max_uses : g.rows.length,
+          uses: g.uses,
+          startsAt: r.starts_at,
+          expiresAt: r.expires_at,
+          active: g.rows.some((x) => x.active === 1),
+          createdAt: r.created_at,
+        };
+      }),
+      catalog: this.contentCatalog(),
+      limits: REDEEM_LIMITS,
+    };
+  }
+
+  /**
+   * Buat kode bersama (diketik admin) atau N kode unik acak (`preview: true` = periksa saja). Kode unik
+   * dikembalikan semua supaya bisa diunduh sebagai CSV; setelah itu hanya bisa dilihat lewat Konsol SQL.
+   */
+  async createRedeem(b: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const { value, problems } = validateRedeemInput(b);
+    if (!value) throw new PaymentError('bad_redeem', 400, problems.join(' '), { problems });
+    const now = this.now();
+    const summary = { kind: value.kind, title: value.title, contents: value.contents, maxUses: value.maxUses, startsAt: value.startsAt, expiresAt: value.expiresAt };
+    if (b.preview === true) return { preview: true, ...summary, code: value.kind === 'shared' ? value.code : null, count: value.kind === 'single' ? value.count : 1 };
+    const base = { contents: JSON.stringify(value.contents), title: JSON.stringify(value.title), starts_at: value.startsAt, expires_at: value.expiresAt, active: 1, created_at: now };
+    if (value.kind === 'shared') {
+      const ok = await this.repo.insertRedeemCodes([{ ...base, code: value.code, batch_id: null, kind: 'shared', max_uses: value.maxUses }]);
+      if (!ok) throw new PaymentError('redeem_exists', 409, 'Kode itu sudah ada.');
+      await this.log('redeem_create', null, { ...summary, code: value.code });
+      return { key: value.code, codes: [value.code], ...summary };
+    }
+    const batch = `B-${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    // Tabrakan kode acak sangat jarang (32^12); bila terjadi, buat ulang seluruh batch.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const codes = new Set<string>();
+      while (codes.size < value.count) codes.add(randomCode());
+      const list = [...codes];
+      if (await this.repo.insertRedeemCodes(list.map((code) => ({ ...base, code, batch_id: batch, kind: 'single' as const, max_uses: 1 })))) {
+        await this.log('redeem_create', null, { ...summary, batch, count: list.length });
+        return { key: batch, codes: list, ...summary };
+      }
+    }
+    throw new PaymentError('redeem_collision', 500, 'Gagal membuat kode unik. Coba lagi.');
+  }
+
+  private needRedeemKey(v: unknown): string {
+    const raw = typeof v === 'string' ? v.trim() : '';
+    if (/^B-[0-9a-f]{12}$/.test(raw)) return raw;
+    const code = normalizeCode(raw);
+    if (!/^[A-Z0-9]{4,32}$/.test(code)) throw new PaymentError('bad_redeem_key', 400, 'Kode/batch tidak valid.');
+    return code;
+  }
+
+  async setRedeemActive(keyRaw: unknown, b: Record<string, unknown>): Promise<{ key: string; active: boolean; changed: number }> {
+    const key = this.needRedeemKey(keyRaw);
+    if (typeof b.active !== 'boolean') throw new PaymentError('bad_request', 400, 'active harus true/false.');
+    const changed = await this.repo.setRedeemActive(key, b.active);
+    await this.log(b.active ? 'redeem_on' : 'redeem_off', null, { key, changed });
+    return { key, active: b.active, changed };
+  }
+
+  /** Pemakai kode / batch (500 terbaru). */
+  async redeemUses(keyRaw: unknown): Promise<{ key: string; uses: { code: string; uid: string; usedAt: number; mailId: string }[] }> {
+    const key = this.needRedeemKey(keyRaw);
+    const rows = await this.repo.redeemUses(key, 500);
+    return { key, uses: rows.map((u) => ({ code: u.code, uid: u.uid, usedAt: u.used_at, mailId: u.mail_id })) };
   }
 
   async deleteAccount(b: Record<string, unknown>): Promise<{ deleted: true }> {

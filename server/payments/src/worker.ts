@@ -9,6 +9,7 @@ import { ADMIN_PAGE } from './adminPage';
 import { PaymentError, PaymentService } from './service';
 import { publicOffers } from './offers';
 import { MailService } from './mail';
+import { RedeemService } from './redeem';
 import type { OffersResponse } from '../../../src/premium/offers';
 import type { PaymentMode } from './types';
 
@@ -33,6 +34,7 @@ import type { PaymentMode } from './types';
  *   GET  /v1/mail             (login)     Kotak Surat: surat admin/redeem + surat sistem season, jumlah belum dibaca (0.29.0)
  *   POST /v1/mail/:id/read    (login)     tandai dibaca
  *   POST /v1/mail/:id/delete  (login)     sembunyikan (pengumuman / hadiah sudah diklaim); klaim hadiah = op mail_claim
+ *   POST /v1/redeem           (login)     { code } tukar kode redeem → hadiah dikirim ke Kotak Surat (0.29.0)
  *   POST /v1/notify/midtrans              webhook Midtrans (tanpa login; diverifikasi tanda tangan)
  * Login = token ID Firebase akun game (Authorization: Bearer …), diverifikasi dengan kunci publik Google.
  * Semua rute login dibatasi RATE_LIMITS per akun per menit (0.27.0); lewat batas → 429 rate_limited.
@@ -129,6 +131,9 @@ async function handleAdmin(req: Request, env: Env, path: string, url: URL, m: Pa
     if (path === '/v1/admin/mail') return json(await admin.mail(), 200, H);
     const mailTargets = /^\/v1\/admin\/mail\/([^/]+)\/targets$/.exec(path);
     if (mailTargets) return json(await admin.mailTargets(decodeURIComponent(mailTargets[1]!)), 200, H);
+    if (path === '/v1/admin/redeem') return json(await admin.redeem(), 200, H);
+    const redeemUses = /^\/v1\/admin\/redeem\/([^/]+)\/uses$/.exec(path);
+    if (redeemUses) return json(await admin.redeemUses(decodeURIComponent(redeemUses[1]!)), 200, H);
     const buyers = /^\/v1\/admin\/offers\/([^/]+)\/buyers$/.exec(path);
     if (buyers) return json(await admin.offerBuyers(decodeURIComponent(buyers[1]!)), 200, H);
   }
@@ -144,6 +149,9 @@ async function handleAdmin(req: Request, env: Env, path: string, url: URL, m: Pa
     if (path === '/v1/admin/sql') return json(await admin.sql(b), 200, H);
     if (path === '/v1/admin/offers') return json(await admin.saveOffer(b), 200, H);
     if (path === '/v1/admin/mail') return json(await admin.sendMail(b), 200, H);
+    if (path === '/v1/admin/redeem') return json(await admin.createRedeem(b), 200, H);
+    const redeemAct = /^\/v1\/admin\/redeem\/([^/]+)\/active$/.exec(path);
+    if (redeemAct) return json(await admin.setRedeemActive(decodeURIComponent(redeemAct[1]!), b), 200, H);
     const mailRevoke = /^\/v1\/admin\/mail\/([^/]+)\/revoke$/.exec(path);
     if (mailRevoke) return json(await admin.revokeMail(decodeURIComponent(mailRevoke[1]!)), 200, H);
     const offerAct = /^\/v1\/admin\/offers\/([^/]+)\/(active|delete)$/.exec(path);
@@ -282,6 +290,10 @@ export default {
         const mail = new MailService(repo);
         const id = decodeURIComponent(mailAct[1]!);
         return json(mailAct[2] === 'read' ? await mail.read(uid, id) : await mail.remove(uid, id), 200, headers);
+      }
+      if (req.method === 'POST' && path === '/v1/redeem') {
+        const b = await body(req);
+        return json(await new RedeemService(repo).redeem(uid, b.code, req.headers.get('CF-Connecting-IP')), 200, headers);
       }
       const account = new AccountService(repo);
       if (req.method === 'GET' && path === '/v1/account') return json(await account.snapshot(uid), 200, headers);

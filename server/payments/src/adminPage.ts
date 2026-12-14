@@ -84,6 +84,7 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
     <button class="tab" data-tab="player" type="button">Pemain</button>
     <button class="tab" data-tab="offers" type="button">Penawaran</button>
     <button class="tab" data-tab="mail" type="button">Kotak Surat</button>
+    <button class="tab" data-tab="redeem" type="button">Kode Redeem</button>
     <button class="tab" data-tab="seasons" type="button">Hadiah season</button>
     <button class="tab" data-tab="sql" type="button">Konsol SQL</button>
     <button class="tab" data-tab="logs" type="button">Log admin</button>
@@ -117,6 +118,7 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
     </div>
     <div id="tab-offers" class="hidden"></div>
     <div id="tab-mail" class="hidden"></div>
+    <div id="tab-redeem" class="hidden"></div>
     <div id="tab-logs" class="hidden"></div>
     <div id="tab-seasons" class="hidden"></div>
   </main>
@@ -176,6 +178,7 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
     ['overview', 'player', 'offers', 'mail', 'seasons', 'sql', 'logs'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== id));
     if (id === 'offers') act(loadOffers);
     if (id === 'mail') act(loadMail);
+    if (id === 'redeem') act(loadRedeem);
     if (id === 'overview') act(loadOverview);
     if (id === 'logs') act(loadLogs);
     if (id === 'seasons') act(loadSeasons);
@@ -607,6 +610,98 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
       const t = await api('/v1/admin/mail/' + encodeURIComponent(b.dataset.mtargets) + '/targets');
       $('#mailTargets').innerHTML = '<section class="card"><h2>Penerima <span class="mono">' + esc(t.id) + '</span></h2>' + (t.uids.length ? '<div class="mono" style="white-space:pre-wrap">' + t.uids.map((u) => '<button class="link" data-uid="' + esc(u) + '">' + esc(u) + '</button>').join('<br>') + '</div>' : '<p class="muted">Kosong.</p>') + '</section>';
       bindUidLinks($('#mailTargets'));
+      return t;
+    })));
+    return d;
+  }
+
+  // ---------------- Kode Redeem (0.29.0)
+  let redeemRows = [];
+  function redeemStatus(c, now) {
+    if (c.broken) return '<span class="pill bad">rusak</span>';
+    if (!c.active) return '<span class="pill">nonaktif</span>';
+    if (c.startsAt !== null && c.startsAt > now) return '<span class="pill">terjadwal</span>';
+    if (c.expiresAt !== null && c.expiresAt <= now) return '<span class="pill">kedaluwarsa</span>';
+    if (c.maxUses !== null && c.uses >= c.maxUses) return '<span class="pill">habis</span>';
+    return '<span class="pill good">aktif</span>';
+  }
+  function downloadCsv(name, codes) {
+    const blob = new Blob(['kode\\n' + codes.join('\\n') + '\\n'], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  async function loadRedeem() {
+    const d = await api('/v1/admin/redeem');
+    offerCat = d.catalog;
+    const L = d.limits;
+    const now = d.now;
+    const rows = d.codes.map((c) => '<tr><td><b class="mono">' + esc(c.kind === 'shared' ? c.code : c.count + ' kode unik') + '</b><div class="muted">' + esc(c.title ? c.title.id : '') + '</div>' + (c.kind === 'single' ? '<div class="mono muted">' + esc(c.key) + '</div>' : '') + '</td>' +
+      '<td>' + c.contents.map((x) => esc(contentText(x))).join('<br>') + '</td>' +
+      '<td>' + esc(c.uses) + ' / ' + (c.maxUses === null ? 'tanpa batas' : esc(c.maxUses)) + '</td>' +
+      '<td class="muted">' + (c.startsAt === null ? 'sekarang' : fmtTime(c.startsAt)) + ' → ' + (c.expiresAt === null ? 'tanpa batas' : fmtTime(c.expiresAt)) + '</td>' +
+      '<td>' + redeemStatus(c, now) + '</td>' +
+      '<td><div class="row" style="gap:6px"><button type="button" data-ruses="' + esc(c.key) + '">Pemakai</button>' +
+      '<button type="button"' + (c.active ? ' class="danger"' : '') + ' data-ract="' + esc(c.key) + '" data-on="' + (c.active ? '0' : '1') + '">' + (c.active ? 'Nonaktifkan' : 'Aktifkan') + '</button></div></td></tr>').join('');
+    $('#tab-redeem').innerHTML =
+      '<section class="card"><h2>Buat kode</h2>' +
+      '<p class="muted">Pemain mengetik kode di game (panel Akun atau Kotak Surat). Bila berlaku, hadiahnya dikirim sebagai surat pribadi ke Kotak Surat lalu diklaim di sana. Satu akun hanya bisa memakai satu kode sekali. <b>Kode bersama</b> = satu kode untuk banyak orang (mis. untuk media sosial), bisa diberi batas total. <b>Kode unik</b> = N kode acak sekali pakai (' + esc(L.uniqueLength) + ' huruf, tanpa O/0/I/1), diunduh sebagai CSV. Panduan: <span class="mono">docs/premium/KOTAK-SURAT-REDEEM.md</span>.</p>' +
+      '<form id="redeemForm" style="display:flex;flex-direction:column;gap:12px">' +
+      '<div class="row"><label>Jenis<select name="kind"><option value="shared">Kode bersama</option><option value="single">Kode unik (sekali pakai)</option></select></label>' +
+      '<label id="rCodeWrap">Kode (huruf/angka ' + esc(L.minLength) + '–' + esc(L.maxLength) + ')<input name="code" class="mono" style="text-transform:uppercase" maxlength="40"></label>' +
+      '<label id="rMaxWrap">Batas total pemakaian (kosong = tanpa batas)<input name="maxUses" type="number" min="1" step="1"></label>' +
+      '<label id="rCountWrap" class="hidden">Jumlah kode (1–' + esc(L.uniquePerBatch) + ')<input name="count" type="number" min="1" max="' + esc(L.uniquePerBatch) + '" step="1" value="10"></label></div>' +
+      '<div class="row"><label>Judul surat hadiah (Indonesia)<input name="titleId" maxlength="80" required></label><label>Judul (Inggris, boleh kosong)<input name="titleEn" maxlength="80"></label></div>' +
+      '<div><b>Hadiah</b><div id="redeemRows" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div><button type="button" id="redeemAdd" style="margin-top:8px">+ Tambah hadiah</button></div>' +
+      '<div class="row"><label>Mulai berlaku (WIB, kosong = sekarang)<input name="startsAt" type="datetime-local"></label><label>Berakhir (WIB, kosong = tanpa batas)<input name="expiresAt" type="datetime-local"></label></div>' +
+      '<div id="redeemPreview"></div>' +
+      '<div class="row"><button type="button" id="redeemCheck">Pratinjau</button><button class="primary" type="submit">Buat kode</button></div>' +
+      '</form></section>' +
+      '<section class="card"><h2>Daftar kode</h2>' + (d.codes.length ? '<div class="table-wrap"><table><thead><tr><th>Kode</th><th>Hadiah</th><th>Dipakai</th><th>Berlaku (WIB)</th><th>Status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">Belum ada kode.</p>') + '</section>' +
+      '<div id="redeemUses"></div>';
+    const f = $('#redeemForm');
+    redeemRows = [defaultContent('diamonds')];
+    const ed = contentsEditor($('#redeemRows'), redeemRows, 'Tambahkan minimal 1 hadiah.', () => {});
+    $('#redeemAdd').onclick = () => ed.add();
+    const syncKind = () => { const one = f.kind.value === 'single'; $('#rCodeWrap').classList.toggle('hidden', one); $('#rMaxWrap').classList.toggle('hidden', one); $('#rCountWrap').classList.toggle('hidden', !one); };
+    f.kind.onchange = syncKind;
+    syncKind();
+    const read = (preview) => ({ preview, kind: f.kind.value, code: f.code.value, maxUses: f.maxUses.value, count: f.count.value, title: { id: f.titleId.value, en: f.titleEn.value }, contents: redeemRows, startsAt: fromWibInput(f.startsAt.value), expiresAt: fromWibInput(f.expiresAt.value) });
+    const show = (html) => { $('#redeemPreview').innerHTML = html; };
+    const problems = (err) => show('<div class="card danger-zone" style="padding:10px"><b>Belum bisa dibuat:</b><ul style="margin:6px 0 0;padding-left:18px">' + (err.details && err.details.problems ? err.details.problems : [err.message]).map((p) => '<li>' + esc(p) + '</li>').join('') + '</ul></div>');
+    const what = (r) => (r.kind === 'shared' ? 'kode ' + r.code + (r.maxUses === null ? ' (tanpa batas)' : ' (maks ' + r.maxUses + ' akun)') : r.count + ' kode unik');
+    $('#redeemCheck').onclick = async () => {
+      try {
+        const r = await api('/v1/admin/redeem', read(true));
+        show('<div class="offer-preview"><b>' + esc(what(r)) + '</b><p style="margin:6px 0">Surat: ' + esc(r.title.id) + '</p><ul style="margin:0 0 8px;padding-left:18px">' + r.contents.map((c) => '<li>' + esc(contentText(c)) + '</li>').join('') + '</ul>' +
+          '<p class="muted" style="margin:0">' + (r.startsAt === null ? 'sekarang' : fmtTime(r.startsAt)) + ' → ' + (r.expiresAt === null ? 'tanpa batas' : fmtTime(r.expiresAt)) + '</p></div>');
+      } catch (err) { problems(err); }
+    };
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      let r;
+      try { r = await api('/v1/admin/redeem', read(true)); } catch (err) { return problems(err); }
+      if (!confirm('Buat ' + what(r) + '?')) return;
+      try {
+        const res = await api('/v1/admin/redeem', read(false));
+        if (res.kind === 'single') downloadCsv('kode-redeem-' + res.key + '.csv', res.codes);
+        toast(res.kind === 'single' ? res.codes.length + ' kode dibuat. File CSV diunduh; simpan baik-baik.' : 'Kode ' + res.codes[0] + ' dibuat.');
+        act(loadRedeem);
+      } catch (err) { problems(err); }
+    };
+    const box = $('#tab-redeem');
+    box.querySelectorAll('[data-ract]').forEach((b) => (b.onclick = async () => {
+      const on = b.dataset.on === '1';
+      if (!on && !confirm('Nonaktifkan ' + b.dataset.ract + '? Kode tidak bisa ditukar lagi; hadiah yang sudah dikirim tetap.')) return;
+      if (await act(() => api('/v1/admin/redeem/' + encodeURIComponent(b.dataset.ract) + '/active', { active: on }), on ? 'Kode diaktifkan.' : 'Kode dinonaktifkan.')) act(loadRedeem);
+    }));
+    box.querySelectorAll('[data-ruses]').forEach((b) => (b.onclick = () => act(async () => {
+      const t = await api('/v1/admin/redeem/' + encodeURIComponent(b.dataset.ruses) + '/uses');
+      $('#redeemUses').innerHTML = '<section class="card"><h2>Pemakai <span class="mono">' + esc(t.key) + '</span></h2>' + (t.uses.length ? '<div class="table-wrap"><table><thead><tr><th>Kode</th><th>UID</th><th>Waktu (WIB)</th><th>Surat</th></tr></thead><tbody>' +
+        t.uses.map((u) => '<tr><td class="mono">' + esc(u.code) + '</td><td>' + (u.uid.indexOf('deleted:') === 0 ? '<span class="muted">akun dihapus</span>' : '<button class="link mono" data-uid="' + esc(u.uid) + '">' + esc(u.uid) + '</button>') + '</td><td class="muted">' + fmtTime(u.usedAt) + '</td><td class="mono muted">' + esc(u.mailId) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="muted">Belum ada yang memakai.</p>') + '</section>';
+      bindUidLinks($('#redeemUses'));
       return t;
     })));
     return d;
