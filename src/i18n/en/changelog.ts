@@ -3,6 +3,15 @@
  * `src/data/changelog.ts` (dicek oleh tests/i18n.test.ts). Tambah entri di sini setiap naik versi.
  */
 export const CHANGELOG_EN: Readonly<Record<string, { title: string; items: readonly string[] }>> = {
+  '0.28.0': {
+    title: 'Offers in the Premium Store',
+    items: [
+      'New Offers tab in the Premium Store: limited bundles with diamonds, cash, Booster Passes, items or themes, priced in Rupiah (QRIS) or diamonds. Offers can change at any time without waiting for a game update.',
+      'Offer cards show the bundle contents, price, purchase limit and time left. Buying an offer requires an account.',
+      'Offers paid with QRIS are received automatically once paid. Diamonds, items, boosters and themes go to your account; cash goes into the game currently being played on that device, exactly once.',
+      'While QRIS payments are not open yet, Rupiah offers show Coming soon. Diamond offers can still be bought.',
+    ],
+  },
   '0.27.0': {
     title: 'Cloud save, Booster Pass & Monthly Pass',
     items: [

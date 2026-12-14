@@ -13,6 +13,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.28.0',
+    title: 'Penawaran di Toko Premium',
+    items: [
+      'Tab baru Penawaran di Toko Premium: paket terbatas berisi diamond, uang kas, Booster Pass, item, atau tema, dengan harga Rupiah (QRIS) atau diamond. Penawaran bisa berganti kapan saja tanpa menunggu update game.',
+      'Kartu penawaran menampilkan isi paket, harga, batas pembelian, dan sisa waktu. Membeli penawaran butuh akun.',
+      'Isi penawaran yang dibayar QRIS diterima otomatis setelah lunas. Diamond, item, booster, dan tema masuk ke akunmu; uang kas masuk ke permainan yang sedang dimainkan di perangkat itu, tepat sekali.',
+      'Selama pembayaran QRIS belum dibuka, penawaran Rupiah tampil dengan tanda Segera hadir. Penawaran diamond tetap bisa dibeli.',
+    ],
+  },
+  {
     version: '0.27.0',
     title: 'Cloud save, Booster Pass & Monthly Pass',
     items: [

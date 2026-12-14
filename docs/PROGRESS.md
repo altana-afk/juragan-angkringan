@@ -700,3 +700,30 @@ Rincian: `docs/premium/RENCANA-0.27.md`, `AKUN-CLOUD-SAVE.md`, `BOOSTER-PASS.md`
 1. `firebase deploy --only firestore:rules`
 2. `server/payments`: `npm run deploy:sandbox` (migrasi 0003 & 0004 lalu deploy Worker).
 3. Uji: beli Booster Pass, beli Monthly Pass sandbox, tutup beberapa hari game, klaim.
+
+## 0.28.0 — Toko Dinamis: penawaran & bundle ✅ (14 Des 2026)
+
+Rincian & panduan admin: `docs/premium/TOKO-DINAMIS.md` (rancangan: `HANDOVER-TOKO-DINAMIS.md`).
+
+- **Penawaran dari admin tanpa deploy:** tabel `shop_offers` & `offer_purchases` (migrasi 0006, contoh `starter_pack`
+  & `mega_bonus` nonaktif). Isi paket: diamond, uang kas, Booster Pass, item, tema yang sudah ada. Harga Rupiah (QRIS)
+  atau diamond, batas per akun, masa tayang WIB, badge, urutan, ikon.
+- **Server:** `GET /v1/offers` (login opsional, 30/menit per IP); pesanan `offer:<id>` dengan isi & harga dibekukan di
+  pesanan; saat lunas dicatat sekali (balapan batas 1× tetap dicatat + log `offer_over_limit`); op akun `offer_buy`
+  (diamond, 10/menit per akun) & `offer_claim` (isi QRIS masuk dompet sekali). Hapus akun tidak menghapus catatan pembelian.
+- **Admin:** tab Penawaran (tabel terjual & pendapatan, formulir + editor isi + pratinjau, nyalakan/matikan, pembeli,
+  hapus hanya yang belum pernah dipesan), semua tindakan masuk `admin_log`.
+- **Game:** tab Penawaran paling depan di Toko Premium (disembunyikan bila kosong/gagal dimuat), beli diamond atau QRIS,
+  isi QRIS diterima otomatis saat dompet dimuat/dipulihkan/permainan dimulai; uang kas masuk save sekali
+  (`appliedOps`), booster isi paket langsung aktif. Wajib akun.
+
+### Verifikasi
+- `npm run check` lulus di setiap langkah (akhir: 98 file / 1128 test sebelum langkah dokumentasi). Tes baru:
+  `tests/offers.test.ts`, `offerRepo.test.ts` & `offerServer.test.ts` (Memory + D1/SQLite), `offerAdmin.test.ts`,
+  `offerGame.test.ts`.
+- Browser (Worker & D1 lokal): admin buat/validasi/nyalakan penawaran; Toko Premium tab Penawaran di ponsel 390×844 &
+  desktop 1280×800 tanpa overflow/error console. Pembelian saat login hanya diuji lewat tes (tidak ada akun uji di browser).
+
+### Langkah pemasangan
+1. `server/payments`: `npm run deploy:sandbox` / `npm run deploy:production` (migrasi 0006 lalu Worker).
+2. Push `main` (game 0.28.0). Nyalakan penawaran dari admin setelah isinya diperiksa.

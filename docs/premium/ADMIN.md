@@ -21,6 +21,7 @@ token lama langsung tidak berlaku.
 | --- | --- |
 | Ringkasan | Jumlah akun, pesanan lunas & pendapatan, pesanan menunggu, season berjalan, akun terbaru, kepemilikan per produk, tindakan admin terakhir |
 | Pemain | Cari UID/ID pesanan; tambah/kurangi diamond (tercatat di riwayat diamond pemain, sumber `admin`); atur jumlah setiap item; tambah/hentikan Booster Pass sementara; beri/cabut Angkringan Pass, tema, booster permanen, Monthly Pass per season; set poin Monthly Pass; reset klaim season; lihat pesanan, hibah, operasi dompet, riwayat; hapus data akun (ketik HAPUS) |
+| Penawaran (0.28.0) | Buat/ubah/nyalakan/matikan penawaran Toko Dinamis, lihat terjual, pendapatan & pembeli. Panduan: [`TOKO-DINAMIS.md`](TOKO-DINAMIS.md) |
 | Konsol SQL | Akses penuh ke D1. SELECT/PRAGMA/WITH/EXPLAIN langsung jalan (maks. 1000 baris ditampilkan); perintah yang mengubah data butuh centang "izinkan mengubah data" |
 | Log admin | 100 tindakan terakhir (waktu, tindakan, UID, detail, IP) |
 
