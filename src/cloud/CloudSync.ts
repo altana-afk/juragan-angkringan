@@ -84,6 +84,10 @@ export class CloudSync {
   lastError: string | null = null;
   /** Hapus data akun di server pembayaran (diisi main.ts bila server pembayaran aktif). */
   serverAccountDelete: (() => Promise<void>) | null = null;
+  /** Tukar kode redeem (diisi main.ts bila server pembayaran aktif; dipakai panel Akun). */
+  redeemCode: ((code: string) => Promise<{ ok: boolean; message: string }>) | null = null;
+  /** Buka Kotak Surat dari panel Akun (diisi main.ts). */
+  openMail: (() => void) | null = null;
   private meta: SyncMeta;
   private fb: Fb | null = null;
   private loading: Promise<Fb> | null = null;

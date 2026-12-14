@@ -1,5 +1,6 @@
 import type { CloudSync } from '../cloud/CloudSync';
 import type { SyncStatus } from '../cloud/syncState';
+import { redeemForm } from './premium/RedeemForm';
 import { el } from './dom';
 import type { UIManager } from './UIManager';
 import { locale, tr } from '../i18n/i18n';
@@ -31,6 +32,8 @@ export function syncStatusLabel(cloud: CloudSync): string {
  */
 export function openAccountPanel(ui: UIManager, cloud: CloudSync): void {
   const body = el('div', { className: 'account' });
+  // Dibuat sekali supaya isian kode tidak hilang saat panel digambar ulang.
+  const redeemEl = cloud.redeemCode ? redeemForm(cloud.redeemCode, cloud.openMail ?? undefined) : null;
   let mode: 'masuk' | 'daftar' = 'masuk';
   let busy = false;
   let editingName = false;
@@ -276,6 +279,7 @@ export function openAccountPanel(ui: UIManager, cloud: CloudSync): void {
               }) }),
         ],
       }),
+      ...(redeemEl ? [redeemEl] : []),
       el('button', { className: 'link-btn account-delete-link', text: tr('Hapus akun…'), attrs: { type: 'button', ...(busy ? { disabled: '' } : {}) }, onClick: confirmDelete }),
     ];
   };

@@ -107,4 +107,15 @@ export const ACCOUNT_EN: Record<string, string> = {
   'Berakhir · sisa hadiah ada di Kotak Surat sampai {at} WIB': 'Ended · remaining rewards are in the Mailbox until {at} WIB',
   'Hadiah season lalu ada di Kotak Surat ({n}). Buka →': 'Last season rewards are in the Mailbox ({n}). Open →',
   'Poin didapat setiap hari game selesai dari pendapatan, laba bersih, dan kepuasan pelanggan. Hadiah yang belum diklaim pindah ke Kotak Surat dan masih bisa diklaim {d} hari setelah season berakhir.': 'Points come from every finished game day: revenue, net profit and customer satisfaction. Unclaimed rewards move to the Mailbox and can still be claimed for {d} days after the season ends.',
+  // 0.29.0 — Kode redeem di game (MailBox, RedeemForm)
+  'Masuk ke akun dulu untuk menukar kode.': 'Sign in first to redeem a code.',
+  'Ketik kodenya dulu.': 'Type the code first.',
+  'Kode tidak valid atau sudah tidak berlaku.': 'Invalid or expired code.',
+  'Kode berhasil! Hadiah dikirim ke Kotak Surat.': 'Code accepted! The reward was sent to your Mailbox.',
+  'Kode ini sudah kamu pakai.': 'You have already used this code.',
+  'KODE HADIAH': 'GIFT CODE',
+  'Kode redeem': 'Redeem code',
+  'Tukar': 'Redeem',
+  'Buka Kotak Surat': 'Open Mailbox',
+  'Masukkan kode': 'Enter a code',
 };

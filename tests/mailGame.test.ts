@@ -12,6 +12,7 @@ import { AccountService } from '../server/payments/src/account';
 import { MailService } from '../server/payments/src/mail';
 import { MonthlyService } from '../server/payments/src/monthly';
 import { MemoryRepo } from '../server/payments/src/repo';
+import { RedeemService } from '../server/payments/src/redeem';
 import { PaymentError } from '../server/payments/src/service';
 import type { MailRow } from '../server/payments/src/types';
 
@@ -23,7 +24,7 @@ const T0 = S1.startsAt + REAL_DAY_MS;
 function server() {
   const clock = { t: T0 };
   const repo = new MemoryRepo();
-  return { clock, repo, acc: new AccountService(repo, () => clock.t), mail: new MailService(repo, () => clock.t), monthly: new MonthlyService(repo, () => clock.t) };
+  return { clock, repo, acc: new AccountService(repo, () => clock.t), mail: new MailService(repo, () => clock.t), monthly: new MonthlyService(repo, () => clock.t), redeem: new RedeemService(repo, () => clock.t) };
 }
 type Server = ReturnType<typeof server>;
 
@@ -72,6 +73,9 @@ class InProcClient {
   }
   deleteMail(id: string) {
     return this.call(() => this.srv.mail.remove(this.uid, id));
+  }
+  redeem(code: string) {
+    return this.call(() => this.srv.redeem.redeem(this.uid, code, '127.0.0.1'));
   }
 }
 
@@ -167,5 +171,23 @@ describe('Kotak Surat di game', () => {
     const r = await g.ctx.premium.claimMail({ id: 'M-buka1', title: { id: 'x', en: 'x' }, contents: [{ kind: 'diamonds', amount: 50 }] });
     expect(r).toMatchObject({ ok: false, code: 'login' });
     expect(g.ctx.premium.diamonds).toBe(0);
+  });
+
+  it('tukar kode: hadiah masuk Kotak Surat lalu diklaim; kode salah & dipakai ulang diberi pesan jelas', async () => {
+    const srv = server();
+    await srv.repo.insertRedeemCodes([{ code: 'JURAGAN2026', batch_id: null, kind: 'shared', contents: JSON.stringify([{ kind: 'diamonds', amount: 40 }]), title: JSON.stringify({ id: 'Hadiah komunitas', en: 'Community gift' }), max_uses: null, starts_at: null, expires_at: null, active: 1, created_at: T0 }]);
+    const a = device(srv);
+    expect(await a.box.redeem('JURAGAN2026')).toMatchObject({ ok: false, code: 'login' });
+    await a.sync.attach(a.client.uid);
+    const ok = await a.box.redeem(' juragan-2026 ');
+    expect(ok).toMatchObject({ ok: true, message: 'Kode berhasil! Hadiah dikirim ke Kotak Surat.' });
+    const m = a.box.list.find((x) => x.id === (ok.ok ? ok.value : ''))!;
+    expect(m.contents).toEqual([{ kind: 'diamonds', amount: 40 }]);
+    expect(a.box.unread).toBeGreaterThan(0);
+    await a.box.claim(m);
+    expect(a.ctx.premium.diamonds).toBe(40);
+    expect((await a.box.redeem('JURAGAN2026')).message).toBe('Kode ini sudah kamu pakai.');
+    expect((await a.box.redeem('SALAH99999')).message).toBe('Kode tidak valid atau sudah tidak berlaku.');
+    expect((await a.box.redeem('a!')).message).toBe('Kode tidak valid atau sudah tidak berlaku.');
   });
 });

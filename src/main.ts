@@ -65,6 +65,8 @@ function bootstrap(): Phaser.Game {
     ctx.payments = sync;
     const mail = new MailBox(ctx.premium, client, apiErrorText);
     ctx.mail = mail;
+    cloud.redeemCode = (code) => mail.redeem(code);
+    cloud.openMail = () => ctx.bus.emit('ui:open-panel', { panel: 'mail' });
     void sync.syncTime();
     // Masih login dari sesi sebelumnya: tampilkan salinan dompet akun sambil menunggu login & server.
     const cached = ctx.premium.data.account;

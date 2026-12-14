@@ -504,3 +504,10 @@ body.tut-focus .action-bar .action-btn:not(.tut-target) { opacity: 0.38; pointer
   .mail-body.is-detail .mail-list { display: flex; }
   .mail-body.is-detail .mail-head { display: flex; }
 }
+
+/* ---------- Kode redeem (0.29.0) ---------- */
+.redeem-form { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--c-border-soft); }
+.redeem-row { display: flex; gap: 8px; }
+.redeem-input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--font-mono, monospace); }
+.redeem-msg.is-good { color: var(--c-good); }
+.redeem-form [hidden] { display: none; }

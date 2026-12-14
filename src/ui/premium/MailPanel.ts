@@ -8,6 +8,7 @@ import { openAccountPanel } from '../AccountPanel';
 import { el } from '../dom';
 import type { ModalHandle, UIManager } from '../UIManager';
 import { premiumArt } from './art';
+import { redeemForm } from './RedeemForm';
 import { remainingText } from './DiamondShopPanel';
 import { wib } from './PremiumStorePanel';
 
@@ -52,7 +53,7 @@ export function openMailBox(ctx: GameContext, ui: UIManager): ModalHandle {
   const listEl = el('div', { className: 'mail-list', attrs: { role: 'list', 'aria-label': tr('Daftar surat') } });
   const detailEl = el('div', { className: 'mail-detail', attrs: { 'aria-live': 'polite' } });
   const topEl = el('div', { className: 'mail-top' });
-  const extraEl = el('div', { className: 'mail-extra' });
+  const extraEl = box ? redeemForm((code) => box.redeem(code)) : el('div');
   const body = el('div', { className: 'mail-body', children: [topEl, el('div', { className: 'mail-cols', children: [listEl, detailEl] }), extraEl] });
 
   const now = (): number => ctx.premium.clock.now();
@@ -162,8 +163,10 @@ export function openMailBox(ctx: GameContext, ui: UIManager): ModalHandle {
       );
       listEl.replaceChildren();
       detailEl.replaceChildren();
+      extraEl.hidden = true;
       return;
     }
+    extraEl.hidden = false;
     const list = box.list;
     const rewards = list.filter(mailHasReward).length;
     topEl.replaceChildren(

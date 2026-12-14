@@ -70,6 +70,12 @@ function ruleText(e: PaymentApiError): string {
       return tr('Penawaran ini dibayar dengan QRIS.');
     case 'offer-claimed':
       return tr('Isi penawaran ini sudah diterima.');
+    case 'redeem_invalid':
+      return tr('Kode tidak valid atau sudah tidak berlaku.');
+    case 'redeem_used':
+      return tr('Kode ini sudah kamu pakai.');
+    case 'rate_limited':
+      return tr('Terlalu banyak percobaan. Coba lagi beberapa menit lagi.');
     case 'mail_claimed':
       return tr('Hadiah surat ini sudah diklaim.');
     case 'mail_empty':
@@ -200,6 +206,10 @@ export class PaymentClient {
   }
   deleteMail(id: string): Promise<unknown> {
     return this.call(`/v1/mail/${encodeURIComponent(id)}/delete`, { method: 'POST', body: '{}' });
+  }
+  /** Tukar kode redeem: hadiahnya dikirim ke Kotak Surat (0.29.0). */
+  redeem(code: string): Promise<{ ok: true; message: string; mailId: string }> {
+    return this.call('/v1/redeem', { method: 'POST', body: JSON.stringify({ code }) });
   }
   /** Hapus data akun di server (dompet, item, kepemilikan). Catatan pembayaran tetap disimpan server. */
   deleteAccount(): Promise<{ deleted: boolean }> {
