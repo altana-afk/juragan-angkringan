@@ -13,8 +13,10 @@ import { el, setText } from '../dom';
 import type { ModalHandle, UIManager } from '../UIManager';
 import { premiumArt } from './art';
 import { tr } from '../../i18n/i18n';
+import { contentArt, contentLabel, localText, offerIdOf, offerProductId, offerRemaining, type OfferView, type OffersResponse } from '../../premium/offers';
 
-type Tab = 'themes' | 'diamonds' | 'pass' | 'monthly';
+export type StoreTab = 'offers' | 'themes' | 'diamonds' | 'pass' | 'monthly';
+type Tab = StoreTab;
 
 export function passBenefits(): string[] {
   return [
@@ -83,7 +85,7 @@ function qrElement(text: string): HTMLElement {
  * Tampilan pembayaran QRIS untuk satu pesanan: QR, nominal, hitung mundur, status langsung dari server.
  * Menutup jendela tidak membatalkan pesanan; statusnya dicek lagi saat Toko dibuka atau game dimulai.
  */
-function openQrisModal(ctx: GameContext, ui: UIManager, order: OrderView, product: ProductDef, onDone: () => void): void {
+function openQrisModal(ctx: GameContext, ui: UIManager, order: OrderView, product: Pick<ProductDef, 'name'>, onDone: () => void): void {
   const sync = ctx.payments!;
   const status = el('p', { className: 'pm-qris-status', attrs: { role: 'status', 'aria-live': 'polite' } });
   const timer = el('span', { className: 'item-meta' });
@@ -156,13 +158,25 @@ function openQrisModal(ctx: GameContext, ui: UIManager, order: OrderView, produc
   pollTimer = window.setTimeout(() => void poll(), 4000);
 }
 
+/** Pesanan QRIS dari catatan pembayaran perangkat (untuk membuka lagi QR yang belum dibayar). */
+function recordOrder(rec: PaymentRecord): OrderView {
+  return { orderId: rec.orderId, productId: rec.productId, amount: rec.amount, status: rec.status, mode: rec.mode, qrString: rec.qrString ?? null, qrUrl: null, createdAt: rec.createdAt, expiresAt: rec.expiresAt, paidAt: null };
+}
+
 /**
- * Toko Premium (QRIS): Tema, Diamond, Angkringan Pass. Harga Rupiah, status kepemilikan, konfirmasi,
- * riwayat transaksi, dan pemulihan pembelian. Tanpa server pembayaran, tombol beli dinonaktifkan dengan alasan.
+ * Toko Premium (QRIS): Penawaran (Toko Dinamis, 0.28.0), Tema, Diamond, Angkringan Pass, Monthly Pass. Harga
+ * Rupiah, status kepemilikan, konfirmasi, riwayat transaksi, dan pemulihan pembelian. Tanpa server pembayaran,
+ * tombol beli dinonaktifkan dengan alasan. Tanpa `tab`, toko dibuka di Penawaran bila ada penawaran aktif.
  */
-export function openPremiumStore(ctx: GameContext, ui: UIManager, tab: Tab = 'themes'): ModalHandle {
-  let current: Tab = tab;
+export function openPremiumStore(ctx: GameContext, ui: UIManager, tab?: Tab): ModalHandle {
+  let current: Tab = tab ?? 'themes';
+  /** Pemain sudah memilih tab sendiri: jangan dipindah otomatis ke Penawaran setelah daftar termuat. */
+  let picked = tab !== undefined;
   let busy = false;
+  // Penawaran dari server (cache singkat di PaymentSync). null = belum/gagal dimuat → tab disembunyikan.
+  let offers: OffersResponse | null = ctx.payments?.cachedOffers ?? null;
+  const hasOffers = (): boolean => (offers?.offers.length ?? 0) > 0;
+  if (!picked && hasOffers()) current = 'offers';
   const body = el('div', { className: 'pm-body' });
   const tabs = el('div', { className: 'tab-row pm-tabs', attrs: { role: 'tablist', 'aria-label': tr('Kategori Toko Premium') } });
   const banner = el('div', { className: 'pm-store-banner' });
@@ -249,10 +263,159 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab: Tab = 'th
       btn.disabled = false;
       btn.onclick = () => {
         const rec = ctx.premium.data.payments.records.find((r) => r.productId === product.id && r.status === 'pending');
-        if (rec) openQrisModal(ctx, ui, { orderId: rec.orderId, productId: rec.productId, amount: rec.amount, status: rec.status, mode: rec.mode, qrString: rec.qrString ?? null, qrUrl: null, createdAt: rec.createdAt, expiresAt: rec.expiresAt, paidAt: null }, product, render);
+        if (rec) openQrisModal(ctx, ui, recordOrder(rec), product, render);
       };
     }
     return btn;
+  };
+
+  let offersUser = ctx.cloud?.user?.uid ?? null;
+  const reloadOffers = (force: boolean): void => {
+    if (!ctx.payments) return;
+    void ctx.payments.loadOffers(force).then((res) => {
+      offers = res;
+      if (!picked && hasOffers()) current = 'offers';
+      render();
+    });
+  };
+
+  /** Catatan untuk penawaran yang berisi uang kas: masuk ke permainan yang sedang dimainkan. */
+  const cashNote = (o: OfferView): HTMLElement | null =>
+    o.contents.some((c) => c.kind === 'cash') ? el('p', { className: 'panel-note is-warn', text: tr('Uang kas masuk ke permainan yang sedang dimainkan di perangkat ini. Diamond, item, booster, dan tema masuk ke akunmu.') }) : null;
+
+  const offerContents = (o: OfferView): HTMLElement =>
+    el('ul', {
+      className: 'pm-offer-list',
+      children: o.contents.map((c) => el('li', { children: [premiumArt(contentArt(c), 18), el('span', { text: contentLabel(c) })] })),
+    });
+
+  const buyOffer = (o: OfferView): void => {
+    const name = localText(o.name);
+    if (o.priceKind === 'idr') {
+      const reason = blockReason();
+      if (reason) {
+        ctx.notify(reason, 'warning', 5000);
+        return;
+      }
+    } else if (!loggedIn()) {
+      ctx.notify(tr('Penawaran butuh akun. Masuk ke akun dulu.'), 'warning', 5000);
+      return;
+    }
+    const idr = o.priceKind === 'idr';
+    ui.openModal({
+      title: tr('Konfirmasi pembelian'),
+      className: 'pm-confirm',
+      body: el('div', {
+        className: 'pm-confirm-body',
+        children: [
+          el('p', { className: 'modal-body', text: tr('{name} · {price}', { name, price: idr ? formatRupiah(o.price) : tr('{n} diamond', { n: o.price }) }) }),
+          offerContents(o),
+          cashNote(o),
+          el('p', { className: 'panel-note', text: idr ? tr('Kamu akan mendapat kode QRIS. Produk aktif setelah pembayaran dikonfirmasi server, bukan saat tombol ditekan.') : tr('Diamond dipotong dari akunmu setelah server menyetujui pembelian.') }),
+        ],
+      }),
+      actions: [
+        { label: tr('Batal') },
+        {
+          label: idr ? tr('Bayar dengan QRIS') : tr('Beli'),
+          variant: 'primary',
+          onClick: () => {
+            if (busy) return;
+            busy = true;
+            render();
+            const done = (): void => {
+              busy = false;
+              reloadOffers(true);
+            };
+            if (idr) {
+              ctx.payments!
+                .startPurchase(offerProductId(o.id))
+                .then((order) => openQrisModal(ctx, ui, order, { name }, () => reloadOffers(true)))
+                .catch((e: unknown) => ctx.notify(paymentErrorText(e), 'error', 6000))
+                .finally(done);
+              return;
+            }
+            void ctx.premium
+              .buyOffer(o)
+              .then((res) => ctx.notify(res.message, res.ok ? 'success' : 'error', 6000))
+              .finally(done);
+          },
+        },
+      ],
+    });
+  };
+
+  const offerButton = (o: OfferView, left: number | null): HTMLElement | null => {
+    if (left === 0) return null;
+    if (!loggedIn()) {
+      if (!ctx.cloud?.available) return null;
+      return el('button', { className: 'btn btn-primary btn-sm', attrs: { type: 'button' }, text: tr('Masuk akun'), onClick: () => openAccountPanel(ui, ctx.cloud!) });
+    }
+    if (o.priceKind === 'diamonds') {
+      const btn = el('button', {
+        className: 'btn btn-primary btn-sm pm-price-btn',
+        attrs: { type: 'button', 'aria-label': tr('Beli {name} seharga {n} diamond', { name: localText(o.name), n: o.price }) },
+        children: [premiumArt('gem', 16), el('span', { text: String(o.price) })],
+        onClick: () => buyOffer(o),
+      });
+      btn.disabled = busy;
+      return btn;
+    }
+    const rec = ctx.premium.data.payments.records.find((r) => r.productId === offerProductId(o.id) && r.status === 'pending' && r.expiresAt > Date.now());
+    if (rec) {
+      return el('button', { className: 'btn btn-primary btn-sm pm-rp-btn', attrs: { type: 'button' }, text: tr('Menunggu bayar'), onClick: () => openQrisModal(ctx, ui, recordOrder(rec), { name: localText(o.name) }, () => reloadOffers(true)) });
+    }
+    const closed = blockReason() !== null;
+    const btn = el('button', { className: 'btn btn-primary btn-sm pm-rp-btn', attrs: { type: 'button' }, text: closed ? tr('Segera hadir') : formatRupiah(o.price), onClick: () => buyOffer(o) });
+    btn.disabled = closed || busy;
+    return btn;
+  };
+
+  const offerCard = (o: OfferView): HTMLElement => {
+    const left = o.bought === null ? null : offerRemaining(o, o.bought);
+    const status: string[] = [];
+    if (left === 0) status.push(o.limitPerAccount === 1 ? tr('✓ Sudah dibeli') : tr('✓ Batas pembelian tercapai'));
+    else if (left !== null && (o.limitPerAccount ?? 0) > 1) status.push(tr('Sisa {n}×', { n: left }));
+    // Tombol tidak menampilkan harga (tamu / QRIS belum dibuka): harga ditulis di baris status.
+    if (left !== 0 && (!loggedIn() || (o.priceKind === 'idr' && blockReason() !== null))) status.unshift(o.priceKind === 'idr' ? formatRupiah(o.price) : tr('{n} diamond', { n: o.price }));
+    if (o.endsAt !== null) status.push(tr('Berakhir dalam {time}', { time: remainingText(Math.max(0, o.endsAt - ctx.premium.clock.now())) }));
+    return el('article', {
+      className: `pm-card pm-offer${left === 0 ? ' is-done' : ''}`,
+      children: [
+        el('div', {
+          className: 'pm-offer-head',
+          children: [
+            el('div', { className: 'pm-card-art', children: [premiumArt(o.art ?? 'gift', 40)] }),
+            el('div', {
+              className: 'pm-card-info',
+              children: [
+                el('div', { className: 'pm-offer-title', children: [el('strong', { className: 'item-name', text: localText(o.name) }), o.badge ? el('span', { className: 'pm-offer-badge', text: localText(o.badge) }) : null] }),
+                el('span', { className: 'item-meta', text: localText(o.description) }),
+              ],
+            }),
+          ],
+        }),
+        offerContents(o),
+        el('div', {
+          className: 'pm-offer-foot',
+          children: [el('span', { className: `item-meta pm-offer-status${left === 0 ? ' is-good' : ''}`, text: status.join(' · ') }), offerButton(o, left)],
+        }),
+      ],
+    });
+  };
+
+  const renderOffers = (): HTMLElement[] => [
+    el('p', { className: 'panel-note', text: tr('Paket terbatas yang berganti dari waktu ke waktu. Harga & isi selalu mengikuti server.') }),
+    el('div', { className: 'pm-grid pm-offer-grid', children: (offers?.offers ?? []).map(offerCard) }),
+  ];
+
+  /** Nama produk/penawaran untuk riwayat transaksi. */
+  const recordName = (productId: string): string => {
+    const product = productById(productId);
+    if (product) return product.name;
+    const id = offerIdOf(productId);
+    const offer = id ? ctx.payments?.cachedOffers?.offers.find((o) => o.id === id) : undefined;
+    return offer ? localText(offer.name) : id ? tr('Penawaran') : productId;
   };
 
   const renderThemes = (): HTMLElement[] => {
@@ -414,7 +577,7 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab: Tab = 'th
             el('div', {
               className: 'pm-ledger-row',
               children: [
-                el('strong', { text: productById(r.productId)?.name ?? r.productId }),
+                el('strong', { text: recordName(r.productId) }),
                 el('span', { className: `pm-pay-status is-${r.status}`, text: statusLabel(r.status) }),
                 el('span', { className: 'item-meta', text: formatRupiah(r.amount) }),
                 el('span', { className: 'item-meta', text: new Date(r.createdAt).toLocaleString() }),
@@ -454,7 +617,9 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab: Tab = 'th
       : [el('p', { className: 'pm-store-note is-ok', text: tr('Bayar dengan QRIS dari aplikasi bank atau e-wallet. Produk masuk ke akunmu setelah pembayaran terverifikasi, dan muncul di semua perangkat yang login dengan akun ini.') })];
     if (reason && ctx.cloud?.available && !loggedIn()) parts.push(el('button', { className: 'btn btn-primary btn-sm', text: tr('Masuk akun'), attrs: { type: 'button' }, onClick: () => openAccountPanel(ui, ctx.cloud!) }));
     banner.replaceChildren(...parts);
+    if (current === 'offers' && !hasOffers()) current = 'themes';
     const defs: [Tab, string][] = [
+      ...(hasOffers() ? ([['offers', tr('Penawaran')]] as [Tab, string][]) : []),
       ['themes', tr('Tema')],
       ['diamonds', tr('Diamond')],
       ['pass', tr('Angkringan Pass')],
@@ -468,16 +633,28 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab: Tab = 'th
           attrs: { type: 'button', role: 'tab', 'aria-selected': String(current === id) },
           onClick: () => {
             current = id;
+            picked = true;
             render();
           },
         }),
       ),
     );
-    body.replaceChildren(...(current === 'themes' ? renderThemes() : current === 'diamonds' ? renderDiamonds() : current === 'pass' ? renderPass() : renderMonthly()));
+    body.replaceChildren(...(current === 'offers' ? renderOffers() : current === 'themes' ? renderThemes() : current === 'diamonds' ? renderDiamonds() : current === 'pass' ? renderPass() : renderMonthly()));
     renderHistory();
   };
 
-  const offs = [ctx.bus.on('profile:changed', () => render()), ctx.cloud?.onChange(() => render()) ?? (() => undefined)];
+  const offs = [
+    ctx.bus.on('profile:changed', () => render()),
+    ctx.cloud?.onChange(() => {
+      // Masuk/keluar akun: jumlah pembelian penawaran ikut akun, jadi daftar dimuat ulang.
+      const uid = ctx.cloud?.user?.uid ?? null;
+      if (uid !== offersUser) {
+        offersUser = uid;
+        reloadOffers(true);
+      }
+      render();
+    }) ?? (() => undefined),
+  ];
   const handle = ui.openModal({
     title: tr('Toko Premium'),
     className: 'sheet sheet-store',
@@ -490,6 +667,7 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab: Tab = 'th
   render();
   // Status buka/tutup pembelian dari server (bisa berubah tanpa update game).
   if (ctx.payments) void ctx.payments.syncTime().then(render, () => undefined);
+  reloadOffers(false);
   if (ctx.payments && loggedIn()) void ctx.payments.reconnect().then(() => ctx.payments!.resumePending()).then(render, () => undefined);
   return handle;
 }

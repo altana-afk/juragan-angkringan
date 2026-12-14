@@ -207,6 +207,43 @@
 .pm-pass-foot { display: flex; justify-content: flex-end; }
 .pm-pass-foot .btn { min-width: 160px; min-height: 46px; }
 
+/* ---------- Penawaran (Toko Dinamis, 0.28.0) ---------- */
+.pm-offer-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.pm-offer { flex-direction: column; align-items: stretch; gap: 8px; }
+.pm-offer.is-done { opacity: 0.78; }
+.pm-offer-head { display: flex; align-items: flex-start; gap: 10px; }
+.pm-offer-head .pm-card-art { width: 48px; }
+.pm-offer-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pm-offer-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--c-accent);
+  color: var(--c-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pm-offer-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--c-border-soft);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px 12px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.pm-offer-list li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pm-offer-list li span { overflow-wrap: anywhere; }
+.pm-offer-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pm-offer-foot .btn { flex: none; min-height: 40px; min-width: 112px; }
+.pm-offer-status { min-width: 0; }
+.pm-confirm-body .pm-offer-list { margin: 4px 0; }
+@media (max-width: 420px) {
+  .pm-offer-grid { grid-template-columns: 1fr; }
+}
+
 /* ---------- QRIS ---------- */
 .pm-qris { width: min(420px, 100%); }
 .pm-qris-body { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }

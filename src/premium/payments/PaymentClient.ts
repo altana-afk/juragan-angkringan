@@ -5,6 +5,7 @@ import type { MonthlyView, PendingSettlement, SettleResult } from '../monthly';
 import type { AccountOpResult, AccountSnapshot, OpOutcome, PremiumOp } from '../ops';
 import type { PaymentRecord, PaymentStatus } from '../profile';
 import type { AccountBackend, PremiumService } from '../PremiumService';
+import { offerIdOf, type OffersResponse } from '../offers';
 
 /**
  * Klien server pembayaran QRIS (server/payments). Game TIDAK pernah memutuskan sendiri bahwa pembayaran
@@ -59,6 +60,15 @@ function ruleText(e: PaymentApiError): string {
       return tr('Hadiah tutorial sudah pernah diterima.');
     case 'unknown':
       return tr('Paket tidak dikenal.');
+    case 'offer-ended':
+    case 'offer_unknown':
+      return tr('Penawaran ini sudah tidak tersedia.');
+    case 'offer-limit':
+      return tr('Batas pembelian penawaran ini sudah habis.');
+    case 'offer-qris':
+      return tr('Penawaran ini dibayar dengan QRIS.');
+    case 'offer-claimed':
+      return tr('Isi penawaran ini sudah diterima.');
     default:
       return paymentErrorText(e);
   }
@@ -88,6 +98,12 @@ export function paymentErrorText(e: unknown): string {
     case 'refund_window_passed':
     case 'not_refundable':
       return tr('Transaksi ini tidak bisa dibatalkan.');
+    case 'offer_unavailable':
+      return tr('Penawaran ini sudah tidak tersedia.');
+    case 'offer_limit':
+      return tr('Batas pembelian penawaran ini sudah habis.');
+    case 'offer_not_qris':
+      return tr('Penawaran ini dibayar dengan diamond.');
     case 'purchases_closed':
       return tr('Pembayaran QRIS segera hadir. Sementara ini diamond bisa didapat dari Hadiah Harian, Lucky Box, dan Monthly Pass.');
     case 'gateway_unavailable':
@@ -107,13 +123,14 @@ export class PaymentClient {
     private readonly fetchFn: typeof fetch = (...a) => fetch(...a),
   ) {}
 
-  private async call<T>(path: string, init: RequestInit = {}, auth = true): Promise<T> {
+  /** `auth` 'optional' = kirim token bila sudah login, tanpa token tetap jalan (sebagai tamu). */
+  private async call<T>(path: string, init: RequestInit = {}, auth: boolean | 'optional' = true): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (init.body) headers['Content-Type'] = 'application/json';
     if (auth) {
-      const t = await this.token();
-      if (!t) throw new PaymentApiError('login_required', 401);
-      headers.Authorization = `Bearer ${t}`;
+      const t = auth === 'optional' ? await this.token().catch(() => null) : await this.token();
+      if (t) headers.Authorization = `Bearer ${t}`;
+      else if (auth === true) throw new PaymentApiError('login_required', 401);
     }
     let res: Response;
     try {
@@ -128,6 +145,10 @@ export class PaymentClient {
 
   time(): Promise<{ now: number; purchasesOpen?: boolean }> {
     return this.call('/v1/time', {}, false);
+  }
+  /** Penawaran Toko Dinamis yang sedang dijual (0.28.0). Login opsional: bila login, ikut jumlah pembelian akun. */
+  offers(): Promise<OffersResponse> {
+    return this.call('/v1/offers', {}, 'optional');
   }
   createOrder(productId: string, idempotencyKey: string): Promise<OrderView> {
     return this.call('/v1/orders', { method: 'POST', body: JSON.stringify({ productId, idempotencyKey }) });
@@ -196,6 +217,9 @@ export class RemoteAccount implements AccountBackend {
 }
 
 const DEVICE_KEY = 'juragan-angkringan:device';
+
+/** Daftar penawaran disimpan sebentar supaya membuka toko berkali-kali tidak memanggil server terus. */
+const OFFERS_CACHE_MS = 30_000;
 
 function randomId(len = 20): string {
   const bytes = crypto.getRandomValues(new Uint8Array(len));
@@ -306,6 +330,8 @@ export class PaymentSync {
     await this.premium.resumePending();
     // Pass & booster dari akun ke save yang sedang dimainkan, hadiah tutorial yang tertunda.
     this.premium.syncSave();
+    // Isi penawaran QRIS yang sudah lunas tetapi belum diterima (syncSave sudah memulainya; tunggu selesai).
+    await this.premium.claimOffers();
     await this.resumeOrders();
     // Monthly Pass: status season & penutupan hari yang tertunda.
     void this.premium.refreshMonthly();
@@ -341,8 +367,34 @@ export class PaymentSync {
     }
   }
 
+  private offerCache: { key: string; at: number; data: OffersResponse } | null = null;
+
+  /** Daftar penawaran terakhir yang berhasil dimuat (mis. untuk nama penawaran di riwayat). */
+  get cachedOffers(): OffersResponse | null {
+    return this.offerCache?.data ?? null;
+  }
+
+  /**
+   * Penawaran Toko Dinamis dari server (cache singkat per akun). null = gagal dimuat: toko cukup menyembunyikan
+   * tab Penawaran, tab lain tetap jalan. `force` = abaikan cache (mis. setelah membeli).
+   */
+  async loadOffers(force = false): Promise<OffersResponse | null> {
+    const key = this.premium.uid ?? '';
+    const c = this.offerCache;
+    if (!force && c && c.key === key && Date.now() - c.at < OFFERS_CACHE_MS) return c.data;
+    try {
+      const data = await this.client.offers();
+      if (!Array.isArray(data?.offers)) return null;
+      if (typeof data.purchasesOpen === 'boolean') this.purchasesOpen = data.purchasesOpen;
+      this.offerCache = { key, at: Date.now(), data };
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
   async startPurchase(productId: string): Promise<OrderView> {
-    if (!productById(productId)) throw new PaymentApiError('unknown_product', 400);
+    if (!productById(productId) && !offerIdOf(productId)) throw new PaymentApiError('unknown_product', 400);
     const view = await this.client.createOrder(productId, `k${randomId(20)}`);
     this.record(view);
     return view;
@@ -351,7 +403,11 @@ export class PaymentSync {
   async refreshOrder(orderId: string): Promise<OrderView> {
     const view = await this.client.order(orderId);
     this.record(view);
-    if (view.status === 'paid') await this.restore();
+    if (view.status === 'paid') {
+      // Jumlah pembelian penawaran berubah: muat ulang daftar berikutnya dari server.
+      if (offerIdOf(view.productId)) this.offerCache = null;
+      await this.restore();
+    }
     return view;
   }
 
@@ -389,6 +445,8 @@ export class PaymentSync {
     const snap = await this.client.account();
     this.premium.applySnapshot(snap);
     await this.premium.resumePending();
+    // Isi penawaran QRIS yang sudah lunas tetapi belum masuk dompet (uang kas ke permainan yang sedang dimainkan).
+    await this.premium.claimOffers();
     // Pemulihan pembelian juga memuat ulang kepemilikan Monthly Pass season ini.
     void this.premium.refreshMonthly();
     return Math.max(0, this.premium.diamonds - before);

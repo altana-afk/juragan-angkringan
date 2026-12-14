@@ -9,7 +9,8 @@ import { formatRupiah } from '../utils/formatting';
 import { addPremiumCash, addVoucher, applyDebtEraser, applyIngredientPack, applyMassStock, debtEraserCost, setDayBoosters, setPermBoosters, type LuckyResult } from './effects';
 import { dailyRewardRate } from './modifiers';
 import { availableRewards, settlementId, type MonthlySeasonView, type MonthlyView, type PendingSettlement, type SettleResult } from './monthly';
-import { opReason, runOp, type AccountOpResult, type AccountSnapshot, type OpOutcome, type PremiumOp, type WalletState } from './ops';
+import { opReason, runOp, type AccountOpResult, type AccountSnapshot, type OpContext, type OpOutcome, type PremiumOp, type WalletState } from './ops';
+import { contentLabel, localText, type OfferDef, type OfferView } from './offers';
 import {
   activeBoosterPasses,
   addItems,
@@ -130,6 +131,7 @@ export class PremiumService {
   private accountUid: string | null = null;
   private backend: AccountBackend | null = null;
   private resuming: Promise<void> | null = null;
+  private claiming: Promise<number> | null = null;
 
   constructor(
     storage: StorageLike,
@@ -319,12 +321,18 @@ export class PremiumService {
     if (op.type === 'mass_stock') info.portions = Object.values(applyMassStock(d, this.host.catalog)).reduce((s, n) => s + n, 0);
     // Booster Pass sementara: masa aktifnya di dompet (waktu nyata); efeknya langsung berlaku di hari game ini.
     if (outcome.boosterPass) setDayBoosters(d, [...this.activeBoosterPassesNow(), outcome.boosterPass.kind]);
+    // Booster dari isi penawaran (Toko Dinamis) juga langsung berlaku di hari game ini.
+    if (outcome.offer?.boosters.length) setDayBoosters(d, [...this.activeBoosterPassesNow(), ...outcome.offer.boosters.map((b) => b.kind)]);
     if (outcome.ingredientPack) info.units = applyIngredientPack(d, this.host.catalog, 1, outcome.ingredientPack === 'premium');
     if (outcome.voucher) addVoucher(d, outcome.voucher);
     return info;
   }
 
   private message(op: PremiumOp, outcome: OpOutcome, info: EffectInfo): string {
+    if (outcome.offer) {
+      const vars = { name: localText(outcome.offer.name), items: outcome.offer.contents.map(contentLabel).join(', ') };
+      return op.type === 'offer_buy' ? tr('{name} dibeli: {items}.', vars) : tr('Isi {name} diterima: {items}.', vars);
+    }
     if (outcome.prize) return luckyMessage(outcome.prize);
     if (outcome.boosterPass) return boosterPassMessage(outcome.boosterPass.kind, outcome.boosterPass.until);
     if (outcome.mpReward) return tr('Hadiah Monthly Pass level {level} diterima: {reward}.', { level: outcome.mpReward.level, reward: mpRewardLabel(outcome.mpReward.reward) });
@@ -349,12 +357,16 @@ export class PremiumService {
     }
   }
 
-  private async perform(op: PremiumOp): Promise<PremiumResult<OpOutcome>> {
+  /**
+   * `extra` = konteks tambahan untuk cek cepat di salinan (penawaran dari server). Keputusan tetap di server,
+   * yang membaca penawaran & pembelian dari databasenya sendiri.
+   */
+  private async perform(op: PremiumOp, extra: Pick<OpContext, 'offer' | 'offerClaim'> = {}): Promise<PremiumResult<OpOutcome>> {
     const reason = opReason(op);
     try {
       this.guard(reason);
       if (!this.host.running()) throw new GameRuleError('no-game', tr('Masuk ke permainan dulu.'));
-      return this.accountUid ? await this.performRemote(op) : this.performLocal(op, reason);
+      return this.accountUid ? await this.performRemote(op, extra) : this.performLocal(op, reason);
     } catch (error) {
       if (error instanceof GameRuleError) return fail(error);
       throw error;
@@ -365,6 +377,7 @@ export class PremiumService {
   private performLocal(op: PremiumOp, reason: string): PremiumResult<OpOutcome> {
     const draft = this.profile.snapshot();
     if (op.type === 'mp_claim') throw new GameRuleError('login', tr('Monthly Pass butuh akun. Masuk ke akun dulu.'));
+    if (op.type === 'offer_buy' || op.type === 'offer_claim') throw new GameRuleError('login', tr('Penawaran butuh akun. Masuk ke akun dulu.'));
     const outcome = runOp(draft, op, { now: this.clock.now(), ownsPass: this.ownsPass(), perms: this.perms() });
     validateProfile(draft);
     const tampered = draft.tampered === true;
@@ -380,14 +393,14 @@ export class PremiumService {
   }
 
   /** Dompet akun: server memutuskan, game menerapkan efek tepat sekali. */
-  private async performRemote(op: PremiumOp): Promise<PremiumResult<OpOutcome>> {
+  private async performRemote(op: PremiumOp, extra: Pick<OpContext, 'offer' | 'offerClaim'>): Promise<PremiumResult<OpOutcome>> {
     if (this.pendingOps.length) await this.resumePending();
     const backend = this.backend;
     const snap = this.account?.snapshot;
     if (!backend || !snap) throw new GameRuleError('offline', tr('Dompet akun belum terhubung ke server. Periksa koneksi internet lalu coba lagi.'));
     // Cek cepat di salinan (keputusan tetap di server): saldo/item kurang tidak perlu dikirim.
     const monthly = op.type === 'mp_claim' ? this.monthlySeason(op.season) ?? undefined : undefined;
-    const predicted = runOp(structuredClone(snap) as WalletState, op, { now: this.clock.now(), ownsPass: snap.pass, perms: snap.perms, monthly });
+    const predicted = runOp(structuredClone(snap) as WalletState, op, { now: this.clock.now(), ownsPass: snap.pass, perms: snap.perms, monthly, ...extra });
     // Uji efek di salinan save: syarat game yang tidak terpenuhi ditolak SEBELUM diamond dipotong.
     this.applyEffect(structuredClone(this.host.store.get()) as GameState, op, predicted);
     const key = newOpKey();
@@ -518,6 +531,7 @@ export class PremiumService {
     if (this.online && this.pendingOps.length) void this.resumePending();
     if (this.online && this.account?.settlements?.length) void this.flushSettlements();
     if (this.online && s.premium.tutorialRewardDue) void this.payTutorialDue();
+    if (this.online && this.account?.snapshot?.offers?.length) void this.claimOffers();
   }
 
   /** Hadiah tutorial yang tertunda karena dompet akun offline saat tutorial selesai. */
@@ -526,6 +540,53 @@ export class PremiumService {
     if (!res.ok && res.code !== 'claimed') return;
     if (this.host.running()) this.host.store.update('premium:tutorial-due', (d) => void delete d.premium.tutorialRewardDue);
     if (res.ok && res.value) this.host.notify?.(res.message, 'success');
+  }
+
+  // ---------------------------------------------------------------- Toko Dinamis (penawaran)
+
+  /** Beli penawaran berharga diamond. Server membaca harga, isi & batas dari databasenya; `view` hanya untuk cek cepat. */
+  async buyOffer(view: OfferView): Promise<PremiumResult<OpOutcome>> {
+    if (view.priceKind !== 'diamonds') return { ok: false, code: 'offer-qris', message: tr('Penawaran ini dibayar dengan QRIS.') };
+    const { bought, ...rest } = view;
+    const def: OfferDef = { ...rest, sort: 0, active: true };
+    return this.perform({ type: 'offer_buy', offerId: view.id }, { offer: { def, bought: bought ?? 0 } });
+  }
+
+  /**
+   * Terima isi penawaran QRIS yang sudah lunas tetapi belum masuk dompet akun (daftar dari server di salinan dompet).
+   * Dipanggil otomatis saat dompet dimuat/dipulihkan & saat permainan dimulai. Uang kas masuk ke permainan yang
+   * sedang dimainkan, tepat sekali (kunci operasi dicatat di save). Mengembalikan jumlah paket yang diterima.
+   */
+  claimOffers(): Promise<number> {
+    this.claiming ??= this.doClaimOffers().finally(() => {
+      this.claiming = null;
+    });
+    return this.claiming;
+  }
+
+  private async doClaimOffers(): Promise<number> {
+    await Promise.resolve(); // pastikan `claiming` sudah terisi sebelum transaksi pertama
+    let claimed = 0;
+    if (!this.online || !this.host.running()) return claimed;
+    for (const c of [...(this.account?.snapshot?.offers ?? [])]) {
+      // Klaim yang sedang dicek (koneksi putus sebelumnya) diselesaikan oleh resumePending, bukan dikirim ulang.
+      if (this.pendingOps.some((p) => p.op.type === 'offer_claim' && p.op.purchaseId === c.purchaseId)) continue;
+      const res = await this.perform({ type: 'offer_claim', purchaseId: c.purchaseId }, { offerClaim: c });
+      if (res.ok) {
+        claimed++;
+        this.host.notify?.(res.message, 'success');
+        continue;
+      }
+      if (res.code === 'offer-claimed' || res.code === 'not_found') {
+        // Sudah diterima (mis. di perangkat lain): buang dari salinan.
+        this.updateAccount('account:offers', (a) => {
+          if (a.snapshot?.offers) a.snapshot.offers = a.snapshot.offers.filter((x) => x.purchaseId !== c.purchaseId);
+        });
+        continue;
+      }
+      break; // usaha tidak berjalan / offline: dicoba lagi nanti
+    }
+    return claimed;
   }
 
   // ---------------------------------------------------------------- Diamond Shop

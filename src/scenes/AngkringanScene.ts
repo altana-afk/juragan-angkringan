@@ -167,7 +167,7 @@ export class AngkringanScene extends Phaser.Scene {
           return;
         }
         if (panel === 'store') {
-          if (!document.querySelector('.sheet-store')) openPremiumStore(this.ctx, ui, tab === 'diamonds' || tab === 'pass' || tab === 'monthly' ? tab : 'themes');
+          if (!document.querySelector('.sheet-store')) openPremiumStore(this.ctx, ui, tab === 'offers' || tab === 'themes' || tab === 'diamonds' || tab === 'pass' || tab === 'monthly' ? tab : undefined);
           return;
         }
         if (panel === 'monthly') {
