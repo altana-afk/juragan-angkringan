@@ -84,10 +84,12 @@ export interface OffersResponse {
   serverNow: number;
 }
 
-/** Pembelian penawaran (QRIS lunas atau dibayar diamond) yang isinya belum masuk dompet akun. */
+/** Pembelian penawaran (QRIS lunas) yang isinya belum masuk dompet akun. Isi dibekukan saat dibeli. */
 export interface OfferClaimable {
   purchaseId: string;
   offerId: string;
+  name: LocalText;
+  contents: OfferContent[];
 }
 
 /** Ikon kartu penawaran (nama ikon dari src/ui/premium/art.ts). */

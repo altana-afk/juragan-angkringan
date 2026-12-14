@@ -2,10 +2,12 @@ import { ACCOUNT_RULES, ITEM_IDS, LEDGER_LIMIT, PRODUCTS, productById, type Boos
 import { parseOp, refundOutcome, runOp, type AccountOpResult, type AccountSnapshot, type OpContext, type OpOutcome, type WalletState } from '../../../src/premium/ops';
 import { addItems, createProfile, creditDiamonds, sanitizeProfile } from '../../../src/premium/profile';
 import { MonthlyService } from './monthly';
+import { localText, offerFromRow } from './offers';
+import { parseContents, themeProductId, type LocalText, type OfferClaimable } from '../../../src/premium/offers';
 import { GameRuleError } from '../../../src/systems/rules';
 import type { PaymentRepo } from './repo';
 import { PaymentError } from './service';
-import type { AccountCommit, AccountOpRow, AccountRow } from './types';
+import type { AccountCommit, AccountOpRow, AccountRow, OfferPurchaseRow } from './types';
 
 /**
  * DOMPET DIAMOND PER AKUN (0.26.1).
@@ -75,6 +77,9 @@ interface MutateResult<T> {
   op?: AccountOpRow;
   mpClaim?: AccountCommit['mpClaim'];
   rewardEntitlement?: AccountCommit['rewardEntitlement'];
+  offerEntitlements?: AccountCommit['offerEntitlements'];
+  offerPurchase?: AccountCommit['offerPurchase'];
+  offerCredit?: string;
   refundKey?: string;
   guestImport?: { deviceId: string; diamonds: number };
   /** Ada perubahan yang harus ditulis (selain hibah pembayaran). */
@@ -84,6 +89,18 @@ interface MutateResult<T> {
 /** Produk tema (untuk dicatat sebagai kepemilikan akun) dari id tema hadiah Monthly Pass. */
 function productIdForTheme(themeId: string): string | undefined {
   return PRODUCTS.find((p) => p.kind === 'theme' && p.themeId === themeId)?.id;
+}
+
+/** Pembelian penawaran → data klaim untuk game. Isi rusak → null (tidak bisa diklaim, perlu dicek admin). */
+function claimable(p: OfferPurchaseRow, names: ReadonlyMap<string, LocalText>): OfferClaimable | null {
+  let contents;
+  try {
+    contents = parseContents(JSON.parse(p.contents));
+  } catch {
+    return null;
+  }
+  if (!contents) return null;
+  return { purchaseId: p.purchase_id, offerId: p.offer_id, name: names.get(p.offer_id) ?? { id: p.offer_id, en: '' }, contents };
 }
 
 export class AccountService {
@@ -104,7 +121,7 @@ export class AccountService {
       const row = await this.repo.loadAccount(uid);
       const state = parseState(row);
       const now = this.now();
-      const grants = await this.repo.uncreditedGrants(uid);
+      const [grants, offerRows] = await Promise.all([this.repo.uncreditedGrants(uid), this.repo.uncreditedOfferPurchases(uid)]);
       for (const g of grants) creditDiamonds(state, g.diamonds, 'purchase', now, g.order_id);
       const [ownsPass, ents] = await Promise.all([this.repo.ownsProduct(uid, 'angkringan_pass'), this.repo.entitlements(uid)]);
       // Booster Pass permanen = kepemilikan di server (bukan dari perangkat).
@@ -116,8 +133,14 @@ export class AccountService {
         ruleError(e);
       }
       const themes = ents.map((e) => productById(e.product_id)?.themeId).filter((t): t is NonNullable<typeof t> => !!t);
-      const rewardTheme = res.rewardEntitlement ? productById(res.rewardEntitlement.productId)?.themeId : undefined;
-      if (rewardTheme && !themes.includes(rewardTheme)) themes.push(rewardTheme);
+      for (const e of [...(res.rewardEntitlement ? [res.rewardEntitlement] : []), ...(res.offerEntitlements ?? [])]) {
+        const t = productById(e.productId)?.themeId;
+        if (t && !themes.includes(t)) themes.push(t);
+      }
+      // Pembelian penawaran yang menunggu diklaim (yang baru diklaim di penulisan ini tidak ikut).
+      const waiting = offerRows.filter((p) => p.purchase_id !== res.offerCredit);
+      const names = waiting.length ? await this.offerNames() : new Map<string, LocalText>();
+      const offers = waiting.map((p) => claimable(p, names)).filter((c): c is OfferClaimable => c !== null);
       const snapshot = (version: number): AccountSnapshot => ({
         uid,
         version,
@@ -130,6 +153,7 @@ export class AccountService {
         perms,
         themes,
         serverNow: now,
+        offers,
       });
       if (!res.changed && grants.length === 0 && row) return { value: res.value, account: snapshot(row.version) };
       if (state.wallet.ledger.length > LEDGER_LIMIT) state.wallet.ledger.splice(0, state.wallet.ledger.length - LEDGER_LIMIT);
@@ -144,6 +168,9 @@ export class AccountService {
         guestImport: res.guestImport,
         mpClaim: res.mpClaim,
         rewardEntitlement: res.rewardEntitlement,
+        offerEntitlements: res.offerEntitlements,
+        offerPurchase: res.offerPurchase,
+        offerCredit: res.offerCredit,
       });
       if (ok) return { value: res.value, account: snapshot((row?.version ?? 0) + 1) };
     }
@@ -171,8 +198,31 @@ export class AccountService {
       }
       // Klaim Monthly Pass: status season (level, kepemilikan Paid, klaim) dibaca dari database server.
       const monthly = op.type === 'mp_claim' ? await this.monthly.seasonState(uid, op.season) : undefined;
-      const outcome = runOp(state, op, { ...ctx, monthly });
+      // Penawaran: harga, isi, batas, & masa tayang HANYA dari database (klien hanya mengirim id).
+      const offer = op.type === 'offer_buy' ? await this.offerContext(uid, op.offerId) : undefined;
+      const offerClaim = op.type === 'offer_claim' ? await this.claimContext(uid, op.purchaseId) : undefined;
+      const outcome = runOp(state, op, { ...ctx, monthly, offer, offerClaim });
+      const purchaseId = op.type === 'offer_buy' ? `D-${uid}-${idemKey}` : op.type === 'offer_claim' ? op.purchaseId : '';
+      if (outcome.offer) outcome.offer.purchaseId = purchaseId;
       const row = { uid, idem_key: idemKey, op: opJson, outcome: JSON.stringify(outcome), at: ctx.now, refunded_at: null };
+      if (outcome.offer) {
+        // Tema dari isi paket menjadi kepemilikan akun (penanda unik per pembelian & tema).
+        const offerEntitlements = outcome.offer.themes.flatMap((t) => {
+          const productId = themeProductId(t);
+          return productId ? [{ productId, ref: `OF-${purchaseId}-${t}`.slice(0, 250) }] : [];
+        });
+        if (op.type === 'offer_buy') {
+          const def = offer!.def;
+          return {
+            value: outcome,
+            changed: true,
+            op: row,
+            offerEntitlements,
+            offerPurchase: { purchaseId, offerId: def.id, offerVersion: def.version, contents: JSON.stringify(def.contents), price: def.price, limit: def.limitPerAccount },
+          };
+        }
+        return { value: outcome, changed: true, op: row, offerEntitlements, offerCredit: purchaseId };
+      }
       if (op.type !== 'mp_claim') return { value: outcome, changed: true, op: row };
       const theme = outcome.theme ? productIdForTheme(outcome.theme) : undefined;
       return {
@@ -184,6 +234,31 @@ export class AccountService {
       };
     });
     return { outcome: value, account, replay };
+  }
+
+  /** Penawaran & jumlah pembelian akun untuk op offer_buy. Penawaran tidak ada/rusak → 404. */
+  private async offerContext(uid: string, offerId: string): Promise<{ def: NonNullable<ReturnType<typeof offerFromRow>>; bought: number }> {
+    const [row, counts] = await Promise.all([this.repo.getOffer(offerId), this.repo.offerPurchaseCounts(uid)]);
+    const def = row ? offerFromRow(row) : null;
+    if (!def) throw new PaymentError('offer_unknown', 404);
+    return { def, bought: counts[offerId] ?? 0 };
+  }
+
+  /** Pembelian yang belum diklaim untuk op offer_claim. Sudah diklaim → tanpa konteks (runOp menolak). */
+  private async claimContext(uid: string, purchaseId: string): Promise<OfferClaimable | undefined> {
+    const p = await this.repo.getOfferPurchase(uid, purchaseId);
+    if (!p) throw new PaymentError('not_found', 404);
+    if (p.credited_at !== null) return undefined;
+    return claimable(p, await this.offerNames()) ?? undefined;
+  }
+
+  /** Nama penawaran (untuk pesan "isi diterima"). */
+  private async offerNames(): Promise<Map<string, LocalText>> {
+    const rows = await this.repo.listOffers();
+    return new Map(rows.flatMap((r) => {
+      const t = localText(r.name);
+      return t ? [[r.id, t] as const] : [];
+    }));
   }
 
   /** Hasil operasi dengan kunci ini (dipakai game yang terputus sebelum menerima jawaban). Tidak menjalankan apa pun. */

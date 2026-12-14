@@ -22,6 +22,7 @@ import { GameRuleError } from '../systems/rules';
 import { rollLuckyBox, type LuckyResult } from './lucky';
 import { dailyRewardRate } from './modifiers';
 import { claimProblem, rewardAt, type MonthlyState } from './monthly';
+import { grantOfferContents, offerOnSale, OFFER_ID_RE, type LocalText, type OfferClaimable, type OfferContent, type OfferDef } from './offers';
 import { activateBoosterPass, activeBoosterPasses, addItems, creditDiamonds, debitDiamonds, recordDailyClaim, takeItem, type ProfileData, type RewardGrant } from './profile';
 
 /**
@@ -51,7 +52,11 @@ export type PremiumOp =
   | { type: 'daily' }
   | { type: 'tutorial' }
   /** Klaim satu hadiah Monthly Pass (hanya dompet akun; server memeriksa level, season, & kepemilikan). */
-  | { type: 'mp_claim'; season: number; level: number; track: MpTrack };
+  | { type: 'mp_claim'; season: number; level: number; track: MpTrack }
+  /** Beli penawaran berharga diamond (0.28.0, hanya dompet akun). Harga & isi dari server. */
+  | { type: 'offer_buy'; offerId: string }
+  /** Masukkan isi pembelian penawaran (QRIS lunas) ke dompet akun, sekali (0.28.0). */
+  | { type: 'offer_claim'; purchaseId: string };
 
 export interface OpOutcome {
   type: PremiumOp['type'];
@@ -73,6 +78,8 @@ export interface OpOutcome {
   mpReward?: { season: number; level: number; track: MpTrack; reward: MpReward };
   /** Tema yang menjadi milik akun (hadiah Monthly Pass; dicatat server sebagai kepemilikan). */
   theme?: ThemeId;
+  /** Penawaran yang dibeli/diklaim (0.28.0): isi paket, tema & booster yang diberikan. Kas ada di `cash`. */
+  offer?: { id: string; purchaseId: string; name: LocalText; contents: OfferContent[]; themes: ThemeId[]; boosters: { kind: BoosterPassKind; until: number }[] };
   /** Boleh dikembalikan bila efek di save gagal diterapkan (operasi tanpa undian/hadiah). */
   refundable: boolean;
   at: number;
@@ -99,8 +106,15 @@ export function opReason(op: PremiumOp): string {
       return 'tutorial';
     case 'mp_claim':
       return `monthly:s${op.season}:${op.level}:${op.track}`;
+    case 'offer_buy':
+      return `offer:${op.offerId}`;
+    case 'offer_claim':
+      return `offer-claim:${op.purchaseId}`;
   }
 }
+
+/** Id pembelian penawaran: id pesanan QRIS ('JA-…') atau 'D-<uid>-<kunci>' (dibayar diamond). */
+export const OFFER_PURCHASE_RE = /^[A-Za-z0-9_-]{6,220}$/;
 
 const isItem = (v: unknown): v is ItemId => typeof v === 'string' && (ITEM_IDS as readonly string[]).includes(v);
 
@@ -122,6 +136,10 @@ export function parseOp(raw: unknown): PremiumOp | null {
       return Number.isInteger(r.season) && (r.season as number) >= 1 && Number.isInteger(r.level) && (r.track === 'free' || r.track === 'paid') && rewardAt(r.level as number, r.track, r.season as number) ? { type: 'mp_claim', season: r.season as number, level: r.level as number, track: r.track } : null;
     case 'use_item':
       return isItem(r.item) ? { type: 'use_item', item: r.item } : null;
+    case 'offer_buy':
+      return typeof r.offerId === 'string' && OFFER_ID_RE.test(r.offerId) ? { type: 'offer_buy', offerId: r.offerId } : null;
+    case 'offer_claim':
+      return typeof r.purchaseId === 'string' && OFFER_PURCHASE_RE.test(r.purchaseId) ? { type: 'offer_claim', purchaseId: r.purchaseId } : null;
     case 'mass_stock':
     case 'lucky_box':
     case 'daily':
@@ -148,6 +166,10 @@ export interface OpContext {
   perms?: readonly BoosterPassKind[];
   /** Status Monthly Pass season yang diklaim (HANYA dari server untuk op mp_claim). */
   monthly?: MonthlyState;
+  /** Penawaran yang dibeli & jumlah pembelian akun sebelumnya (HANYA dari server untuk op offer_buy). */
+  offer?: { def: OfferDef; bought: number };
+  /** Pembelian penawaran yang BELUM masuk dompet (HANYA dari server untuk op offer_claim). */
+  offerClaim?: OfferClaimable;
 }
 
 /** Berikan hadiah Monthly Pass ke dompet. Uang kas dikembalikan lewat outcome (diterapkan game ke save). */
@@ -239,6 +261,24 @@ export function runOp(w: WalletState, op: PremiumOp, ctx: OpContext): OpOutcome 
       const got = grantMpReward(w, reward, now, `s${op.season}:${op.level}:${op.track}`);
       return { ...base, cash: got.cash, mpReward: { season: op.season, level: op.level, track: op.track, reward }, ...(got.theme ? { theme: got.theme } : {}) };
     }
+    case 'offer_buy': {
+      const o = ctx.offer;
+      if (!o || o.def.id !== op.offerId) throw new GameRuleError('offer-offline', tr('Penawaran butuh koneksi ke server.'));
+      const def = o.def;
+      if (!offerOnSale(def, now)) throw new GameRuleError('offer-ended', tr('Penawaran ini sudah tidak tersedia.'));
+      if (def.priceKind !== 'diamonds') throw new GameRuleError('offer-qris', tr('Penawaran ini dibayar dengan QRIS.'));
+      if (def.limitPerAccount !== null && o.bought >= def.limitPerAccount) throw new GameRuleError('offer-limit', tr('Batas pembelian penawaran ini sudah habis.'));
+      debitDiamonds(w, def.price, reason, now);
+      const got = grantOfferContents(w, def.contents, now, reason);
+      // purchaseId diisi server (bergantung kunci operasi).
+      return { ...base, spent: def.price, cash: got.cash, offer: { id: def.id, purchaseId: '', name: def.name, contents: def.contents, themes: got.themes, boosters: got.boosters } };
+    }
+    case 'offer_claim': {
+      const c = ctx.offerClaim;
+      if (!c || c.purchaseId !== op.purchaseId) throw new GameRuleError('offer-claimed', tr('Isi penawaran ini sudah diterima.'));
+      const got = grantOfferContents(w, c.contents, now, op.purchaseId);
+      return { ...base, cash: got.cash, offer: { id: c.offerId, purchaseId: c.purchaseId, name: c.name, contents: c.contents, themes: got.themes, boosters: got.boosters } };
+    }
   }
 }
 
@@ -279,7 +319,10 @@ export interface AccountSnapshot extends WalletState {
   themes: string[];
   /** Waktu server saat snapshot dibuat (ms). */
   serverNow: number;
+  /** Pembelian penawaran yang isinya belum masuk dompet (game mengklaimnya otomatis, 0.28.0). */
+  offers?: OfferClaimable[];
 }
+
 
 /** Jawaban server untuk satu operasi. */
 export interface AccountOpResult {

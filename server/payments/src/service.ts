@@ -2,8 +2,10 @@ import { isNonConsumable, monthlyPassEntitlement, serverProduct } from './catalo
 import { currentSeasonForPurchase } from './monthly';
 import { seasonAt } from '../../../src/premium/monthly';
 import { GatewayError, MidtransClient, parseGross, verifyMidtransSignature } from './midtrans';
+import { offerOnSaleById } from './offers';
+import { offerIdOf } from '../../../src/premium/offers';
 import type { PaymentRepo } from './repo';
-import { toView, type OrderRow, type OrderView, type PaymentMode } from './types';
+import { toView, type OfferSnapshot, type OrderRow, type OrderView, type PaymentMode } from './types';
 
 /**
  * Logika inti server pembayaran (tanpa HTTP). Alur:
@@ -64,6 +66,8 @@ export class PaymentService {
 
   /** Buat pesanan QRIS (atau kembalikan pesanan yang sama untuk kunci idempotensi yang sama). */
   async createOrder(uid: string, productId: string, idemKey: string): Promise<OrderView> {
+    const offerId = offerIdOf(productId);
+    if (offerId) return this.createOfferOrder(uid, offerId, productId, idemKey);
     const product = serverProduct(productId);
     if (!product || product.rewardOnly) throw new PaymentError('unknown_product', 400);
     if (this.o.purchasesOpen === false) throw new PaymentError('purchases_closed', 503);
@@ -89,12 +93,44 @@ export class PaymentService {
       if (open && seasonAt(open.created_at) === season) return toView(open);
     }
 
+    return this.chargeAndStore(uid, product.id, product.price, product.name, idemKey, null);
+  }
+
+  /**
+   * Pesanan QRIS untuk penawaran Toko Dinamis (product_id 'offer:<id>', 0.28.0). Harga, isi, batas, & masa tayang
+   * dibaca dari database SAAT INI, lalu dibekukan di pesanan (offer_snapshot). Mengubah penawaran setelahnya tidak
+   * mengubah pesanan ini.
+   */
+  private async createOfferOrder(uid: string, offerId: string, productId: string, idemKey: string): Promise<OrderView> {
+    if (this.o.purchasesOpen === false) throw new PaymentError('purchases_closed', 503);
+    if (!IDEM_RE.test(idemKey)) throw new PaymentError('bad_idempotency_key', 400);
+    const existing = await this.o.repo.findByIdem(uid, idemKey);
+    if (existing) {
+      if (existing.product_id !== productId) throw new PaymentError('idempotency_key_reused', 409);
+      return toView(existing);
+    }
+    const now = this.now();
+    const def = await offerOnSaleById(this.o.repo, offerId, now);
+    if (!def) throw new PaymentError('offer_unavailable', 409);
+    if (def.priceKind !== 'idr') throw new PaymentError('offer_not_qris', 400);
+    const bought = (await this.o.repo.offerPurchaseCounts(uid))[offerId] ?? 0;
+    if (def.limitPerAccount !== null && bought >= def.limitPerAccount) throw new PaymentError('offer_limit', 409);
+    // QR yang masih berlaku untuk penawaran ini dipakai ulang (satu tagihan terbuka per penawaran per akun),
+    // jadi pembelian + tagihan terbuka tidak bisa melebihi batas.
+    const open = await this.o.repo.findOpenOrder(uid, productId, now);
+    if (open) return toView(open);
+    const snapshot: OfferSnapshot & { limit: number | null } = { id: def.id, version: def.version, priceKind: 'idr', price: def.price, contents: def.contents, limit: def.limitPerAccount };
+    return this.chargeAndStore(uid, productId, def.price, def.name.id.slice(0, 50), idemKey, JSON.stringify(snapshot));
+  }
+
+  /** Minta QR ke gateway lalu simpan pesanan pending. */
+  private async chargeAndStore(uid: string, productId: string, price: number, itemName: string, idemKey: string, offerSnapshot: string | null): Promise<OrderView> {
     const now = this.now();
     const orderId = `JA-${now.toString(36)}-${this.randomId()}`;
     const expiryMinutes = this.o.expiryMinutes ?? 15;
     let charge;
     try {
-      charge = await this.o.gateway.chargeQris({ orderId, amount: product.price, itemId: product.id, itemName: product.name, expiryMinutes, notifyUrl: this.o.notifyUrl });
+      charge = await this.o.gateway.chargeQris({ orderId, amount: price, itemId: productId, itemName, expiryMinutes, notifyUrl: this.o.notifyUrl });
     } catch (e) {
       if (e instanceof GatewayError) {
         console.error('[payments] Midtrans rejected charge:', {
@@ -117,8 +153,8 @@ export class PaymentService {
     const row: OrderRow = {
       order_id: orderId,
       uid,
-      product_id: product.id,
-      amount: product.price,
+      product_id: productId,
+      amount: price,
       status: 'pending',
       mode: this.mode,
       idem_key: idemKey,
@@ -129,6 +165,7 @@ export class PaymentService {
       expires_at: charge.expiresAt ?? now + expiryMinutes * 60_000,
       paid_at: null,
       updated_at: now,
+      ...(offerSnapshot ? { offer_snapshot: offerSnapshot } : {}),
     };
     await this.o.repo.insertOrder(row);
     return toView(row);
@@ -177,9 +214,17 @@ export class PaymentService {
 
   /** Tandai lunas & beri produk (idempoten). */
   private async fulfil(order: OrderRow, gatewayTxId: string | null): Promise<boolean> {
+    const now = this.now();
+    const offerId = offerIdOf(order.product_id);
+    if (offerId) {
+      // Isi dari snapshot pesanan. Pembayaran sah TIDAK pernah ditolak; bila batas per akun terlewati (dua perangkat
+      // membayar bersamaan), pembelian tetap dicatat dan ditandai di log supaya admin bisa memutuskan refund.
+      const ok = await this.o.repo.markPaidAndGrant(order, now, { offer: true }, gatewayTxId);
+      if (ok) await this.flagOverLimit(order, offerId, now);
+      return ok;
+    }
     const product = serverProduct(order.product_id);
     if (!product) return false;
-    const now = this.now();
     // Monthly Pass berlaku untuk season saat PESANAN DIBUAT (pemain melihat tanggal berakhirnya sebelum membayar),
     // walau pembayaran baru terkonfirmasi sesaat setelah season berganti.
     const grant = product.kind === 'diamonds'
@@ -188,6 +233,20 @@ export class PaymentService {
         ? { entitlement: true, entitlementId: monthlyPassEntitlement(seasonAt(order.created_at)) }
         : { entitlement: true };
     return this.o.repo.markPaidAndGrant(order, now, grant, gatewayTxId);
+  }
+
+  private async flagOverLimit(order: OrderRow, offerId: string, now: number): Promise<void> {
+    let limit: number | null = null;
+    try {
+      limit = (JSON.parse(order.offer_snapshot ?? '{}') as { limit?: number | null }).limit ?? null;
+    } catch {
+      limit = null;
+    }
+    if (limit === null) return;
+    const count = (await this.o.repo.offerPurchaseCounts(order.uid))[offerId] ?? 0;
+    if (count > limit) {
+      await this.o.repo.logEvent({ orderId: order.order_id, status: 'offer_over_limit', valid: true, at: now, note: `penawaran ${offerId}: ${count} pembelian, batas ${limit}. Cek di admin & refund bila perlu.` });
+    }
   }
 
   /**

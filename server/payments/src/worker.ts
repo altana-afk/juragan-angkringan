@@ -7,13 +7,16 @@ import { D1Repo, type D1Like } from './repo';
 import { AdminService } from './admin';
 import { ADMIN_PAGE } from './adminPage';
 import { PaymentError, PaymentService } from './service';
+import { publicOffers } from './offers';
+import type { OffersResponse } from '../../../src/premium/offers';
 import type { PaymentMode } from './types';
 
 /**
  * Cloudflare Worker server pembayaran QRIS. Rute:
  *   GET  /v1/time                         waktu server (dipakai hadiah harian)
  *   GET  /v1/catalog                      katalog harga server + mode (sandbox/production)
- *   POST /v1/orders           (login)     { productId, idempotencyKey } → pesanan + QR
+ *   GET  /v1/offers           (opsional login) penawaran Toko Dinamis yang sedang dijual (+ jumlah dibeli akun, 0.28.0)
+ *   POST /v1/orders           (login)     { productId, idempotencyKey } → pesanan + QR (productId 'offer:<id>' = penawaran)
  *   GET  /v1/orders           (login)     riwayat pesanan
  *   GET  /v1/orders/:id       (login)     status pesanan (dicek ulang ke Midtrans jika pending)
  *   GET  /v1/entitlements     (login)     produk dimiliki + hibah diamond (riwayat)
@@ -39,6 +42,10 @@ export const RATE_LIMITS = {
   ordersPerMinute: 6,
   /** Menghapus akun. */
   deletesPerMinute: 3,
+  /** Daftar penawaran (GET /v1/offers) per IP. */
+  offersPerMinute: 30,
+  /** Beli penawaran dengan diamond (op offer_buy) per akun. */
+  offerBuysPerMinute: 10,
   /** Permintaan halaman admin per IP. */
   adminPerMinute: 120,
   /** Token admin salah per IP sebelum dikunci sampai menit berikutnya. */
@@ -205,6 +212,16 @@ export default {
 
       if (req.method === 'GET' && path === '/v1/time') return json({ now: Date.now(), purchasesOpen }, 200, headers);
       if (req.method === 'GET' && path === '/v1/catalog') return json({ mode: m, purchasesOpen, products: SERVER_PRODUCTS }, 200, headers);
+      if (req.method === 'GET' && path === '/v1/offers') {
+        const repo = new D1Repo(env.DB);
+        const win = Math.floor(Date.now() / 60_000);
+        if ((await repo.hitRateLimit(`offers:${req.headers.get('CF-Connecting-IP') ?? 'unknown'}`, win)) > RATE_LIMITS.offersPerMinute) throw new PaymentError('rate_limited', 429);
+        // Login opsional: token salah/kedaluwarsa = tampil sebagai tamu (tanpa jumlah pembelian).
+        const uid = req.headers.get('Authorization') ? await userOf(env, req).catch(() => null) : null;
+        const now = Date.now();
+        const res: OffersResponse = { offers: await publicOffers(repo, uid, now), purchasesOpen, serverNow: now };
+        return json(res, 200, headers);
+      }
 
       if (req.method === 'POST' && path === '/v1/notify/midtrans') {
         const result = await service.handleNotification(await body(req));
@@ -240,6 +257,8 @@ export default {
       if (req.method === 'GET' && path === '/v1/account') return json(await account.snapshot(uid), 200, headers);
       if (req.method === 'POST' && path === '/v1/account/ops') {
         const b = await body(req);
+        const opType = (b.op as { type?: unknown } | null)?.type;
+        if (opType === 'offer_buy' && (await repo.hitRateLimit(`offerbuy:${uid}`, win)) > RATE_LIMITS.offerBuysPerMinute) throw new PaymentError('rate_limited', 429);
         return json(await account.run(uid, String(b.idempotencyKey ?? ''), b.op), 200, headers);
       }
       const opMatch = /^\/v1\/account\/ops\/([^/]+)$/.exec(path);
