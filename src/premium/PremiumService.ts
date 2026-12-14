@@ -10,7 +10,7 @@ import { addPremiumCash, addVoucher, applyDebtEraser, applyIngredientPack, apply
 import { dailyRewardRate } from './modifiers';
 import { availableRewards, settlementId, type MonthlySeasonView, type MonthlyView, type PendingSettlement, type SettleResult } from './monthly';
 import { opReason, runOp, type AccountOpResult, type AccountSnapshot, type OpContext, type OpOutcome, type PremiumOp, type WalletState } from './ops';
-import { contentLabel, localText, type OfferDef, type OfferView } from './offers';
+import { contentLabel, localText, type LocalText, type OfferContent, type OfferDef, type OfferView } from './offers';
 import {
   activeBoosterPasses,
   addItems,
@@ -323,6 +323,7 @@ export class PremiumService {
     if (outcome.boosterPass) setDayBoosters(d, [...this.activeBoosterPassesNow(), outcome.boosterPass.kind]);
     // Booster dari isi penawaran (Toko Dinamis) juga langsung berlaku di hari game ini.
     if (outcome.offer?.boosters.length) setDayBoosters(d, [...this.activeBoosterPassesNow(), ...outcome.offer.boosters.map((b) => b.kind)]);
+    if (outcome.mail?.boosters.length) setDayBoosters(d, [...this.activeBoosterPassesNow(), ...outcome.mail.boosters.map((b) => b.kind)]);
     if (outcome.ingredientPack) info.units = applyIngredientPack(d, this.host.catalog, 1, outcome.ingredientPack === 'premium');
     if (outcome.voucher) addVoucher(d, outcome.voucher);
     return info;
@@ -333,6 +334,7 @@ export class PremiumService {
       const vars = { name: localText(outcome.offer.name), items: outcome.offer.contents.map(contentLabel).join(', ') };
       return op.type === 'offer_buy' ? tr('{name} dibeli: {items}.', vars) : tr('Isi {name} diterima: {items}.', vars);
     }
+    if (outcome.mail) return tr('Hadiah surat "{title}" diterima: {items}.', { title: localText(outcome.mail.title), items: outcome.mail.contents.map(contentLabel).join(', ') });
     if (outcome.prize) return luckyMessage(outcome.prize);
     if (outcome.boosterPass) return boosterPassMessage(outcome.boosterPass.kind, outcome.boosterPass.until);
     if (outcome.mpReward) return tr('Hadiah Monthly Pass level {level} diterima: {reward}.', { level: outcome.mpReward.level, reward: mpRewardLabel(outcome.mpReward.reward) });
@@ -361,7 +363,7 @@ export class PremiumService {
    * `extra` = konteks tambahan untuk cek cepat di salinan (penawaran dari server). Keputusan tetap di server,
    * yang membaca penawaran & pembelian dari databasenya sendiri.
    */
-  private async perform(op: PremiumOp, extra: Pick<OpContext, 'offer' | 'offerClaim'> = {}): Promise<PremiumResult<OpOutcome>> {
+  private async perform(op: PremiumOp, extra: Pick<OpContext, 'offer' | 'offerClaim' | 'mailClaim'> = {}): Promise<PremiumResult<OpOutcome>> {
     const reason = opReason(op);
     try {
       this.guard(reason);
@@ -378,6 +380,7 @@ export class PremiumService {
     const draft = this.profile.snapshot();
     if (op.type === 'mp_claim') throw new GameRuleError('login', tr('Monthly Pass butuh akun. Masuk ke akun dulu.'));
     if (op.type === 'offer_buy' || op.type === 'offer_claim') throw new GameRuleError('login', tr('Penawaran butuh akun. Masuk ke akun dulu.'));
+    if (op.type === 'mail_claim') throw new GameRuleError('login', tr('Kotak Surat butuh akun. Masuk ke akun dulu.'));
     const outcome = runOp(draft, op, { now: this.clock.now(), ownsPass: this.ownsPass(), perms: this.perms() });
     validateProfile(draft);
     const tampered = draft.tampered === true;
@@ -393,7 +396,7 @@ export class PremiumService {
   }
 
   /** Dompet akun: server memutuskan, game menerapkan efek tepat sekali. */
-  private async performRemote(op: PremiumOp, extra: Pick<OpContext, 'offer' | 'offerClaim'>): Promise<PremiumResult<OpOutcome>> {
+  private async performRemote(op: PremiumOp, extra: Pick<OpContext, 'offer' | 'offerClaim' | 'mailClaim'>): Promise<PremiumResult<OpOutcome>> {
     if (this.pendingOps.length) await this.resumePending();
     const backend = this.backend;
     const snap = this.account?.snapshot;
@@ -587,6 +590,17 @@ export class PremiumService {
       break; // usaha tidak berjalan / offline: dicoba lagi nanti
     }
     return claimed;
+  }
+
+  // ---------------------------------------------------------------- Kotak Surat (0.29.0)
+
+  /**
+   * Klaim hadiah surat admin/redeem. Server membaca isi surat dari databasenya; `mail` hanya untuk cek cepat.
+   * Hadiah season lalu (surat sistem) diklaim lewat claimAllMonthly, bukan di sini.
+   */
+  async claimMail(mail: { id: string; title: LocalText | null; contents: OfferContent[] }): Promise<PremiumResult<OpOutcome>> {
+    if (!mail.title || !mail.contents.length) return { ok: false, code: 'mail-empty', message: tr('Surat ini tidak berisi hadiah.') };
+    return this.perform({ type: 'mail_claim', mailId: mail.id }, { mailClaim: { mailId: mail.id, title: mail.title, contents: mail.contents } });
   }
 
   // ---------------------------------------------------------------- Diamond Shop

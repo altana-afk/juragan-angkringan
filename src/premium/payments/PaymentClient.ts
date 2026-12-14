@@ -6,6 +6,7 @@ import type { AccountOpResult, AccountSnapshot, OpOutcome, PremiumOp } from '../
 import type { PaymentRecord, PaymentStatus } from '../profile';
 import type { AccountBackend, PremiumService } from '../PremiumService';
 import { offerIdOf, type OffersResponse } from '../offers';
+import type { MailResponse } from '../mail';
 
 /**
  * Klien server pembayaran QRIS (server/payments). Game TIDAK pernah memutuskan sendiri bahwa pembayaran
@@ -69,6 +70,13 @@ function ruleText(e: PaymentApiError): string {
       return tr('Penawaran ini dibayar dengan QRIS.');
     case 'offer-claimed':
       return tr('Isi penawaran ini sudah diterima.');
+    case 'mail_claimed':
+      return tr('Hadiah surat ini sudah diklaim.');
+    case 'mail_empty':
+    case 'mail-empty':
+      return tr('Surat ini tidak berisi hadiah.');
+    case 'mail_has_reward':
+      return tr('Klaim hadiahnya dulu sebelum menghapus surat.');
     default:
       return paymentErrorText(e);
   }
@@ -182,6 +190,16 @@ export class PaymentClient {
   /** Kirim satu penutupan hari game ke Monthly Pass. */
   monthlySettle(s: PendingSettlement): Promise<SettleResult> {
     return this.call('/v1/monthly/settle', { method: 'POST', body: JSON.stringify(s) });
+  }
+  /** Kotak Surat akun (0.29.0). */
+  mail(): Promise<MailResponse> {
+    return this.call('/v1/mail');
+  }
+  readMail(id: string): Promise<unknown> {
+    return this.call(`/v1/mail/${encodeURIComponent(id)}/read`, { method: 'POST', body: '{}' });
+  }
+  deleteMail(id: string): Promise<unknown> {
+    return this.call(`/v1/mail/${encodeURIComponent(id)}/delete`, { method: 'POST', body: '{}' });
   }
   /** Hapus data akun di server (dompet, item, kepemilikan). Catatan pembayaran tetap disimpan server. */
   deleteAccount(): Promise<{ deleted: boolean }> {
@@ -451,4 +469,9 @@ export class PaymentSync {
     void this.premium.refreshMonthly();
     return Math.max(0, this.premium.diamonds - before);
   }
+}
+
+/** Pesan pemain untuk error panggilan server apa pun (penolakan aturan atau gangguan koneksi). */
+export function apiErrorText(e: unknown): string {
+  return definiteRejection(e)?.message ?? paymentErrorText(e);
 }

@@ -54,6 +54,10 @@ export class HUD implements UIComponent {
   private readonly seatChip = el('span', { className: 'hud-event hud-seats', attrs: { title: tr('Kursi terisi'), hidden: '' } });
   private readonly storyBadge = el('span', { className: 'hud-badge' });
   private readonly storyButton: HTMLElement;
+  private readonly mailBadge = el('span', { className: 'hud-badge' });
+  private readonly mailButton: HTMLElement;
+  private readonly offMail: () => void;
+  private readonly mail: GameContext['mail'];
   private readonly offSeats: () => void;
   /** Saldo diamond (0.26.0): ketuk untuk Diamond Shop. Titik merah = hadiah harian bisa diklaim. */
   private readonly gemValue = el('span', { className: 'hud-value hud-value-sm' });
@@ -122,6 +126,15 @@ export class HUD implements UIComponent {
       children: [el('span', { className: 'hud-story-icon', text: '📰', attrs: { 'aria-hidden': 'true' } }), this.storyBadge],
       onClick: () => ctx.bus.emit('ui:open-panel', { panel: 'story' }),
     });
+    this.mailButton = el('button', {
+      className: 'hud-btn hud-story hud-mail',
+      attrs: { type: 'button', 'aria-label': tr('Kotak Surat'), title: tr('Kotak Surat') },
+      children: [el('span', { className: 'hud-story-icon', text: '✉️', attrs: { 'aria-hidden': 'true' } }), this.mailBadge],
+      onClick: () => ctx.bus.emit('ui:open-panel', { panel: 'mail' }),
+    });
+    this.mailButton.hidden = !ctx.mail;
+    this.mail = ctx.mail;
+    this.offMail = ctx.mail?.onChange(() => this.renderMail()) ?? (() => undefined);
     this.gemButton = el('button', {
       className: 'hud-pill hud-gem',
       attrs: { type: 'button', title: tr('Diamond — ketuk untuk Diamond Shop & Hadiah Harian') },
@@ -140,10 +153,11 @@ export class HUD implements UIComponent {
       children: [
         el('div', { className: 'hud-group hud-left', children: [this.moneyPill, dayPill] }),
         clock,
-        el('div', { className: 'hud-group hud-right', children: [this.popPill, weather, this.gemButton, this.storyButton, menuButton] }),
+        el('div', { className: 'hud-group hud-right', children: [this.popPill, weather, this.gemButton, this.mailButton, this.storyButton, menuButton] }),
       ],
     });
     parent.append(this.root);
+    this.renderMail();
     this.render(ctx.store.get(), null);
     this.offState = ctx.bus.on('state:changed', ({ state, prev }) => this.render(state, prev));
     const renderGem = (): void => {
@@ -244,7 +258,16 @@ export class HUD implements UIComponent {
   private deltaAt = 0;
   private deltaSum = 0;
 
+  private renderMail(): void {
+    const unread = this.mail?.unread ?? 0;
+    setText(this.mailBadge, unread > 9 ? '9+' : String(unread));
+    this.mailBadge.hidden = unread === 0;
+    this.mailButton.title = unread ? tr('Kotak Surat ({unread} belum dibaca)', { unread }) : tr('Kotak Surat');
+    this.mailButton.setAttribute('aria-label', unread ? tr('Kotak Surat, {unread} belum dibaca', { unread }) : tr('Kotak Surat'));
+  }
+
   destroy(): void {
+    this.offMail();
     this.offState();
     this.offSeats();
     this.offProfile();

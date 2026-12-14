@@ -17,7 +17,8 @@ import { CloudSync } from './cloud/CloudSync';
 import { lang, missingTranslations, tr } from './i18n/i18n';
 import './styles/premium.css';
 import { applyTheme } from './premium/ThemeManager';
-import { PaymentClient, PaymentSync, PAYMENT_API_URL, paymentsConfigured } from './premium/payments/PaymentClient';
+import { MailBox } from './premium/MailBox';
+import { apiErrorText, PaymentClient, PaymentSync, PAYMENT_API_URL, paymentsConfigured } from './premium/payments/PaymentClient';
 
 function requireElement(id: string): HTMLElement {
   const node = document.getElementById(id);
@@ -62,6 +63,8 @@ function bootstrap(): Phaser.Game {
     // Hapus akun ikut menghapus dompet & kepemilikan di server pembayaran (catatan pembayaran tetap disimpan).
     cloud.serverAccountDelete = async () => void (await client.deleteAccount());
     ctx.payments = sync;
+    const mail = new MailBox(ctx.premium, client, apiErrorText);
+    ctx.mail = mail;
     void sync.syncTime();
     // Masih login dari sesi sebelumnya: tampilkan salinan dompet akun sambil menunggu login & server.
     const cached = ctx.premium.data.account;
@@ -73,8 +76,9 @@ function bootstrap(): Phaser.Game {
       if (uid === lastUid && resolved) return;
       resolved = true;
       lastUid = uid;
-      if (uid) void sync.attach(uid);
+      if (uid) void sync.attach(uid).then(() => mail.load());
       else sync.detach();
+      mail.reset();
     });
     window.addEventListener('online', () => void sync.reconnect());
   }

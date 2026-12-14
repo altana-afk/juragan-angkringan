@@ -18,6 +18,7 @@ import { TutorialGuide } from '../ui/TutorialGuide';
 import { openDiamondShop } from '../ui/premium/DiamondShopPanel';
 import { openDailyReward } from '../ui/premium/DailyRewardPanel';
 import { openMonthlyPass } from '../ui/premium/MonthlyPassPanel';
+import { openMailBox } from '../ui/premium/MailPanel';
 import { openPremiumStore } from '../ui/premium/PremiumStorePanel';
 import { currentTheme } from '../premium/ThemeManager';
 import { TUTORIAL_DONE } from '../systems/TutorialSystem';
@@ -168,6 +169,10 @@ export class AngkringanScene extends Phaser.Scene {
         }
         if (panel === 'store') {
           if (!document.querySelector('.sheet-store')) openPremiumStore(this.ctx, ui, tab === 'offers' || tab === 'themes' || tab === 'diamonds' || tab === 'pass' || tab === 'monthly' ? tab : undefined);
+          return;
+        }
+        if (panel === 'mail') {
+          if (!document.querySelector('.sheet-mail')) openMailBox(this.ctx, ui);
           return;
         }
         if (panel === 'monthly') {

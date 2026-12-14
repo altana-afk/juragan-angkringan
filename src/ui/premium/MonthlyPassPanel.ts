@@ -40,7 +40,6 @@ export function monthlyClaimable(ctx: GameContext): number {
  * Animasi klaim hanya hiasan: hadiah dianggap diterima setelah server menjawab.
  */
 export function openMonthlyPass(ctx: GameContext, ui: UIManager): ModalHandle {
-  let viewing: 'current' | 'previous' = 'current';
   let busy = false;
   let loading = false;
   let loadError: string | null = null;
@@ -53,7 +52,7 @@ export function openMonthlyPass(ctx: GameContext, ui: UIManager): ModalHandle {
 
   const season = (): MonthlySeasonView | null => {
     const m = ctx.premium.monthly;
-    return (viewing === 'previous' ? m?.previous : m?.current) ?? null;
+    return m?.current ?? null;
   };
 
   const load = (): void => {
@@ -193,7 +192,7 @@ export function openMonthlyPass(ctx: GameContext, ui: UIManager): ModalHandle {
             className: 'mp-season-title',
             children: [
               el('strong', { text: seasonTitle(st.season) ? tr('Season {id} · {title}', { id: st.season, title: seasonTitle(st.season)! }) : tr('Season {id}', { id: st.season }) }),
-              el('span', { className: 'item-meta', text: ended ? tr('Berakhir · klaim sampai {at} WIB', { at: wib(st.info.claimUntil) }) : tr('Berakhir dalam {left} · {at} WIB', { left: remainingText(st.info.endsAt - now), at: wib(st.info.endsAt) }) }),
+              el('span', { className: 'item-meta', text: ended ? tr('Berakhir · sisa hadiah ada di Kotak Surat sampai {at} WIB', { at: wib(st.info.claimUntil) }) : tr('Berakhir dalam {left} · {at} WIB', { left: remainingText(st.info.endsAt - now), at: wib(st.info.endsAt) }) }),
             ],
           }),
           avail ? el('button', { className: 'btn btn-primary btn-sm', text: tr('Klaim semua ({n})', { n: avail }), attrs: { type: 'button', ...(busy || !ctx.premium.online ? { disabled: '' } : {}) }, onClick: claimAll }) : null,
@@ -208,17 +207,17 @@ export function openMonthlyPass(ctx: GameContext, ui: UIManager): ModalHandle {
             children: [
               el('div', { className: 'mp-bar', attrs: { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct), 'aria-label': tr('Progres ke level berikutnya') }, children: [el('span', { attrs: { style: `width:${pct}%` } })] }),
               el('span', { className: 'item-meta', text: prog.maxed ? tr('Level maksimum! {p} poin', { p: st.points }) : tr('{into}/{need} poin ke Lv {next} · total {p} poin', { into: prog.intoLevel, need: prog.nextCost, next: prog.level + 1, p: st.points }) }),
-              viewing === 'current' ? el('span', { className: 'item-meta', text: tr('Hari ini: {n}/{max} hari game memberi poin', { n: m.today.counted, max: m.today.limit }) }) : null,
+              el('span', { className: 'item-meta', text: tr('Hari ini: {n}/{max} hari game memberi poin', { n: m.today.counted, max: m.today.limit }) }),
             ],
           }),
         ],
       }),
     );
     const parts: HTMLElement[] = [];
-    if (viewing === 'current' && m.previous && availableRewards(m.previous).length) {
-      parts.push(el('button', { className: 'mp-grace', attrs: { type: 'button' }, text: tr('Season {id}: {n} hadiah belum diklaim · masa klaim sampai {at} WIB. Lihat →', { id: m.previous.season, n: availableRewards(m.previous).length, at: wib(m.previous.info.claimUntil) }), onClick: () => ((viewing = 'previous'), (scrolledTo = null), render()) }));
+    // Hadiah season lalu yang belum diklaim pindah ke Kotak Surat selama 30 hari (D2).
+    if (m.previous && availableRewards(m.previous).length && ctx.mail) {
+      parts.push(el('button', { className: 'mp-grace', attrs: { type: 'button' }, text: tr('Hadiah season lalu ada di Kotak Surat ({n}). Buka →', { n: availableRewards(m.previous).length }), onClick: () => { handle.close(); ctx.bus.emit('ui:open-panel', { panel: 'mail' }); } }));
     }
-    if (viewing === 'previous') parts.push(el('button', { className: 'mp-grace', attrs: { type: 'button' }, text: tr('← Kembali ke season berjalan'), onClick: () => ((viewing = 'current'), (scrolledTo = null), render()) }));
     if (st.ownsPaid) parts.push(el('div', { className: 'mp-paid is-owned', children: [premiumArt('pass', 22), el('span', { text: tr('Paid Track aktif untuk Season {id}', { id: st.season }) })] }));
     else if (!ended) {
       const p = productById('monthly_pass')!;
@@ -247,7 +246,7 @@ export function openMonthlyPass(ctx: GameContext, ui: UIManager): ModalHandle {
       scrolledTo = lvNow;
       requestAnimationFrame(() => scrollToLevel(lvNow + 1, false));
     } else track.scrollLeft = left;
-    setText(foot, tr('Poin didapat setiap hari game selesai dari pendapatan, laba bersih, dan kepuasan pelanggan. Hadiah yang belum diklaim masih bisa diklaim {d} hari setelah season berakhir.', { d: MONTHLY_SEASON.claimGraceDays }));
+    setText(foot, tr('Poin didapat setiap hari game selesai dari pendapatan, laba bersih, dan kepuasan pelanggan. Hadiah yang belum diklaim pindah ke Kotak Surat dan masih bisa diklaim {d} hari setelah season berakhir.', { d: MONTHLY_SEASON.claimGraceDays }));
   };
 
   const tick = window.setInterval(() => (!busy ? render() : undefined), 60_000);

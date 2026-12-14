@@ -69,6 +69,17 @@ export class PauseMenu implements UIComponent {
             return false;
           },
         },
+        ...(this.ctx.mail
+          ? [
+              {
+                label: this.ctx.mail.unread ? tr('✉️ Kotak Surat ({n})', { n: this.ctx.mail.unread }) : tr('✉️ Kotak Surat'),
+                onClick: () => {
+                  this.ctx.bus.emit('ui:open-panel', { panel: 'mail' });
+                  return false;
+                },
+              },
+            ]
+          : []),
         {
           label: tr('💎 Diamond & Toko'),
           onClick: () => {

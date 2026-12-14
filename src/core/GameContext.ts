@@ -35,6 +35,8 @@ export class GameContext {
   cloud: import('../cloud/CloudSync').CloudSync | null = null;
   /** Server pembayaran QRIS (diisi di main.ts; null jika VITE_PAYMENT_API_URL kosong). */
   payments: import('../premium/payments/PaymentClient').PaymentSync | null = null;
+  /** Kotak Surat akun (0.29.0); null = server pembayaran tidak dikonfigurasi. */
+  mail: import('../premium/MailBox').MailBox | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private warnedSaveFailure = false;
 

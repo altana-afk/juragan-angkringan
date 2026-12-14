@@ -469,3 +469,38 @@ body.tut-focus .action-bar .action-btn:not(.tut-target) { opacity: 0.38; pointer
   .mp-card.is-claimed-anim { animation: none; }
   .mp-bar > span { transition: none; }
 }
+
+/* ---------- Kotak Surat (0.29.0) ---------- */
+.sheet-mail { width: min(860px, 96vw); }
+.mail-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.mail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mail-head-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.mail-cols { display: grid; grid-template-columns: 1fr; gap: 10px; min-height: 0; }
+.mail-list { display: flex; flex-direction: column; gap: 6px; }
+.mail-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 10px; text-align: left; border-radius: var(--radius-sm); border: 1px solid var(--c-border-soft); background: rgba(255, 255, 255, 0.04); color: var(--c-text); font: inherit; cursor: pointer; }
+.mail-row:hover, .mail-row:focus-visible { border-color: var(--c-accent); }
+.mail-row.is-selected { border-color: var(--c-accent); background: rgba(255, 255, 255, 0.08); }
+.mail-row.is-unread .mail-row-title { color: var(--c-accent); }
+.mail-row-icon { flex: none; display: grid; place-items: center; width: 28px; font-size: 20px; }
+.mail-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mail-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail-new { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--c-bad); color: var(--c-text); font-size: 0.72rem; font-weight: 700; }
+.mail-detail { display: none; flex-direction: column; gap: 8px; min-width: 0; outline: none; }
+.mail-title { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.mail-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.mail-rewards { padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--c-good); }
+.mail-rewards.is-claimed { border-color: var(--c-border-soft); color: var(--c-muted); }
+.mail-rewards ul { margin: 4px 0 0; padding-left: 18px; }
+.mail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.mail-big { font-size: 44px; line-height: 1; }
+.mail-pick { margin: 0; }
+/* Ponsel: satu kolom; surat yang dibuka tampil penuh. */
+.mail-body.is-detail .mail-list, .mail-body.is-detail .mail-head { display: none; }
+.mail-body.is-detail .mail-detail { display: flex; }
+@media (min-width: 760px) {
+  .mail-cols { grid-template-columns: minmax(240px, 1fr) 1.4fr; align-items: start; }
+  .mail-detail { display: flex; position: sticky; top: 0; }
+  .mail-back { display: none; }
+  .mail-body.is-detail .mail-list { display: flex; }
+  .mail-body.is-detail .mail-head { display: flex; }
+}
