@@ -1,4 +1,5 @@
 import { effectsOf } from './UpgradeSystem';
+import { cookPortionsBonus } from '../premium/modifiers';
 import type { GameState } from '../core/GameState';
 import type { Catalog } from '../data/catalog';
 import { addStock, consumeStock } from './InventorySystem';
@@ -21,8 +22,15 @@ export interface CookResult {
 /** Porsi maksimum per produk sekali masak tanpa upgrade (wajan, kompor & gerobak menambah). */
 export const BASE_MAX_PORTIONS = 40;
 
-export function maxPortionsPerOrder(state: Readonly<GameState>): number {
+/** Porsi maksimum sekali masak tanpa bonus premium (40 + upgrade wajan/kompor/gerobak). */
+export function baseMaxPortionsPerOrder(state: Readonly<GameState>): number {
   return BASE_MAX_PORTIONS + effectsOf(state).maxCookPortions;
+}
+
+/** Porsi maksimum sekali masak. Bonus Booster Storage Pass (+20%) dihitung dari porsi DASAR. */
+export function maxPortionsPerOrder(state: Readonly<GameState>): number {
+  const base = baseMaxPortionsPerOrder(state);
+  return base + cookPortionsBonus(state, base);
 }
 
 /**

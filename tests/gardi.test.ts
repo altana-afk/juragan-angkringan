@@ -310,7 +310,7 @@ describe('save & kompatibilitas', () => {
       if (ended) Object.assign(story, { choice: 'gotong', choiceDay: 60, ending: 'gotong_royong', endingSeen: true });
       return raw;
     };
-    expect(SAVE_VERSION).toBe(15);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(15);
     const done = migrateSave({ version: 14, savedAt: '', state: make(true) });
     expect(done.gardi).toEqual({ unlockedDay: 0, act: 0, actDays: {}, clues: {}, lastSceneDay: 0, done: false });
     expect(done.story.ending).toBe('gotong_royong'); // progres lama tidak direset

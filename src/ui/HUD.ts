@@ -13,6 +13,8 @@ import { storyBadgeCount } from './StoryPanel';
 import { activeOnlineEvent } from '../systems/OnlineEventSystem';
 import { unreadNews } from '../systems/StorySystem';
 import { tr } from '../i18n/i18n';
+import { monthlyClaimable } from './premium/MonthlyPassPanel';
+import { premiumArt } from './premium/art';
 
 const PHASE_LABELS: Record<GamePhase, string> = {
   persiapan: tr('Persiapan'),
@@ -53,6 +55,11 @@ export class HUD implements UIComponent {
   private readonly storyBadge = el('span', { className: 'hud-badge' });
   private readonly storyButton: HTMLElement;
   private readonly offSeats: () => void;
+  /** Saldo diamond (0.26.0): ketuk untuk Diamond Shop. Titik merah = hadiah harian bisa diklaim. */
+  private readonly gemValue = el('span', { className: 'hud-value hud-value-sm' });
+  private readonly gemButton: HTMLElement;
+  private readonly offProfile: () => void;
+  private readonly gemTimer: number;
 
   constructor(ctx: GameContext, parent: HTMLElement) {
     this.moneyPill = el('button', {
@@ -115,6 +122,12 @@ export class HUD implements UIComponent {
       children: [el('span', { className: 'hud-story-icon', text: '📰', attrs: { 'aria-hidden': 'true' } }), this.storyBadge],
       onClick: () => ctx.bus.emit('ui:open-panel', { panel: 'story' }),
     });
+    this.gemButton = el('button', {
+      className: 'hud-pill hud-gem',
+      attrs: { type: 'button', title: tr('Diamond — ketuk untuk Diamond Shop & Hadiah Harian') },
+      children: [premiumArt('gem', 18), this.gemValue, el('span', { className: 'action-dot hud-gem-dot', attrs: { 'aria-hidden': 'true' } })],
+      onClick: () => ctx.bus.emit('ui:open-panel', { panel: 'diamond' }),
+    });
     const menuButton = el('button', {
       className: 'hud-btn hud-menu',
       attrs: { type: 'button', 'aria-label': tr('Buka menu'), title: tr('Menu (Esc)') },
@@ -127,12 +140,23 @@ export class HUD implements UIComponent {
       children: [
         el('div', { className: 'hud-group hud-left', children: [this.moneyPill, dayPill] }),
         clock,
-        el('div', { className: 'hud-group hud-right', children: [this.popPill, weather, this.storyButton, menuButton] }),
+        el('div', { className: 'hud-group hud-right', children: [this.popPill, weather, this.gemButton, this.storyButton, menuButton] }),
       ],
     });
     parent.append(this.root);
     this.render(ctx.store.get(), null);
     this.offState = ctx.bus.on('state:changed', ({ state, prev }) => this.render(state, prev));
+    const renderGem = (): void => {
+      const n = ctx.premium.diamonds;
+      setText(this.gemValue, n >= 10_000 ? `${Math.floor(n / 1000)}k` : String(n));
+      const claim = ctx.premium.dailyStatus().canClaim || monthlyClaimable(ctx) > 0;
+      this.gemButton.classList.toggle('has-dot', claim);
+      this.gemButton.setAttribute('aria-label', claim ? tr('Diamond {n}, ada hadiah yang bisa diklaim', { n }) : tr('Diamond {n}', { n }));
+    };
+    renderGem();
+    this.offProfile = ctx.bus.on('profile:changed', renderGem);
+    // Hadiah harian baru tersedia setelah 00.00 WIB walau tidak ada perubahan lain.
+    this.gemTimer = window.setInterval(renderGem, 30_000);
   }
 
   private render(state: Readonly<GameState>, prev: Readonly<GameState> | null): void {
@@ -223,6 +247,8 @@ export class HUD implements UIComponent {
   destroy(): void {
     this.offState();
     this.offSeats();
+    this.offProfile();
+    window.clearInterval(this.gemTimer);
     this.root.remove();
   }
 }

@@ -70,6 +70,9 @@ Lalu `npm run dev` untuk mencoba game lokal dengan server dev Cloudflare (`.env`
 | `SECURITY.md` | Login, tiket room, validasi, pembatasan, anti-curang |
 | `CLOUDFLARE_DEPLOYMENT.md` | Estimasi kuota gratis, cara deploy (manual), monitoring, backup & restore, troubleshooting |
 | `TESTING.md` | Cara menjalankan semua test dan uji dua perangkat |
+| `BOT.md` | Bot pemain multiplayer (strategi, persona, admin) |
+| `SP_BOT.md` | Bot single player (runner VPS, leaderboard) |
+| `BOT_ACTIVITY.md` | Global Bot Activity Manager: satu aktivitas per bot (SP / MP satu room), scheduler pusat, lock, pemulihan |
 | `CHANGELOG.md` | Riwayat perubahan Multiplayer |
 
 ## Menjalankan Multiplayer saat `npm run dev`

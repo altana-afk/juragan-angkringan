@@ -10,7 +10,29 @@
 import { dumpSync, type RoomDump } from '../db/dump';
 import type { RoomStorageLike, SqlLike } from '../db/types';
 import type { LobbyStore } from '../lobby/LobbyStore';
-import { addBot, deleteBot, hasBots, kickBot, listBots, removeBot, runBots, setBotPaused, updateBotPersona } from './BotRunner';
+import type { BotActivityStore } from '../bot/activity/registry';
+import type { BotPersona } from '../bot/persona';
+import {
+  addBot,
+  botInfo,
+  clearManagedSession,
+  deleteBot,
+  endManagedSession,
+  extendManagedSession,
+  globalSessionOf,
+  hasBots,
+  kickBot,
+  listBots,
+  managedOutbox,
+  managedSessions,
+  removeBot,
+  runBots,
+  setBotPaused,
+  startManagedSession,
+  updateBotPersona,
+  type ManagedRun,
+  type ManagedStart,
+} from './BotRunner';
 import { isBotUid, RoomAdmin } from './RoomAdmin';
 import { RoomCore, type RoomConn, type RoomInit } from './RoomCore';
 import { DEFAULT_WRITE_BUDGET, parseWriteBudget, WriteMeter, type WriteBudget } from './WriteMeter';
@@ -30,6 +52,11 @@ export interface RoomPlatform {
   env: Record<string, string | undefined>;
   /** Jatah tulis bot bila env tidak diisi; null = tanpa batas (VPS). Default: kuota gratis Cloudflare. */
   defaultWriteBudget?: WriteBudget | null;
+  /**
+   * Global Bot Activity Manager (VPS). Ada → mode terkelola: room tidak memulai sesi bot sendiri, hanya menjalankan
+   * sesi yang dikunci scheduler pusat (lease di lobby). Tidak ada → perilaku lama (jadwal per room, Cloudflare).
+   */
+  activity?: { store: BotActivityStore; leaseMs: number } | null;
 }
 
 export interface SocketIdentity {
@@ -68,6 +95,78 @@ export class RoomHost {
 
   private sqlStore(): SqlLike {
     return this.meter.storage.sql;
+  }
+
+  get managed(): boolean {
+    return !!this.p.activity;
+  }
+
+  // ---------------------------------------------------------------------------------- Global Bot Activity Manager
+
+  /** Eksekutor: buat bot online dengan sesi global yang sudah dikunci scheduler. */
+  async startBotSession(uid: string, sessionId: string, hardEnd: number): Promise<ManagedStart> {
+    if (!this.core.isInitialized()) return { ok: false, code: 'not_in_room' };
+    const now = Date.now();
+    const res = this.meter.asBot(() => startManagedSession(this.core, this.sqlStore(), uid, sessionId, hardEnd, now));
+    if (res.ok) {
+      // Tindakan pertama segera (next_tick = sekarang).
+      const cur = await this.p.getAlarm();
+      if (cur === null || cur > now + 1000) await this.p.setAlarm(now + 1000);
+    }
+    await this.settle();
+    return res;
+  }
+
+  /** Eksekutor: buat bot offline (sesi ini saja; '*' = sesi apa pun). Pelepasan kunci global oleh pemanggil. */
+  async endBotSession(uid: string, sessionId: string): Promise<boolean> {
+    if (!this.core.isInitialized()) return false;
+    const res = this.meter.asBot(() => endManagedSession(this.core, this.sqlStore(), uid, sessionId));
+    await this.settle();
+    return res;
+  }
+
+  extendBotSession(uid: string, sessionId: string, hardEnd: number): boolean {
+    return this.core.isInitialized() && extendManagedSession(this.sqlStore(), uid, sessionId, hardEnd);
+  }
+
+  botInfo(uid: string): { persona: BotPersona; paused: boolean } | null {
+    return this.core.isInitialized() ? botInfo(this.sqlStore(), uid) : null;
+  }
+
+  managedSessions(): { uid: string; sessionId: string | null; online: boolean }[] {
+    return this.core.isInitialized() ? managedSessions(this.sqlStore(), Date.now()) : [];
+  }
+
+  /**
+   * Lepas di registry semua sesi yang sudah berakhir di room ini (outbox: batas sesi, larangan, jeda, arsip, kick,
+   * bot dikeluarkan). Gagal menulis registry → dicoba lagi di alarm berikutnya (lease tetap menjaga keamanan).
+   */
+  async flushBotOutbox(extra: string[] = []): Promise<void> {
+    const act = this.p.activity;
+    if (!act || !this.core.isInitialized()) return;
+    const now = Date.now();
+    const items = [...managedOutbox(this.sqlStore()), ...extra.map((sessionId) => ({ uid: '', sessionId }))];
+    for (const it of items) {
+      try {
+        await act.store.release(it.sessionId, now, 'room_ended', now);
+        if (it.uid) clearManagedSession(this.sqlStore(), it.uid, it.sessionId);
+      } catch (e) {
+        console.error('bot_release_failed', it.sessionId, e);
+      }
+    }
+  }
+
+  /** Perpanjang lease bot yang masih online; lease yang hilang → bot keluar dari room. */
+  private async renewLeases(sessions: Map<string, { sessionId: string; expiresAt: number }>, now: number): Promise<void> {
+    const act = this.p.activity!;
+    const roomId = this.core.roomInfo().id;
+    for (const m of managedSessions(this.sqlStore(), now)) {
+      if (!m.online || !m.sessionId) continue;
+      const reg = sessions.get(m.uid);
+      if (reg && reg.sessionId === m.sessionId && reg.expiresAt - now > (act.leaseMs * 2) / 3) continue;
+      const row = await act.store.renew(m.sessionId, `room:${roomId}`, now, act.leaseMs);
+      if (!row) this.meter.asBot(() => endManagedSession(this.core, this.sqlStore(), m.uid, m.sessionId!));
+    }
   }
 
   /**
@@ -172,7 +271,15 @@ export class RoomHost {
     if (req.method === 'GET' && path === 'players') return Response.json(this.admin.players());
     if (req.method === 'GET' && path === 'events') return Response.json(this.admin.events());
     if (req.method === 'POST' && path === 'events') return Response.json(this.admin.eventAction(adminUid, body));
-    if (req.method === 'POST' && path === 'archive') return Response.json(this.admin.archive(adminUid));
+    if (req.method === 'POST' && path === 'archive') {
+      const res = this.admin.archive(adminUid);
+      if (this.managed) {
+        // Room ditutup: bot terkelola keluar sekarang & kunci globalnya dilepas (tidak menunggu alarm).
+        this.meter.asBot(() => runBots(this.core, this.sqlStore(), Date.now(), () => true, () => true, { valid: null, orphaned: [], renewEveryMs: 60_000 }));
+        await this.flushBotOutbox();
+      }
+      return Response.json(res);
+    }
     if (req.method === 'POST' && path === 'restore') {
       this.admin.restore(adminUid);
       await this.ensureBotAlarm();
@@ -200,20 +307,27 @@ export class RoomHost {
     if (req.method === 'POST' && path === 'bot/remove') {
       const b = body as { uid?: unknown };
       if (typeof b.uid !== 'string') return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
-      return Response.json({ ok: removeBot(this.core, this.sqlStore(), b.uid, Date.now()) });
+      const held = globalSessionOf(this.sqlStore(), b.uid);
+      const ok = removeBot(this.core, this.sqlStore(), b.uid, Date.now());
+      await this.flushBotOutbox(held ? [held] : []);
+      return Response.json({ ok });
     }
     if (req.method === 'POST' && path === 'bot/delete') {
       // Hapus bot dari room: keluar (bila masih bot aktif), progres direset, lalu baris pemain & dompetnya dihapus.
       const b = body as { uid?: unknown };
       if (typeof b.uid !== 'string' || !isBotUid(b.uid)) return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
       const uid = b.uid;
-      return Response.json({ ok: deleteBot(this.core, this.sqlStore(), uid, Date.now(), () => this.admin.act(adminUid, uid, { action: 'reset' })) });
+      const held = globalSessionOf(this.sqlStore(), uid);
+      const ok = deleteBot(this.core, this.sqlStore(), uid, Date.now(), () => this.admin.act(adminUid, uid, { action: 'reset' }));
+      await this.flushBotOutbox(held ? [held] : []);
+      return Response.json({ ok });
     }
     if (req.method === 'POST' && path === 'bot/pause') {
       const b = body as { uid?: unknown; paused?: unknown };
       if (typeof b.uid !== 'string' || typeof b.paused !== 'boolean') return Response.json({ ok: false, code: 'bad_request' }, { status: 400 });
       const ok = setBotPaused(this.core, this.sqlStore(), b.uid, b.paused, Date.now());
-      if (ok && !b.paused) await this.p.setAlarm(Date.now() + 1000);
+      if (ok && b.paused) await this.flushBotOutbox();
+      if (ok && !b.paused && !this.managed) await this.p.setAlarm(Date.now() + 1000);
       return Response.json({ ok });
     }
     if (req.method === 'POST' && path === 'bot/persona') {
@@ -233,7 +347,10 @@ export class RoomHost {
       }
       const result = this.admin.act(adminUid, uid, body);
       // Bot tidak punya soket, jadi `disconnect` tidak menyentuhnya: akhiri sesinya di sini (larangan dicek runner).
-      if (result.ok && body.action === 'kick') kickBot(this.core, this.sqlStore(), uid);
+      if (result.ok && body.action === 'kick') {
+        kickBot(this.core, this.sqlStore(), uid);
+        await this.flushBotOutbox();
+      }
       return Response.json(result);
     }
     return new Response('not found', { status: 404 });
@@ -265,12 +382,39 @@ export class RoomHost {
       console.error('bot_slots_read_failed', e);
     }
     let next: number | null;
+    // Mode terkelola: hanya sesi dengan lease sah di registry yang boleh tetap online.
+    const act = this.p.activity;
+    let managed: ManagedRun | null = null;
+    let regSessions = new Map<string, { sessionId: string; expiresAt: number }>();
+    if (act) {
+      let valid: ManagedRun['valid'] = null;
+      try {
+        const list = await act.store.sessionsInRoom(roomId);
+        regSessions = new Map(list.map((x) => [x.uid, { sessionId: x.sessionId, expiresAt: x.expiresAt }]));
+        valid = (uid, sid) => {
+          const r = regSessions.get(uid);
+          return !!r && r.sessionId === sid && r.expiresAt > now;
+        };
+      } catch (e) {
+        // Registry tidak terbaca sementara: jangan memutus sesi yang mungkin masih sah (lease tetap berlaku).
+        console.error('bot_registry_read_failed', e);
+      }
+      managed = { valid, orphaned: [], renewEveryMs: Math.max(60_000, Math.floor(act.leaseMs / 3)) };
+    }
     try {
-      next = this.meter.asBot(() => runBots(this.core, this.sqlStore(), now, isAssigned, () => this.botBudgetOk()));
+      next = this.meter.asBot(() => runBots(this.core, this.sqlStore(), now, isAssigned, () => this.botBudgetOk(), managed));
     } catch (e) {
       // Alarm yang terus melempar error dihentikan Cloudflare setelah beberapa kali coba; jadwalkan ulang sendiri.
       console.error('bot_run_failed', e);
       next = now + 5 * 60_000;
+    }
+    if (act && managed) {
+      try {
+        await this.flushBotOutbox(managed.orphaned);
+        if (managed.valid) await this.renewLeases(regSessions, now);
+      } catch (e) {
+        console.error('bot_lease_sync_failed', e);
+      }
     }
     try {
       this.meter.save();

@@ -14,6 +14,7 @@ import { namedById } from '../data/story';
 import type { NamedVisit } from './StorySystem';
 import type { OrderOutcome } from './SalesSystem';
 import { arrivalFactor } from './ChallengeEventSystem';
+import { customerGroupMultiplier } from '../premium/modifiers';
 
 /**
  * Simulasi berjualan tanpa ketergantungan Phaser (bisa diuji di Node):
@@ -452,6 +453,7 @@ export function modifiersOf(state: Readonly<GameState>): DemandModifiers {
     loyalty: state.player.loyalty,
     weather: state.weather,
     rainShelter: fx.rainShelter,
+    groupMultiplier: customerGroupMultiplier(state),
     ...dayDemand(state),
   };
 }

@@ -109,7 +109,7 @@ async def flow(browser, name, viewport, mobile):
     for i in range(tabs):
         await page.locator('.sheet-guide [role="tab"]').nth(i).click(); await page.wait_for_timeout(150)
         await snap(f'guide tab {i + 1}')
-    checks['panduan_11_tab'] = tabs == 11
+    checks['panduan_12_tab'] = tabs == 12
     await close_all()
     for label in ['About the game', 'Controls']:
         if await page.locator(f'.main-menu button:has-text("{label}")').count():
@@ -121,6 +121,8 @@ async def flow(browser, name, viewport, mobile):
     # 2. Main.
     await click('.main-menu button:has-text("Start Playing")'); await page.wait_for_selector('.action-bar'); await page.wait_for_timeout(900)
     await snap('HUD + tutorial')
+    # Panduan interaktif (0.26.0) dijeda supaya uji bisa membuka panel lain bebas.
+    await click('.tut-link >> nth=0'); await page.wait_for_timeout(200)
     await click('.hud-story'); await page.wait_for_selector('.sheet-story')
     for i in range(await page.locator('.sheet-story [data-tab]').count()):
         await page.locator('.sheet-story [data-tab]').nth(i).click(); await page.wait_for_timeout(150); await snap(f'story tab {i + 1}')

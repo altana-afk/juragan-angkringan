@@ -12,6 +12,7 @@ import { activeOnlineEvent } from './OnlineEventSystem';
 import { clampPopularity } from './PopularitySystem';
 import { onlinePriceOf, priceAppealFactor } from './PricingSystem';
 import { GameRuleError } from './rules';
+import { onlineLimitBonus, revenueBonus } from '../premium/modifiers';
 import { effectsOf } from './UpgradeSystem';
 import { tr } from '../i18n/i18n';
 
@@ -31,9 +32,9 @@ export const MAX_PENDING = 3;
 
 // ---------- angka dasar ----------
 
-/** Batas pesanan online yang bisa diterima per hari (5 + upgrade sistem pemesanan). */
+/** Batas pesanan online yang bisa diterima per hari (5 + upgrade sistem pemesanan + Angkringan Pass). */
 export function dailyLimit(state: Readonly<GameState>): number {
-  return ONLINE_RULES.baseDailyLimit + effectsOf(state).onlineLimit;
+  return ONLINE_RULES.baseDailyLimit + effectsOf(state).onlineLimit + onlineLimitBonus(state);
 }
 
 /** Pesanan yang sudah diterima hari ini (termasuk yang selesai/batal setelah diterima). */
@@ -286,6 +287,12 @@ function deliver(draft: GameState, o: OnlineOrder, minute: number): void {
   const fee = fromBranch || mode.keepsFee ? o.fee : 0;
   draft.player.money += o.value - commission + fee;
   draft.ledger.revenue += o.value;
+  // Bonus Pass/booster dari nilai menu (bukan dari ongkir), dicatat terpisah dari omzet.
+  const bonus = revenueBonus(draft, o.value);
+  if (bonus) {
+    draft.player.money += bonus;
+    draft.ledger.premiumBonus = (draft.ledger.premiumBonus ?? 0) + bonus;
+  }
   draft.stats.totalRevenue += o.value;
   const t = draft.online.today;
   t.delivered++;

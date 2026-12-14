@@ -7,8 +7,10 @@ service cloud.firestore {
     // Hanya pemilik yang bisa membaca/menulis. Setiap unggahan wajib punya segel `sig`
     // = SHA-256("juragan-angkringan:segel:v1" + text) — edit manual lewat Console/REST tanpa
     // menghitung ulang segel akan ditolak. Angka ringkasan juga dibatasi agar tetap masuk akal.
+    // Catatan jujur: segel memakai garam yang ada di kode game, jadi ini mempersulit, bukan mencegah.
     function validSave(d) {
-      return d.keys().hasOnly(['text', 'day', 'money', 'savedAt', 'version', 'sig', 'updatedAt'])
+      return d.keys().hasOnly(['text', 'day', 'money', 'savedAt', 'version', 'sig', 'updatedAt', 'rev', 'device'])
+        && (!('device' in d) || (d.device is string && d.device.size() <= 40))
         && d.text is string && d.text.size() < 900000
         && d.day is int && d.day >= 1 && d.day <= 100000
         && (d.money is int || d.money is float)
@@ -17,10 +19,21 @@ service cloud.firestore {
         && d.sig == hashing.sha256('juragan-angkringan:segel:v1' + d.text).toHexString().lower()
         && d.updatedAt == request.time;
     }
+    // Revisi (0.27.0): setiap tulisan wajib membawa rev = rev sebelumnya + 1, sehingga dua perangkat tidak bisa
+    // saling menimpa (yang kalah ditolak lalu pemain memilih). Dokumen lama tanpa rev = revisi 0.
+    // Game versi lama (tanpa rev) masih boleh menulis HANYA selama dokumennya juga belum punya rev.
+    function prevRev() {
+      return resource == null ? 0 : resource.data.get('rev', 0);
+    }
+    function validRev(d) {
+      return ('rev' in d && d.rev is int && d.rev == prevRev() + 1)
+        || (!('rev' in d) && (resource == null || !('rev' in resource.data)));
+    }
     match /saves/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid && validSave(request.resource.data);
-      allow delete: if false;
+      allow create, update: if request.auth != null && request.auth.uid == uid && validSave(request.resource.data) && validRev(request.resource.data);
+      // Pemilik boleh menghapus save akunnya sendiri (fitur Hapus akun).
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
     // ---------- Leaderboard: scores/{uid} ----------
@@ -48,7 +61,9 @@ service cloud.firestore {
         && request.resource.data.peakMoney >= resource.data.peakMoney
         && request.resource.data.longestDay - resource.data.longestDay
            <= 1 + (request.time - resource.data.updatedAt).seconds() / 20;
-      allow delete: if false;
+      // Hanya bersama penghapusan profil (Hapus akun), supaya rekor tidak bisa "direset" untuk mengakali batas naik.
+      allow delete: if request.auth != null && request.auth.uid == uid
+        && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
     }
 
     // ---------- Username unik ----------
@@ -67,7 +82,7 @@ service cloud.firestore {
         && (resource == null || request.time > resource.data.changedAt + duration.value(30, 'd'))
         // Nama harus benar-benar dimiliki akun ini di usernames/.
         && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.usernameLower)).data.uid == uid;
-      allow delete: if false;
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
     match /usernames/{name} {
       allow read: if true;
@@ -77,9 +92,11 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameLower == name;
       // Melepas nama lama hanya oleh pemiliknya, saat profil sudah pindah ke nama lain.
+      // Juga saat profil ikut dihapus (Hapus akun).
       allow delete: if request.auth != null
         && resource.data.uid == request.auth.uid
-        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameLower != name;
+        && (!existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+            || getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameLower != name);
       allow update: if false;
     }
   }

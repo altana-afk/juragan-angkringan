@@ -1,3 +1,4 @@
+import { openPremiumStore } from '../ui/premium/PremiumStorePanel';
 import { openAccountPanel } from '../ui/AccountPanel';
 import { track } from '../analytics/analytics';
 import { openAudioSettings } from '../ui/AudioSettingsPanel';
@@ -49,6 +50,7 @@ export class MainMenuScene extends Phaser.Scene {
       },
       getSave: () => ctx.saves.summary(),
       cloud: ctx.cloud,
+      onStore: () => openPremiumStore(ctx, ui),
       persistent: ctx.persistentStorage,
       // Multiplayer: modulnya dimuat hanya saat dibuka, jadi Single-player tidak terpengaruh.
       onMultiplayer: mpConfigured() ? () => this.openMultiplayer() : undefined,

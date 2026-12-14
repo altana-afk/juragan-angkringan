@@ -35,6 +35,7 @@ jobs:
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_MP_API_URL: ${{ vars.VITE_MP_API_URL }}
+          VITE_PAYMENT_API_URL: ${{ vars.VITE_PAYMENT_API_URL }}
       # Alta Hub (altana.my.id) mengambil game dari GitHub Pages lewat dua file ini:
       # alta-build.zip = seluruh isi build, alta-build.json = versi, commit & sha256 zip.
       - name: Paket untuk Alta Hub

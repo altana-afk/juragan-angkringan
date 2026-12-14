@@ -68,6 +68,11 @@ export interface DemandModifiers {
   readonly patienceDelta?: number;
   /** Peneduh hujan dari upgrade (menambah pengali kedatangan saat hujan). */
   readonly rainShelter?: number;
+  /**
+   * Pengali peluang rombongan datang dari Angkringan Pass & booster pelanggan (0.26.0, lihat premium/modifiers.ts).
+   * Dikalikan ke peluang per menit sebelum dibatasi 0,9, jadi jumlah rombongan rata-rata naik sesuai persentase.
+   */
+  readonly groupMultiplier?: number;
 }
 
 export const NO_MODIFIERS: DemandModifiers = { arrivalBonus: 0, newCustomerBonus: 0, loyalty: 0 };
@@ -80,7 +85,7 @@ export function arrivalChancePerMinute(minutes: number, popularity: number, mods
   const base = mods.weather ? WEATHER_EFFECTS[mods.weather].arrival : 1;
   const weather = mods.weather === 'hujan' ? Math.min(1, base + (mods.rainShelter ?? 0)) : base;
   const day = (mods.dayFactor ?? 1) * (minutes >= DEMAND_CONFIG.lateNightFrom ? (mods.lateNight ?? 1) : 1) * hourBoost(mods.hours, minutes);
-  return Math.min(0.9, perMinute * hourFactor(minutes) * popularityFactor(popularity) * (1 + mods.arrivalBonus) * loyaltyBoost * weather * day);
+  return Math.min(0.9, perMinute * hourFactor(minutes) * popularityFactor(popularity) * (1 + mods.arrivalBonus) * loyaltyBoost * weather * day * (mods.groupMultiplier ?? 1));
 }
 
 function typeWeight(type: CustomerTypeDef, minutes: number, popularity: number, mods: DemandModifiers): number {

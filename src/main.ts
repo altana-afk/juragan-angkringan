@@ -15,6 +15,9 @@ import { initPwa } from './pwa/pwa';
 import { initAnalytics } from './analytics/analytics';
 import { CloudSync } from './cloud/CloudSync';
 import { lang, missingTranslations, tr } from './i18n/i18n';
+import './styles/premium.css';
+import { applyTheme } from './premium/ThemeManager';
+import { PaymentClient, PaymentSync, PAYMENT_API_URL, paymentsConfigured } from './premium/payments/PaymentClient';
 
 function requireElement(id: string): HTMLElement {
   const node = document.getElementById(id);
@@ -41,6 +44,38 @@ function bootstrap(): Phaser.Game {
   const ui = new UIManager(requireElement('ui-root'), ctx.bus);
   initAnalytics(ctx);
   ctx.cloud = new CloudSync(ctx, ui);
+  // Tema tampilan: hanya tema yang dimiliki yang dipakai (profil yang diedit tidak membuka tema berbayar).
+  const startTheme = ctx.premium.data.entitlements.activeTheme;
+  applyTheme(ctx.premium.ownsTheme(startTheme) ? startTheme : 'classic_night');
+  ctx.premium.profile.onChange((p, reason) => {
+    if (reason !== 'theme' && reason !== 'entitlement' && reason !== 'account') return;
+    const t = p.entitlements.activeTheme;
+    ctx.bus.emit('theme:changed', { theme: applyTheme(ctx.premium.ownsTheme(t) ? t : 'classic_night').id });
+  });
+  // Pembayaran QRIS (opsional): waktu server, dompet diamond AKUN (sama di semua perangkat), pesanan & pemulihan.
+  if (paymentsConfigured()) {
+    const cloud = ctx.cloud;
+    const client = new PaymentClient(PAYMENT_API_URL, () => cloud.idToken());
+    const sync = new PaymentSync(ctx.premium, client, (m, k) => ctx.notify(m, k, 5000));
+    // Hapus akun ikut menghapus dompet & kepemilikan di server pembayaran (catatan pembayaran tetap disimpan).
+    cloud.serverAccountDelete = async () => void (await client.deleteAccount());
+    ctx.payments = sync;
+    void sync.syncTime();
+    // Masih login dari sesi sebelumnya: tampilkan salinan dompet akun sambil menunggu login & server.
+    const cached = ctx.premium.data.account;
+    if (cloud.rememberedLogin && cached) ctx.premium.setAccount(cached.uid, null);
+    let lastUid: string | null = cloud.rememberedLogin && cached ? cached.uid : null;
+    let resolved = false;
+    cloud.onChange(() => {
+      const uid = cloud.user?.uid ?? null;
+      if (uid === lastUid && resolved) return;
+      resolved = true;
+      lastUid = uid;
+      if (uid) void sync.attach(uid);
+      else sync.detach();
+    });
+    window.addEventListener('online', () => void sync.reconnect());
+  }
   const audio = new AudioSystem();
   attachSoundDirector(ctx, audio, requireElement('ui-root'));
 

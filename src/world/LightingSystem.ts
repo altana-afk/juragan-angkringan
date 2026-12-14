@@ -64,6 +64,20 @@ export class LightingSystem {
   private weatherDim = 1;
   private readonly lights: WorldLight[];
   private readonly minZoom: number;
+  /** Warna tema (0.26.0): cahaya lampu & pendar dicampur ke warna ini. null = warna asli aset. */
+  private themeTint: Color | null = null;
+
+  /** Warna cahaya setelah tema diterapkan. */
+  private colorOf(light: WorldLight): Color {
+    return this.themeTint === null ? light.color : mix(light.color, this.themeTint, 0.6);
+  }
+
+  /** Ganti warna tema cahaya tanpa membangun ulang dunia. */
+  setThemeTint(tint: Color | null): void {
+    this.themeTint = tint;
+    for (const { light, sprite } of this.glows) sprite.setTint(this.colorOf(light));
+    this.lastCamKey = '';
+  }
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -227,7 +241,7 @@ export class LightingSystem {
           const strength = light.intensity * lampFactor * flickerFactor(light, timeMs);
           if (strength <= 0.01) continue;
           const scale = (light.radius * 2) / LIGHT_TEXTURE_SIZE;
-          this.brush.setScale(scale, scale * 0.72).setTint(light.color).setAlpha(Math.min(1, strength));
+          this.brush.setScale(scale, scale * 0.72).setTint(this.colorOf(light)).setAlpha(Math.min(1, strength));
           this.rt.batchDraw(this.brush, x, y);
         }
         this.rt.endDraw();

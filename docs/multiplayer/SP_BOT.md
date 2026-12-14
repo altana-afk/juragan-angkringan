@@ -19,6 +19,16 @@ Panel admin ──► Worker (D1: sp_bots) ◄── runner di VPS ──► Fir
   UID bot 28 karakter acak seperti UID Firebase. Rekor hanya dikirim bila naik (tidak pernah turun, juga
   setelah bot bangkrut dan mulai baru).
 
+### Dengan Global Bot Activity Manager (server VPS)
+
+Bila runner terhubung ke server VPS (GBAM aktif, lihat `BOT_ACTIVITY.md`), **jadwal sesi di atas tidak lagi dipakai
+runner untuk memutuskan kapan bermain**. Scheduler pusat yang memutuskan (memakai jadwal yang sama sebagai jam
+bangun/tidur, ditambah preferensi kehidupan bot). Runner hanya memanggil `playDay()` selama memegang **lease sesi
+single player** yang sah (`POST /api/sp-runner/activity`), dan melepasnya saat rencana selesai, diminta berhenti
+(bot pindah ke multiplayer), batas harian tercapai, dijeda, atau dihapus. Bot yang sedang main multiplayer dilaporkan
+"Main multiplayer". Runner versi lama (tanpa lease) di server GBAM melihat semua bot dijeda: perbarui ke `sp-bot 1.2`.
+`SP_BOT_RUNNER_ID` (opsional, default hostname) menamai pemilik lease; harus tetap sama antar-restart.
+
 ## Persona & istirahat
 
 Setiap bot punya persona sendiri (`src/multiplayer/shared/spBot.ts`), dari seed acak + template:

@@ -25,6 +25,8 @@ export interface BotDay {
   net: number;
   weather: string;
   upgrades: number;
+  /** Kepuasan rata-rata hari itu (skala 0–100). */
+  satisfaction: number;
 }
 
 export interface BotOptions {
@@ -37,6 +39,8 @@ export interface BotOptions {
   location?: string;
   /** Jalankan tantangan kampung (0.18.0) dengan cara terburuk: tidak pernah menjawab, selalu membayar. */
   challenges?: boolean;
+  /** Efek premium yang aktif setiap hari (0.27.0): Pass, Booster Pass permanen, Booster Pass sementara. */
+  premium?: { pass?: boolean; perms?: import('../../src/config/premiumConfig').BoosterPassKind[]; boosters?: import('../../src/config/premiumConfig').BoosterPassKind[] };
 }
 
 /** Pemain bot sederhana: belanja & masak sesuai perkiraan, jualan, tutup, kadang upgrade. */
@@ -52,6 +56,15 @@ export function runBot(days: number, opts: BotOptions = {}): { ctx: GameContext;
   for (let d = 0; d < days; d++) {
     let s = ctx.store.get();
     if (s.bankrupt) break;
+    if (opts.premium) {
+      const pm = opts.premium;
+      ctx.store.update('uji-premium', (dr) => {
+        dr.premium.passActive = pm.pass === true;
+        dr.premium.perms = [...(pm.perms ?? [])];
+        dr.premium.dayBoosters = { day: dr.calendar.day, kinds: [...(pm.boosters ?? [])] };
+      });
+      ctx.actions.refreshPremium();
+    }
     if (buyUpgrades) {
       for (const u of UPGRADES) {
         s = ctx.store.get();
@@ -140,6 +153,7 @@ export function runBot(days: number, opts: BotOptions = {}): { ctx: GameContext;
       net: report?.netProfit ?? 0,
       weather: s.weather,
       upgrades: s.upgrades.length,
+      satisfaction: report?.avgSatisfaction ?? 0,
     });
     if (s.bankrupt) break;
     ctx.actions.startNextDay();

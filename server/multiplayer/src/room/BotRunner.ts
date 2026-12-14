@@ -38,6 +38,22 @@ export interface BotRow {
   /** 1 = dijeda admin: tidak online sampai dilanjutkan. */
   paused: number;
   memory_json: string | null;
+  /** Sesi global (Global Bot Activity Manager) yang membuat bot online di sini; null di mode lama. */
+  global_session?: string | null;
+}
+
+/**
+ * Mode terkelola (Global Bot Activity Manager, server VPS): room TIDAK memulai sesi bot sendiri. Sesi hanya dimulai
+ * lewat `startManagedSession` setelah scheduler pusat mengunci aktivitas global bot. Room tetap menjalankan tindakan
+ * bot yang sedang online, memutus bot yang lease-nya tidak sah lagi, dan memutus sendiri saat batas sesi tercapai.
+ */
+export interface ManagedRun {
+  /** Apakah sesi global ini masih sah untuk uid di room ini. null = registry tidak terbaca → anggap sah. */
+  valid: ((uid: string, sessionId: string) => boolean) | null;
+  /** Sesi global milik baris bot yang dihapus di putaran ini (pemanggil wajib melepasnya di registry). */
+  orphaned: string[];
+  /** Alarm paling lambat sejauh ini selama ada bot online (untuk memperpanjang lease). */
+  renewEveryMs: number;
 }
 
 /**
@@ -209,7 +225,7 @@ function act(core: RoomCore, sql: SqlLike, row: BotRow, persona: BotPersona, now
  * room (keanggotaan ada di D1). Mengembalikan waktu alarm berikutnya, atau null jika tidak ada bot
  * yang perlu dijadwalkan (tidak ada bot, atau room diarsipkan).
  */
-export function runBots(core: RoomCore, sql: SqlLike, now: number, isAssigned: (uid: string) => boolean, budgetOk: () => boolean = () => true): number | null {
+export function runBots(core: RoomCore, sql: SqlLike, now: number, isAssigned: (uid: string) => boolean, budgetOk: () => boolean = () => true, managed: ManagedRun | null = null): number | null {
   const rows = sql.exec<BotRow>('SELECT * FROM bots').toArray();
   if (core.isArchived()) {
     // Room ditutup: semua pemain diputus, termasuk bot. Alarm dijadwalkan lagi saat room dipulihkan.
@@ -232,6 +248,7 @@ export function runBots(core: RoomCore, sql: SqlLike, now: number, isAssigned: (
     if (!isAssigned(row.uid)) {
       // Slot sudah dilepas (pemain asli masuk room penuh / bot dilarang permanen): bot keluar dan tidak dijadwal lagi.
       endSession(core, sql, row);
+      if (managed && row.global_session) managed.orphaned.push(row.global_session);
       sql.exec('DELETE FROM bots WHERE uid = ?', row.uid);
       continue;
     }
@@ -245,7 +262,10 @@ export function runBots(core: RoomCore, sql: SqlLike, now: number, isAssigned: (
     const banned = core.banOf(row.uid) !== null;
     if (row.session_end > 0 && (banned || now >= row.session_end)) endSession(core, sql, row);
 
-    if (row.session_end === 0 && !banned) {
+    if (managed) {
+      // Online tanpa sesi global (sisa mode lama) atau dengan lease yang tidak sah lagi → keluar.
+      if (row.session_end > 0 && (!row.global_session || (managed.valid && !managed.valid(row.uid, row.global_session)))) endSession(core, sql, row);
+    } else if (row.session_end === 0 && !banned) {
       const s = sessionAt(persona, now);
       if (s) startSession(core, sql, row, s.end, now);
     }
@@ -254,8 +274,8 @@ export function runBots(core: RoomCore, sql: SqlLike, now: number, isAssigned: (
       if (!budgetOk()) return exhausted();
       act(core, sql, row, persona, now);
     }
-    if (row.session_end > 0) consider(Math.min(row.session_end, row.next_tick));
-    else consider(nextSessionStart(persona, now));
+    if (row.session_end > 0) consider(Math.min(row.session_end, row.next_tick, managed ? now + managed.renewEveryMs : Infinity));
+    else if (!managed) consider(nextSessionStart(persona, now));
   }
   return next === null ? null : Math.max(next, now + BOT_ALARM_WINDOW_MS);
 }
@@ -304,6 +324,79 @@ export function kickBot(core: RoomCore, sql: SqlLike, uid: string): boolean {
   if (!row) return false;
   endSession(core, sql, row);
   return true;
+}
+
+// ---------------------------------------------------------------------------------------- mode terkelola (GBAM)
+
+export type ManagedStart = { ok: true } | { ok: false; code: 'not_in_room' | 'archived' | 'paused' | 'banned' };
+
+/**
+ * Buat bot online dengan sesi global yang SUDAH dikunci di registry. Idempotent untuk sesi yang sama.
+ * `hardEnd` = room memutus sendiri bila scheduler tidak mengakhiri sesi sampai waktu ini.
+ */
+export function startManagedSession(core: RoomCore, sql: SqlLike, uid: string, sessionId: string, hardEnd: number, now: number): ManagedStart {
+  const row = sql.exec<BotRow>('SELECT * FROM bots WHERE uid = ?', uid).toArray()[0];
+  if (!row) return { ok: false, code: 'not_in_room' };
+  if (core.isArchived()) return { ok: false, code: 'archived' };
+  if (row.paused) return { ok: false, code: 'paused' };
+  if (core.banOf(uid)) return { ok: false, code: 'banned' };
+  if (row.session_end > 0 && row.global_session === sessionId) {
+    sql.exec('UPDATE bots SET session_end = ? WHERE uid = ?', hardEnd, uid);
+    return { ok: true };
+  }
+  // Sisa sesi lain (tidak mungkin sah: registry hanya mengizinkan satu sesi per bot) → keluar dulu.
+  if (row.session_end > 0) endSession(core, sql, row);
+  sql.exec('UPDATE bots SET global_session = ? WHERE uid = ?', sessionId, uid);
+  row.global_session = sessionId;
+  startSession(core, sql, row, hardEnd, now);
+  return { ok: true };
+}
+
+/**
+ * Buat bot offline bila sesinya `sessionId` (`'*'` = sesi apa pun) dan lepaskan sesi global dari room (pemanggil yang
+ * melepas / mengalihkan kunci di registry). Mengembalikan true bila sesi itu memang ada di room ini.
+ */
+export function endManagedSession(core: RoomCore, sql: SqlLike, uid: string, sessionId: string): boolean {
+  const row = sql.exec<BotRow>('SELECT * FROM bots WHERE uid = ?', uid).toArray()[0];
+  if (!row) return false;
+  const match = sessionId === '*' || row.global_session === sessionId;
+  if (!match) return false;
+  const had = row.session_end > 0 || row.global_session != null;
+  endSession(core, sql, row);
+  sql.exec('UPDATE bots SET global_session = NULL WHERE uid = ?', uid);
+  return had;
+}
+
+export function extendManagedSession(sql: SqlLike, uid: string, sessionId: string, hardEnd: number): boolean {
+  return sql.exec('UPDATE bots SET session_end = ? WHERE uid = ? AND global_session = ? AND session_end > 0', hardEnd, uid, sessionId).rowsWritten > 0;
+}
+
+/** Sesi yang sudah berakhir di room tetapi belum dilepas di registry. */
+export function managedOutbox(sql: SqlLike): { uid: string; sessionId: string }[] {
+  return sql.exec<{ uid: string; global_session: string }>('SELECT uid, global_session FROM bots WHERE global_session IS NOT NULL AND session_end = 0').toArray().map((r) => ({ uid: r.uid, sessionId: r.global_session }));
+}
+
+export function clearManagedSession(sql: SqlLike, uid: string, sessionId: string): void {
+  sql.exec('UPDATE bots SET global_session = NULL WHERE uid = ? AND global_session = ? AND session_end = 0', uid, sessionId);
+}
+
+/** Bot yang online atau masih memegang sesi global (untuk rekonsiliasi & perpanjangan lease). */
+export function managedSessions(sql: SqlLike, now: number): { uid: string; sessionId: string | null; online: boolean }[] {
+  return sql
+    .exec<{ uid: string; global_session: string | null; session_end: number }>('SELECT uid, global_session, session_end FROM bots WHERE session_end > 0 OR global_session IS NOT NULL')
+    .toArray()
+    .map((r) => ({ uid: r.uid, sessionId: r.global_session, online: r.session_end > now }));
+}
+
+/** Persona & status jeda satu bot (untuk decision engine). */
+export function botInfo(sql: SqlLike, uid: string): { persona: BotPersona; paused: boolean } | null {
+  const row = sql.exec<BotRow>('SELECT * FROM bots WHERE uid = ?', uid).toArray()[0];
+  return row ? { persona: parsePersona(row.persona_json), paused: row.paused === 1 } : null;
+}
+
+/** Sesi global yang dipegang satu bot (sebelum barisnya dihapus admin). */
+export function globalSessionOf(sql: SqlLike, uid: string): string | null {
+  return sql.exec<{ global_session: string | null }>('SELECT global_session FROM bots WHERE uid = ?', uid).toArray()[0]?.global_session ?? null;
 }
 
 /** Apakah room punya bot (untuk memastikan alarm terjadwal). */

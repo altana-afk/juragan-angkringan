@@ -624,3 +624,79 @@ atas keputusan pemilik. Yang dipertahankan hanya objek papan billboard di peta s
   skrip `ads:*`/`admin:*`, `VITE_ADS_CONFIG_URL`, proxy `/api/ads`, pengecualian iklan di service worker, `docs/ADS.md`,
   test & e2e iklan. Save tetap v14.
 
+
+## Pembaruan 0.26.0: Tutorial interaktif, Diamond, Hadiah Harian, Toko Premium & QRIS ✅
+
+Dokumentasi lengkap: `docs/premium/README.md` (fitur, file, cara kerja, penyimpanan, migrasi, konfigurasi),
+`docs/premium/QRIS.md` (pembayaran & deployment), `docs/premium/SECURITY.md` (anti-exploit).
+
+- **Tutorial interaktif** (`systems/TutorialSystem.ts`, `ui/TutorialGuide.ts`): 29 langkah dalam 8 tahap (menu, belanja, berjualan, laporan, upgrade & promosi, bank, pesanan online, cabang) + rangkuman. Pemain melakukan aksinya sendiri; tombol/elemen disorot dengan penunjuk; tombol bilah aksi lain diredupkan pada langkah tertentu (Jeda membebaskan). Lanjut, ‹ Kembali, Jeda, Lewati. Progres di `state.tutorial` (save). Ulangi dari Menu. Hadiah Rp100.000 + 30 diamond sekali per profil.
+- **Diamond & Diamond Shop**: profil perangkat terpisah dari save (`premium/ProfileStore.ts`), riwayat transaksi lengkap. Tukar ke kas (3 paket), Debt Eraser (harga = utang ÷ Rp5.000), Mass Food Stock (+5 porsi/menu), Booster Pelanggan/Pendapatan, Lucky Box, inventaris item.
+- **Hadiah Harian**: 7 hari, reset 00.00 WIB, streak putus jika lewat sehari, deteksi jam mundur, waktu server bila tersedia, bonus Pass +50%.
+- **Angkringan Pass**: +45% rombongan, +35% pendapatan menu (dicatat terpisah), +50% hadiah harian, +10 porsi/menu utama & +15 porsi/menu tiap cabang setiap hari game (sekali, dibatasi kapasitas), +12 pesanan online. Satu modul pengubah `premium/modifiers.ts`.
+- **Toko Premium**: tema (mengubah warna UI & cahaya lampu), paket diamond, Pass; QRIS via `server/payments` (Cloudflare Worker + D1 + Midtrans). Belum aktif sampai server di-deploy (`VITE_PAYMENT_API_URL`).
+- **Save v16**: `premium` (status Pass, klaim bonus stok, booster); migrasi v15→v16 memetakan tutorial lama.
+- Semua angka di `src/config/premiumConfig.ts`.
+
+### Verifikasi
+- `tsc` bersih; Vitest 919 test lulus (60 baru: `premium`, `tutorial`, `payments`); `vite build` sukses.
+- `tests/e2e/premium.py`: desktop 31/31 & ponsel 31/31; `smoke.py`, `english.py`, `locations.py` lulus.
+- `tests/e2e/gardi.py`: desktop lulus; ponsel kadang gagal karena ODGJ belum datang dalam batas waktu tunggu (juga terjadi pada build 0.25.0 di lingkungan uji yang sama).
+
+### Catatan
+- Pembayaran sungguhan belum diuji (belum ada kunci Midtrans & server). Diuji dengan gateway tiruan.
+- Leaderboard belum membedakan skor dengan bantuan premium (lihat `docs/premium/SECURITY.md`).
+
+## 0.26.1 — Diamond tersimpan di akun
+
+Laporan Altana (13 Des 2026, setelah uji sandbox Midtrans berhasil): diamond yang dibeli di perangkat A tidak ada di
+perangkat B walau login dengan akun yang sama.
+
+**Penyebab:** saldo diamond hanya di profil perangkat, dan hibah diamond dari server diklaim sekali ke SATU perangkat.
+
+**Perbaikan (rincian: `docs/premium/QRIS.md` bagian 8):**
+- **Dompet akun di server** (`server/payments/src/account.ts`, migrasi `0002_account_wallet.sql`): diamond, item premium,
+  hadiah harian (jam server, sekali per akun per hari), hadiah tutorial (sekali per akun), benih Lucky Box.
+  Diamond dari pembayaran masuk dompet akun sekali. Rute `/v1/account…`; rute klaim lama dibalas 410.
+- **Satu sumber aturan** untuk game & server: `src/premium/ops.ts` (+ `src/premium/lucky.ts`).
+- **Game** (`PremiumService`): mode tamu (profil perangkat) atau mode akun. Mode akun: cek cepat di salinan, kirim
+  operasi dengan kunci idempotensi, efek ke save tepat sekali (`state.premium.appliedOps`), operasi tertunda saat
+  koneksi putus dicek ulang (tidak dikirim ulang), efek gagal → diamond dikembalikan. Pass & tema dari akun.
+  Diamond tamu dipindah sekali ke akun saat pertama login (dibatasi `ACCOUNT_RULES`). Offline: saldo tampil, pemakaian
+  menunggu koneksi; hadiah tutorial yang selesai offline dibayar saat terhubung.
+- **Audit lain:** produk sekali-beli yang QR-nya masih aktif mengembalikan QR yang sama (tidak bayar dua kali);
+  selisih jam server kini dihitung dengan jam yang dipakai dompet; typo `ALLOWED_ORIGINS` (`192.1668…`) di
+  `wrangler.toml` diperbaiki; Diamond Shop menampilkan di mana diamond disimpan (akun / tamu / offline).
+- Angka dari Altana (paket tukar kas 6 pilihan, `diamond_ultimate_v2`, Pass Rp249.000, kapasitas stok gratis ×2,
+  Lucky Box baru, `fetch.bind` di `midtrans.ts`) dipertahankan; test disesuaikan.
+
+### Verifikasi
+- `tsc` bersih; Vitest 946 test lulus (baru: `tests/account.test.ts` 20 test termasuk "beli di A → ada di B",
+  `tests/paymentsD1.test.ts` 6 test SQL di SQLite sungguhan); `vite build` sukses; bundel Worker berjalan tanpa browser.
+- `tests/e2e/premium.py` desktop 31/31 & ponsel 31/31; `smoke.py` & `english.py` lulus.
+
+### Langkah pemasangan
+- `server/payments`: `npm run deploy:sandbox` (menjalankan migrasi 0002 lalu deploy).
+- Belum diuji dengan Midtrans sandbox sungguhan setelah perubahan ini: perlu dicoba ulang (beli di A → login di B).
+
+## 0.27.0 — Cloud save, Booster Pass & Monthly Pass ✅ (14 Des 2026)
+
+Rincian: `docs/premium/RENCANA-0.27.md`, `AKUN-CLOUD-SAVE.md`, `BOOSTER-PASS.md`, `MONTHLY-PASS.md`.
+
+- **Akun & cloud save:** revisi + transaksi Firestore, Kondisi A/B saat menautkan, cadangan & impor atomik, status
+  sinkron 4 kondisi + antrean offline, konflik dua perangkat, hapus akun (catatan pembayaran tetap), rate limit Worker,
+  save v17 (`runId`).
+- **Booster Pass sementara** (Diamond Shop, 1/3/7 hari nyata, 50/145/320 diamond) dan **permanen** (QRIS Rp49rb/49rb/79rb),
+  efek dijumlahkan dari nilai dasar, catatan klaim stok per sumber, booster lama → Booster Pass 1 hari.
+- **Monthly Pass:** season 30 hari (mulai 1 Jan 2027 WIB), 60 level, Free & Paid Track (Rp129.000), poin dari tutup hari
+  (ID unik, maks. 8/hari WIB), klaim atomik di server, masa klaim 7 hari, tema & lencana eksklusif, voucher.
+- Angka poin & level disetel dari simulasi bot (`tools/monthly-pass-sim/hasil.md`).
+
+### Verifikasi
+- `tsc` bersih; Vitest 32 file / 399 test lulus (baru: `tests/cloudSync.test.ts`, `tests/monthlyPass.test.ts`).
+- Belum dijalankan di sini: `vite build`, e2e browser, emulator aturan Firestore (`tools/firestore-rules`).
+
+### Langkah pemasangan
+1. `firebase deploy --only firestore:rules`
+2. `server/payments`: `npm run deploy:sandbox` (migrasi 0003 & 0004 lalu deploy Worker).
+3. Uji: beli Booster Pass, beli Monthly Pass sandbox, tutup beberapa hari game, klaim.

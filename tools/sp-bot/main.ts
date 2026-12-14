@@ -8,14 +8,15 @@
  *   SP_BOT_DATA       folder save & memori bot (default ./data)
  *   SP_BOT_TICK_MS    jeda antarputaran (default 20000)
  *   SP_BOT_DRY_RUN=1  uji coba: leaderboard tidak ditulis, hanya dicetak ke log (tanpa Firebase)
+ *   SP_BOT_RUNNER_ID  identitas pemilik lease aktivitas global (default hostname; harus stabil antar-restart)
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import type { StorageLike } from '../../src/systems/SaveSystem';
-import { SpBotRunner, type BotDisk, type Control, type Leaderboard, type Memory, type RunnerBot, type ScoreDoc } from './runner';
+import { SpBotRunner, type ActivityResponse, type BotDisk, type Control, type Leaderboard, type Memory, type RunnerBot, type ScoreDoc } from './runner';
 
-const VERSION = 'sp-bot 1.1';
+const VERSION = 'sp-bot 1.2';
 
 function env(name: string, fallback?: string): string {
   const v = process.env[name] ?? fallback;
@@ -67,7 +68,8 @@ class HttpControl implements Control {
   private async call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
     const res = await fetch(`${this.base}${path}`, {
       method,
-      headers: { Authorization: `Bearer ${this.secret}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      // X-SP-Runner-Gbam: runner ini memegang lease aktivitas global sebelum bermain (server GBAM menjeda runner lama).
+      headers: { Authorization: `Bearer ${this.secret}`, 'X-SP-Runner-Gbam': '1', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(20_000),
     });
@@ -79,6 +81,9 @@ class HttpControl implements Control {
   }
   async report(body: Parameters<Control['report']>[0]): Promise<void> {
     await this.call('POST', '/api/sp-runner/report', { runner: { version: VERSION, host: hostname() }, ...body });
+  }
+  async activity(body: Parameters<NonNullable<Control['activity']>>[0]): Promise<ActivityResponse> {
+    return this.call<ActivityResponse>('POST', '/api/sp-runner/activity', body);
   }
 }
 
@@ -159,6 +164,7 @@ async function main(): Promise<void> {
     leaderboard: dryRun ? dryRunLeaderboard() : await firestoreLeaderboard(),
     disk: new FileDisk(env('SP_BOT_DATA', './data')),
     log: (msg) => console.log(new Date().toISOString(), msg),
+    runnerId: process.env.SP_BOT_RUNNER_ID || hostname(),
   });
   const tickMs = Math.max(5_000, Number(process.env.SP_BOT_TICK_MS ?? 20_000));
   let lastSync = 0;
@@ -187,6 +193,8 @@ async function main(): Promise<void> {
     }
     await new Promise((r) => setTimeout(r, tickMs));
   }
+  // Lepas sesi single player yang dipegang supaya scheduler pusat tidak menunggu lease habis.
+  await runner.releaseAll('shutdown').catch(() => undefined);
   await runner.flush().catch(() => undefined);
   console.log('berhenti');
 }

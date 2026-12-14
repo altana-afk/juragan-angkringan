@@ -1,7 +1,7 @@
 import type { GameContext } from '../core/GameContext';
 import { storageCapacity, storedUnits } from '../systems/EconomySystem';
 import { maxPortionsPerOrder } from '../systems/CookingSystem';
-import { UPGRADE_CATEGORIES, UPGRADES, describeEffects, effectsOf, upgradeBlockers, type UpgradeCategory } from '../systems/UpgradeSystem';
+import { UPGRADE_CATEGORIES, UPGRADES, describeEffects, effectsOf, upgradeBlockers, upgradePrice, upgradeVoucherDiscount, type UpgradeCategory } from '../systems/UpgradeSystem';
 import { formatRupiah } from '../utils/formatting';
 import { el, setText } from './dom';
 import type { ModalHandle, UIManager } from './UIManager';
@@ -15,6 +15,9 @@ export class UpgradePanel {
   private readonly tabs = el('div', { className: 'tab-row', attrs: { role: 'tablist', 'aria-label': tr('Kategori upgrade') } });
   private readonly list = el('div', { className: 'item-list' });
   private readonly summary = el('p', { className: 'panel-note' });
+  /** Pakai Voucher Upgrade (hadiah Monthly Pass) untuk pembelian berikutnya. */
+  private useVoucher = false;
+  private readonly voucherRow = el('label', { className: 'voucher-toggle' });
 
   constructor(private readonly ctx: GameContext, private readonly ui: UIManager) {}
 
@@ -27,6 +30,7 @@ export class UpgradePanel {
       body: el('div', {
         children: [
           el('p', { className: 'panel-note', text: tr('Investasi dibayar sekali dan langsung berlaku. Gerobak yang lebih baik menaikkan level usaha dan membuka menu spesial.') }),
+          this.voucherRow,
           this.tabs,
           this.list,
         ],
@@ -61,17 +65,31 @@ export class UpgradePanel {
         });
       }),
     );
+    const vouchers = s.premium.vouchers.upgrade;
+    if (vouchers <= 0) this.useVoucher = false;
+    this.voucherRow.hidden = vouchers <= 0;
+    if (vouchers > 0) {
+      const box = el('input', { attrs: { type: 'checkbox', ...(this.useVoucher ? { checked: '' } : {}) } }) as HTMLInputElement;
+      box.onchange = () => {
+        this.useVoucher = box.checked;
+        this.render();
+      };
+      this.voucherRow.replaceChildren(box, el('span', { text: tr('Pakai Voucher Upgrade (punya {n}): potongan untuk pembelian berikutnya', { n: vouchers }) }));
+    }
     this.list.replaceChildren(
       ...UPGRADES.filter((u) => u.category === this.tab).map((u) => {
         const owned = s.upgrades.includes(u.id);
-        const blockers = upgradeBlockers(s, u);
+        const blockers = upgradeBlockers(s, u, this.useVoucher);
         const locked = !owned && blockers.some((b) => !b.startsWith(tr('Kurang {0}', { 0: '' })));
+        const price = upgradePrice(s, u, this.useVoucher);
+        const discounted = !owned && this.useVoucher && upgradeVoucherDiscount(s, u.cost) > 0;
         const btn = el('button', {
           className: `btn ${owned ? 'btn-secondary' : 'btn-primary'} btn-sm`,
-          text: owned ? tr('Terpasang ✓') : formatRupiah(u.cost),
-          attrs: { type: 'button', 'aria-label': owned ? tr('{name} sudah terpasang', { name: u.name }) : tr('Beli {name} seharga {cost}', { name: u.name, cost: formatRupiah(u.cost) }) },
+          text: owned ? tr('Terpasang ✓') : discounted ? tr('{price} (voucher)', { price: formatRupiah(price) }) : formatRupiah(u.cost),
+          attrs: { type: 'button', 'aria-label': owned ? tr('{name} sudah terpasang', { name: u.name }) : tr('Beli {name} seharga {cost}', { name: u.name, cost: formatRupiah(price) }) },
           onClick: () => {
-            const res = this.ctx.actions.buyUpgrade(u.id);
+            const res = this.ctx.actions.buyUpgrade(u.id, this.useVoucher);
+            if (res.ok) this.useVoucher = false;
             this.ctx.notify(res.message, res.ok ? 'success' : 'error');
             if (res.ok) this.ctx.bus.emit('world:rebuild', { inPlace: true });
           },

@@ -1,3 +1,4 @@
+import { BOOSTER_PASS_PRICES, CASH_PACKS, DIAMOND_SHOP, PASS_EFFECTS } from '../config/premiumConfig';
 import { BALANCE_CONFIG } from '../config/balanceConfig';
 import { DEMAND_CONFIG } from '../config/demandConfig';
 import { ECONOMY_CONFIG } from '../config/economyConfig';
@@ -33,7 +34,7 @@ import { fameTier, hasPetCat } from '../systems/ChallengeEventSystem';
  * Bisa dibuka dari menu utama (tanpa save) atau saat bermain (menandai kondisi hari ini).
  */
 
-export type GuideTab = 'panduan' | 'event' | 'cuaca' | 'tantangan' | 'lokasi' | 'pelanggan' | 'menu' | 'upgrade' | 'bank' | 'pencapaian' | 'kontrol';
+export type GuideTab = 'panduan' | 'event' | 'cuaca' | 'tantangan' | 'lokasi' | 'pelanggan' | 'menu' | 'upgrade' | 'bank' | 'premium' | 'pencapaian' | 'kontrol';
 
 export const GUIDE_TABS: readonly { id: GuideTab; label: string }[] = [
   { id: 'panduan', label: tr('📖 Cara main') },
@@ -45,6 +46,7 @@ export const GUIDE_TABS: readonly { id: GuideTab; label: string }[] = [
   { id: 'menu', label: tr('🍚 Menu') },
   { id: 'upgrade', label: tr('🔨 Upgrade') },
   { id: 'bank', label: tr('🏦 Bank & promosi') },
+  { id: 'premium', label: tr('💎 Diamond & hadiah') },
   { id: 'pencapaian', label: tr('🏆 Pencapaian') },
   { id: 'kontrol', label: tr('🎮 Kontrol') },
 ];
@@ -493,6 +495,39 @@ function tabBank(): HTMLElement[] {
   ];
 }
 
+/** Diamond, Diamond Shop, Hadiah Harian, Angkringan Pass (angka dari premiumConfig). */
+function tabPremium(): HTMLElement[] {
+  return [
+    h(tr('Diamond')),
+    p(tr('Mata uang premium, terpisah dari kas. Didapat dari Hadiah Harian, hadiah tutorial (sekali), Lucky Box, atau dibeli di Toko Premium. Ketuk ikon diamond di kanan atas untuk membuka Diamond Shop.')),
+    p(tr('Kalau kamu masuk ke akun, diamond, item, dan hadiah harian tersimpan di akun: saldonya sama di semua perangkat, dan memakainya butuh internet. Tanpa akun, diamond hanya tersimpan di perangkat ini.')),
+    table(
+      [tr('Item'), tr('Harga'), tr('Efek')],
+      [
+        ...CASH_PACKS.map((c) => [tr('Tukar ke kas'), `💎 ${c.diamonds}`, formatRupiah(c.cash)]),
+        [tr('Debt Eraser'), tr('utang ÷ {rate}', { rate: formatRupiah(DIAMOND_SHOP.debtEraserCashPerDiamond) }), tr('Hapus seluruh pinjaman (pokok + bunga). Deposito tetap.')],
+        [tr('Mass Food Stock'), `💎 ${DIAMOND_SHOP.massStockDiamonds}`, tr('+{n} porsi tiap menu terbuka, sampai batas porsi per menu.', { n: DIAMOND_SHOP.massStockPortions })],
+        [tr('Booster Income Pass'), tr('💎 {a} / {b} / {c}', { a: BOOSTER_PASS_PRICES[1], b: BOOSTER_PASS_PRICES[3], c: BOOSTER_PASS_PRICES[7] }), tr('1 / 3 / 7 hari nyata: +20% pendapatan menu, +5% hadiah harian, +5 porsi tiap menu per hari game.')],
+        [tr('Booster Customers Pass'), tr('💎 {a} / {b} / {c}', { a: BOOSTER_PASS_PRICES[1], b: BOOSTER_PASS_PRICES[3], c: BOOSTER_PASS_PRICES[7] }), tr('1 / 3 / 7 hari nyata: +20% rombongan, +5% hadiah harian, +5 porsi tiap menu per hari game.')],
+        [tr('Booster Storage Pass'), tr('💎 {a} / {b} / {c}', { a: BOOSTER_PASS_PRICES[1], b: BOOSTER_PASS_PRICES[3], c: BOOSTER_PASS_PRICES[7] }), tr('1 / 3 / 7 hari nyata: +25% gudang, +20% porsi/masak, +5 kepuasan saat hujan & panas.')],
+        [tr('Lucky Box'), `💎 ${DIAMOND_SHOP.luckyBoxDiamonds}`, tr('Uang kas, diamond, booster, atau paket bahan (acak).')],
+      ],
+    ),
+    h(tr('Hadiah Harian')),
+    list([
+      tr('Satu hadiah per hari kalender, reset pukul 00.00 WIB (bukan hari di dalam game).'),
+      tr('Siklus 7 hari; hari ke-7 berisi Lucky Box spesial. Melewatkan satu hari memulai lagi dari Hari 1.'),
+      tr('Uang masuk ke kas permainan yang sedang dibuka; item disimpan di tab Item Diamond Shop.'),
+    ]),
+    h(tr('Angkringan Pass')),
+    list([
+      tr('+{n}% rombongan pelanggan dan +{r}% pendapatan menu (bonus dicatat terpisah di laporan).', { n: PASS_EFFECTS.customerGroupBonus * 100, r: PASS_EFFECTS.revenueBonus * 100 }),
+      tr('+{n} porsi tiap menu di angkringan utama dan +{b} di tiap cabang yang buka, sekali setiap pergantian hari game.', { n: PASS_EFFECTS.mainStockPerMenu, b: PASS_EFFECTS.branchStockPerMenu }),
+      tr('+{n} pesanan online per hari dan +{d}% hadiah harian. Berlaku permanen.', { n: PASS_EFFECTS.onlineOrdersBonus, d: PASS_EFFECTS.dailyRewardBonus * 100 }),
+    ]),
+  ];
+}
+
 function tabPencapaian(state: Readonly<GameState> | null): HTMLElement[] {
   const got = state ? ACHIEVEMENTS.filter((a) => state.achievements[a.id] !== undefined).length : 0;
   return [
@@ -618,6 +653,8 @@ export function renderGuideTab(tab: GuideTab, catalog: Catalog, state: Readonly<
       return tabUpgrade(state);
     case 'bank':
       return tabBank();
+    case 'premium':
+      return tabPremium();
     case 'pencapaian':
       return tabPencapaian(state);
     case 'kontrol':

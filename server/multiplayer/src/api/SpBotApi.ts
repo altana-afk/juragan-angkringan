@@ -22,6 +22,7 @@ import {
   type SpBotPersona,
   type SpBotReport,
 } from '../../../../src/multiplayer/shared/spBot';
+import type { BotActivityManager } from '../bot/activity/manager';
 import { HttpError, json, readJson } from '../http';
 import type { LobbyStore, SpBotRow } from '../lobby/LobbyStore';
 
@@ -71,6 +72,8 @@ export class SpBotApi {
       /** SP_BOT_SECRET; kosong = runner tidak bisa masuk. */
       runnerSecret: string;
       adminLog: (entry: { at: number; adminUid: string; targetUid: string | null; action: string; detail?: unknown }) => Promise<void>;
+      /** Global Bot Activity Manager (VPS). Tanpa ini runner memakai jadwal lama (Cloudflare). */
+      activity?: BotActivityManager | null;
     },
   ) {}
 
@@ -135,6 +138,7 @@ export class SpBotApi {
     const row = await this.requireBot(id);
     if (row.status === 'deleting') throw new HttpError(409, 'conflict', 'Bot sedang dihapus.');
     await this.deps.store.updateSpBot(id, { status: body.paused ? 'paused' : 'active' }, this.deps.now());
+    if (!body.paused) await this.deps.activity?.store.wake('sp_id', id, this.deps.now());
     await this.deps.adminLog({ at: this.deps.now(), adminUid, targetUid: id, action: body.paused ? 'sp_bot_pause' : 'sp_bot_resume' });
     return json({ ok: true });
   }
@@ -157,6 +161,8 @@ export class SpBotApi {
     }
     const now = this.deps.now();
     await this.deps.store.updateSpBot(id, { personaJson: JSON.stringify(persona) }, now);
+    // Jadwal bisa berubah: bot yang sedang istirahat memutuskan ulang segera (GBAM).
+    await this.deps.activity?.store.wake('sp_id', id, now);
     await this.deps.adminLog({ at: now, adminUid, targetUid: id, action: 'sp_bot_persona' });
     return json({ ok: true, bot: view((await this.deps.store.spBot(id))!, now) });
   }
@@ -186,13 +192,103 @@ export class SpBotApi {
     if (secret.length < 32 || !sameSecret(given, secret)) throw new HttpError(404, 'not_found', 'Alamat API tidak dikenal.');
     if (req.method === 'GET' && path === '/api/sp-runner/bots') {
       const rows = await this.deps.store.spBots();
+      const act = this.deps.activity;
+      const states = act ? new Map((await act.store.all()).filter((x) => x.sp_id).map((x) => [x.sp_id!, x])) : null;
+      // Runner lama (tanpa dukungan lease) akan bermain dengan jadwalnya sendiri dan bisa melanggar eksklusivitas:
+      // selama GBAM aktif, runner yang tidak menyatakan dukungan lease melihat semua bot dijeda (tidak bermain).
+      const legacyRunner = act !== null && act !== undefined && req.headers.get('X-SP-Runner-Gbam') !== '1';
       return json({
         serverNow: this.deps.now(),
-        bots: rows.map((r) => ({ id: r.id, firebaseUid: r.firebase_uid, username: r.username, status: r.status, persona: normalizeSpPersona(JSON.parse(r.persona_json) as SpBotPersona) })),
+        // gbam = runner wajib memegang lease aktivitas global sebelum memainkan satu hari permainan.
+        gbam: !!act,
+        leaseMs: act?.cfg.spLeaseMs ?? null,
+        bots: rows.map((r) => {
+          const st = states?.get(r.id);
+          return {
+            id: r.id,
+            firebaseUid: r.firebase_uid,
+            username: r.username,
+            status: legacyRunner && r.status === 'active' ? 'paused' : r.status,
+            persona: normalizeSpPersona(JSON.parse(r.persona_json) as SpBotPersona),
+            ...(states
+              ? {
+                  activity: st
+                    ? {
+                        mode: st.activity_mode,
+                        status: st.activity_status,
+                        roomId: st.active_room_id,
+                        // Sesi hanya diberikan bila memang sesi single player (runner tidak bisa menyentuh sesi lain).
+                        sessionId: st.activity_mode === 'SINGLE_PLAYER' ? st.session_id : null,
+                        owner: st.activity_mode === 'SINGLE_PLAYER' ? st.owner : null,
+                        plannedEnd: st.activity_mode === 'SINGLE_PLAYER' ? st.planned_end : null,
+                        leaseExpiresAt: st.activity_mode === 'SINGLE_PLAYER' ? st.session_expires_at : null,
+                        endRequested: st.end_requested_at !== null,
+                      }
+                    : { mode: 'IDLE', status: 'idle', roomId: null, sessionId: null, owner: null, plannedEnd: null, leaseExpiresAt: null, endRequested: false },
+                }
+              : {}),
+          };
+        }),
       });
     }
     if (req.method === 'POST' && path === '/api/sp-runner/report') return this.report(req);
+    if (req.method === 'POST' && path === '/api/sp-runner/activity') return this.activity(req);
     throw new HttpError(404, 'not_found', 'Alamat API tidak dikenal.');
+  }
+
+  /**
+   * Lease aktivitas global untuk runner single player: mulai (ambil sesi pending), perpanjang, lepas.
+   * Semua operasi menyebut session_id; sesi harus milik bot sp yang sama, dan (kecuali sesi pending "sp:*")
+   * milik runner ini. Runner lain / proses lama ditolak.
+   */
+  private async activity(req: Request): Promise<Response> {
+    const act = this.deps.activity;
+    if (!act) throw new HttpError(409, 'conflict', 'Global Bot Activity Manager tidak aktif di server ini.');
+    type Item = { id?: unknown; sessionId?: unknown; reason?: unknown };
+    const body = await readJson<{ runnerId?: unknown; start?: Item[]; renew?: Item[]; release?: Item[] }>(req);
+    const runnerId = typeof body.runnerId === 'string' && /^[A-Za-z0-9_.:-]{1,60}$/.test(body.runnerId) ? body.runnerId : null;
+    if (!runnerId) throw new HttpError(400, 'bad_request', 'runnerId tidak valid.');
+    const owner = `sp:${runnerId}`;
+    const store = act.store;
+    const now = this.deps.now();
+    const lease = act.cfg.spLeaseMs;
+    const list = (x: unknown): { id: string; sessionId: string; reason: string }[] =>
+      (Array.isArray(x) ? x : [])
+        .slice(0, SP_BOT_TOTAL_MAX)
+        .filter((i: Item) => typeof i?.id === 'string' && typeof i.sessionId === 'string')
+        .map((i: Item) => ({ id: i.id as string, sessionId: i.sessionId as string, reason: typeof i.reason === 'string' ? i.reason : 'planned' }));
+    type Out = { id: string; sessionId: string; ok: boolean; code?: string; leaseExpiresAt?: number | null; plannedEnd?: number | null; endRequested?: boolean };
+    const view = (id: string, sessionId: string, row: { session_expires_at: number | null; planned_end: number | null; end_requested_at: number | null } | null, code?: string): Out =>
+      row ? { id, sessionId, ok: true, leaseExpiresAt: row.session_expires_at, plannedEnd: row.planned_end, endRequested: row.end_requested_at !== null } : { id, sessionId, ok: false, code: code ?? 'lost' };
+    const owned = async (id: string, sessionId: string) => {
+      const st = await store.bySession(sessionId);
+      return st && st.sp_id === id && st.activity_mode === 'SINGLE_PLAYER' ? st : null;
+    };
+    const out = { start: [] as Out[], renew: [] as Out[], release: [] as Out[] };
+    for (const it of list(body.start)) {
+      const st = await owned(it.id, it.sessionId);
+      if (!st) {
+        out.start.push(view(it.id, it.sessionId, null, 'not_single_player'));
+        continue;
+      }
+      const row = await store.start(it.sessionId, owner, now, lease);
+      if (row && st.activity_status === 'pending') await store.record({ event: 'BOT_SP_STARTED', at: now, botId: st.bot_id, sessionId: it.sessionId, mode: 'SINGLE_PLAYER', reason: st.last_reason ?? undefined, detail: { runner: runnerId, plannedEnd: row.planned_end } });
+      if (!row) await store.reject(st.bot_id, now, 'SINGLE_PLAYER', null, 'sp_start_not_owner', st);
+      out.start.push(view(it.id, it.sessionId, row, 'not_owner'));
+    }
+    for (const it of list(body.renew)) {
+      const st = await owned(it.id, it.sessionId);
+      out.renew.push(view(it.id, it.sessionId, st ? await store.renew(it.sessionId, owner, now, lease) : null));
+    }
+    const reasons = new Set(['planned', 'requested', 'daily_limit', 'paused', 'deleting', 'shutdown', 'error']);
+    for (const it of list(body.release)) {
+      const st = await owned(it.id, it.sessionId);
+      const reason = reasons.has(it.reason) ? it.reason : 'planned';
+      const row = st ? await store.release(it.sessionId, now, reason === 'requested' && st.next_plan_json ? 'switch' : reason, now, { owner }) : null;
+      if (row && st?.next_plan_json) await store.setDecision(st.bot_id, now, st.last_reason ?? 'Lanjut sesuai rencana.', JSON.parse(st.next_plan_json), now, null);
+      out.release.push(row ? { id: it.id, sessionId: it.sessionId, ok: true } : { id: it.id, sessionId: it.sessionId, ok: false, code: 'lost' });
+    }
+    return json({ serverNow: now, leaseMs: lease, ...out });
   }
 
   private async report(req: Request): Promise<Response> {

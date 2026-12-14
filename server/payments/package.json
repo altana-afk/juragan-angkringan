@@ -1,0 +1,15 @@
+{
+  "name": "juragan-angkringan-payments",
+  "private": true,
+  "type": "module",
+  "description": "Server pembayaran QRIS (Midtrans) Juragan Angkringan: Cloudflare Worker + D1. Terpisah dari game dan dari server Multiplayer.",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8790",
+    "db:migrate:local": "wrangler d1 migrations apply juragan_payments_sandbox --local",
+    "deploy:sandbox": "wrangler d1 migrations apply juragan_payments_sandbox --remote && wrangler deploy",
+    "deploy:production": "wrangler d1 migrations apply juragan_payments_prod --remote --env production && wrangler deploy --env production"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  }
+}

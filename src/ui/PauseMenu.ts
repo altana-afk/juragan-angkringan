@@ -1,6 +1,7 @@
 import { showAchievements } from './AchievementsPanel';
 import type { AudioSystem } from '../audio/AudioSystem';
 import { openAudioSettings } from './AudioSettingsPanel';
+import { openAccountPanel, syncStatusLabel } from './AccountPanel';
 import type { GameContext } from '../core/GameContext';
 import { el, type UIComponent } from './dom';
 import type { ModalHandle, UIManager } from './UIManager';
@@ -69,11 +70,22 @@ export class PauseMenu implements UIComponent {
           },
         },
         {
+          label: tr('💎 Diamond & Toko'),
+          onClick: () => {
+            this.ctx.bus.emit('ui:open-panel', { panel: 'diamond' });
+            return false;
+          },
+        },
+        {
           label: tr('Panduan & Info'),
           onClick: () => {
             this.ctx.bus.emit('ui:open-panel', { panel: 'guide' });
             return false;
           },
+        },
+        {
+          label: tr('Ulangi tutorial'),
+          onClick: () => this.confirmTutorial(),
         },
         {
           label: tr('Pencapaian'),
@@ -82,6 +94,17 @@ export class PauseMenu implements UIComponent {
             return false;
           },
         },
+        ...(this.ctx.cloud?.available
+          ? [
+              {
+                label: this.ctx.cloud.user ? tr('Akun · {0}', { 0: syncStatusLabel(this.ctx.cloud) }) : tr('Akun & simpan di awan'),
+                onClick: () => {
+                  if (this.ctx.cloud) openAccountPanel(this.ui, this.ctx.cloud);
+                  return false;
+                },
+              },
+            ]
+          : []),
         {
           label: tr('Pengaturan'),
           onClick: () => {
@@ -100,6 +123,26 @@ export class PauseMenu implements UIComponent {
         this.ctx.bus.emit('ui:pause-menu-closed');
       },
     });
+  }
+
+  /** Ulangi tutorial dari awal (menu bantuan). Hadiah tidak diberikan lagi jika sudah pernah diterima. */
+  private confirmTutorial(): boolean {
+    this.ui.openModal({
+      title: tr('Ulangi tutorial?'),
+      body: tr('Mbok Darmi akan memandu lagi dari tahap menu masakan. Langkah yang sudah kamu kerjakan hari ini dilewati otomatis.'),
+      actions: [
+        { label: tr('Batal') },
+        {
+          label: tr('Ulangi'),
+          variant: 'primary',
+          onClick: () => {
+            this.modal?.close();
+            this.ctx.actions.restartTutorial();
+          },
+        },
+      ],
+    });
+    return false;
   }
 
   private confirmExit(): boolean {

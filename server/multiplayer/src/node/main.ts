@@ -19,6 +19,8 @@ import { FirebaseVerifier } from '../auth/identity';
 import { firestoreUsernameFetcher } from '../auth/username';
 import { ConfigError, parseConfig } from '../config';
 import { LobbyStore } from '../lobby/LobbyStore';
+import { BotActivityManager, DEFAULT_GBAM_CONFIG } from '../bot/activity/manager';
+import { BotActivityStore } from '../bot/activity/registry';
 import { PendingUpgrade, RoomManager } from './rooms';
 import { LobbyDb, openDb } from './sqlite';
 
@@ -76,7 +78,20 @@ function serverInfo(): AdminServerInfo {
   return { platform: 'vps', rewind: false, startedAt, runtime: `Node ${process.version}`, backup };
 }
 
-const rooms = new RoomManager({ dataDir, lobby: lobbyDb, env });
+// Global Bot Activity Manager: satu scheduler pusat untuk semua bot (SP & MP). BOT_ACTIVITY_MANAGER=off → perilaku lama
+// (jadwal per room), hanya untuk darurat; jangan dinyalakan/dimatikan bolak-balik tanpa restart.
+const gbamEnabled = (env.BOT_ACTIVITY_MANAGER ?? 'on').trim().toLowerCase() !== 'off';
+const envMs = (name: string, fallback: number, min: number) => {
+  const v = Number(env[name]);
+  return Number.isFinite(v) && v >= min ? v : fallback;
+};
+const gbamCfg = {
+  tickMs: envMs('BOT_ACTIVITY_TICK_MS', DEFAULT_GBAM_CONFIG.tickMs, 10_000),
+  maxBotsPerRoom: envMs('BOT_ACTIVITY_MAX_BOTS_PER_ROOM', DEFAULT_GBAM_CONFIG.maxBotsPerRoom, 1),
+};
+const activityStore = gbamEnabled ? new BotActivityStore(lobbyDb) : null;
+const rooms = new RoomManager({ dataDir, lobby: lobbyDb, env, activity: activityStore ? { store: activityStore, leaseMs: DEFAULT_GBAM_CONFIG.mpLeaseMs } : null });
+const botActivity = activityStore ? new BotActivityManager(activityStore, rooms.directory(), gbamCfg) : null;
 const verifier = config.authMode === 'firebase' ? new FirebaseVerifier(config.firebaseProjectId) : null;
 const api = new LobbyApi({
   config,
@@ -88,6 +103,7 @@ const api = new LobbyApi({
   },
   fetchUsername: firestoreUsernameFetcher(config.firebaseProjectId),
   serverInfo,
+  botActivity,
 });
 
 // ---------------------------------------------------------------------------
@@ -243,15 +259,27 @@ function scheduleCron(): void {
 
 const boot = rooms.start();
 scheduleCron();
-server.listen(port, host, () => {
-  console.log('listening', { host, port, dataDir, environment: config.environment, authMode: config.authMode, roomsLoaded: boot.loaded, roomsWithAlarm: boot.withAlarm });
-});
+// Rekonsiliasi registry ↔ room SEBELUM menerima koneksi: bot yang tercatat online tanpa lease sah (sisa crash)
+// dibuat offline, lease tanpa sesi room dilepas. Setelah itu scheduler pusat berjalan.
+const ready = botActivity
+  ? botActivity
+      .reconcile(Date.now())
+      .then((r) => console.log('gbam_reconciled', r))
+      .catch((e) => console.error('gbam_reconcile_failed', e))
+      .finally(() => botActivity.start())
+  : Promise.resolve();
+void ready.then(() =>
+  server.listen(port, host, () => {
+    console.log('listening', { host, port, dataDir, environment: config.environment, authMode: config.authMode, roomsLoaded: boot.loaded, roomsWithAlarm: boot.withAlarm, botActivityManager: gbamEnabled });
+  }),
+);
 
 async function shutdown(signal: string): Promise<void> {
   if (stopping) return;
   stopping = true;
   console.log('shutdown', signal, rooms.stats());
   clearInterval(pinger);
+  botActivity?.stop();
   if (cronTimer) clearTimeout(cronTimer);
   server.close();
   const force = setTimeout(() => process.exit(1), 10_000);

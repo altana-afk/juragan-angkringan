@@ -24,9 +24,13 @@ CLUES = ['gardi_warung', 'gardi_foto', 'gardi_kebakaran', 'gardi_resep']
 
 
 async def close_modals(page):
+    # Hadiah Harian (0.26.0) bisa muncul sendiri sekali per sesi: tutup tanpa mengklaim.
+    if await page.is_visible('.sheet-daily .modal-close'):
+        await page.click('.sheet-daily .modal-close')
+        await page.wait_for_timeout(300)
     for _ in range(5):
-        if await page.is_visible('.modal .btn-primary'):
-            await page.click('.modal .btn-primary')
+        if await page.is_visible('.modal .btn-primary:not([disabled])'):
+            await page.click('.modal .btn-primary:not([disabled])')
             await page.wait_for_timeout(300)
 
 

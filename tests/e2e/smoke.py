@@ -39,7 +39,9 @@ async def flow(browser, name, viewport, mobile):
     checks['changelog_titik_hilang'] = not await page.is_visible('.changelog-dot')
     await click('text=Mulai Bermain'); await page.wait_for_selector('.action-bar'); await page.wait_for_timeout(900)
     base = await page.evaluate(PROBE)
-    checks['tutorial_tampil'] = await page.is_visible('.tutorial-coach.is-visible')
+    checks['tutorial_tampil'] = await page.is_visible('.tut-layer.is-visible .tut-card')
+    # Uji ini menjalankan alurnya sendiri: panduan dijeda (tombol lain tidak lagi dibatasi).
+    await click('.tut-link:has-text("Jeda")'); await page.wait_for_timeout(200)
     # Kabar Kampung (cerita): panel bisa dibuka dari HUD dan ditutup
     await click('.hud-story'); await page.wait_for_selector('.sheet-story')
     checks['kabar_kampung'] = await page.locator('.sheet-story [data-tab]').count() >= 3

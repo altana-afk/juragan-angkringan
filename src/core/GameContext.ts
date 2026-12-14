@@ -8,6 +8,8 @@ import { EventBus } from './EventBus';
 import type { GameEvents } from './GameEvents';
 import { GameStore } from './GameStore';
 import { tr } from '../i18n/i18n';
+import { PremiumService } from '../premium/PremiumService';
+import { portionsTotal } from '../premium/freeStock';
 
 const AUTOSAVE_DELAY_MS = 1500;
 /** Perubahan dengan alasan ini tidak memicu autosave. */
@@ -23,12 +25,16 @@ export class GameContext {
   readonly catalog: Catalog;
   readonly actions: GameActions;
   readonly saves: SaveSystem;
+  /** Diamond, hadiah harian, item, kepemilikan (profil perangkat, terpisah dari save). */
+  readonly premium: PremiumService;
   /** False jika browser tidak mengizinkan LocalStorage (progres hanya bertahan selama tab terbuka). */
   readonly persistentStorage: boolean;
   /** Autosave hanya aktif selama sesi permainan berlangsung (bukan di menu utama). */
   private autosaveEnabled = false;
   /** Akun & simpan di awan (diisi di main.ts; null jika Firebase belum diatur). */
   cloud: import('../cloud/CloudSync').CloudSync | null = null;
+  /** Server pembayaran QRIS (diisi di main.ts; null jika VITE_PAYMENT_API_URL kosong). */
+  payments: import('../premium/payments/PaymentClient').PaymentSync | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private warnedSaveFailure = false;
 
@@ -44,9 +50,30 @@ export class GameContext {
         for (const r of recipes) this.notify(tr('Menu baru terbuka: {name}!', { name: r.name }), 'success', 4500);
       },
       (notice) => this.bus.emit('story:notice', notice),
+      (stock) => {
+        const branches = Object.keys(stock.branches).length;
+        this.notify(
+          branches
+            ? tr('🎟️ Bonus premium: +{portions} porsi gratis untuk angkringan utama & {branches} cabang.', { portions: portionsTotal(stock), branches })
+            : tr('🎟️ Bonus premium: +{portions} porsi gratis di papan Siap Dijual.', { portions: portionsTotal(stock) }),
+          'success',
+          4500,
+        );
+      },
+      () => this.premium?.activeBoosterPassesNow() ?? [],
     );
+    this.premium = new PremiumService(detected.storage, {
+      store: this.store,
+      catalog: this.catalog,
+      running: () => this.autosaveEnabled,
+      refreshGame: () => this.actions.refreshPremium(),
+      notify: (message, kind) => this.notify(message, kind, 5000),
+    });
+    this.premium.profile.onChange((_p, reason) => this.bus.emit('profile:changed', { reason }));
     this.bus.on('state:changed', ({ reason, state }) => {
       if (this.autosaveEnabled && !NO_AUTOSAVE_REASONS.has(reason)) this.scheduleSave();
+      // Monthly Pass: satu event penutupan hari (laporan harian final) → satu penutupan hari dikirim ke server.
+      if (this.autosaveEnabled && reason === 'tutup' && state.lastReport && state.phase === 'evaluasi') this.premium.queueSettlement(state);
       // Pencapaian diperiksa setelah setiap perubahan (hanya saat sesi bermain).
       if (this.autosaveEnabled && reason !== 'pencapaian' && !state.bankrupt && hasNewAchievement(state)) {
         queueMicrotask(() => {
@@ -76,6 +103,7 @@ export class GameContext {
       });
     }
     this.autosaveEnabled = true;
+    this.premium.syncSave();
     this.saveNow();
   }
 
@@ -88,6 +116,8 @@ export class GameContext {
       this.store.replace(state, 'load');
       this.actions.syncUnlocks();
       this.autosaveEnabled = true;
+      // Status Pass di save selalu disamakan dengan kepemilikan di profil (save yang diedit tidak memberi Pass).
+      this.premium.syncSave();
       return { ok: true };
     } catch (error) {
       if (error instanceof SaveError) return { ok: false, message: error.message };

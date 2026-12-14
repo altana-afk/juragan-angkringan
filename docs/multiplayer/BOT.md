@@ -267,3 +267,13 @@ lalu memasukkannya ke banyak room tanpa konfigurasi ulang. Bot storage memakai u
   - `spendShare`: bagian saldo untuk belanja bahan per giliran (sebelumnya tetap 30%).
 - 16 template baru di kelompok *Kehidupan sehari-hari* (mahasiswa, pelajar, ibu rumah tangga, pensiunan, shift
   malam, pemain akhir pekan, cek sebentar, ketagihan, sering ditinggal, musiman, pedagang pasar subuh, dll.).
+
+## 2026-12-08 — Global Bot Activity Manager (VPS)
+
+Di server VPS, room tidak lagi memutuskan sendiri kapan bot online. Satu scheduler pusat (`BOT_ACTIVITY.md`) memilih
+untuk setiap bot: istirahat, single player, atau multiplayer di **satu** room, dan bot bisa pindah ke room lain
+(keanggotaan atau room baru tanpa password yang masih ada slot) atas keputusannya sendiri. Room berjalan dalam mode
+terkelola: hanya menjalankan sesi yang diberi scheduler (`startBotSession`), memperpanjang lease, dan melepas kunci
+lewat outbox saat sesi berakhir (batas sesi, kick, larangan, jeda, arsip, bot dikeluarkan). Strategi, persona, dan
+jalur perintah bot di room tidak berubah. Jadwal `sessionAt(persona)` tetap dipakai sebagai jam bangun/tidur.
+Di Cloudflare (tanpa GBAM) perilaku lama tetap berlaku.
