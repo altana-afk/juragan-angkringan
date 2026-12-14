@@ -83,6 +83,7 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
     <button class="tab active" data-tab="overview" type="button">Ringkasan</button>
     <button class="tab" data-tab="player" type="button">Pemain</button>
     <button class="tab" data-tab="offers" type="button">Penawaran</button>
+    <button class="tab" data-tab="mail" type="button">Kotak Surat</button>
     <button class="tab" data-tab="seasons" type="button">Hadiah season</button>
     <button class="tab" data-tab="sql" type="button">Konsol SQL</button>
     <button class="tab" data-tab="logs" type="button">Log admin</button>
@@ -115,6 +116,7 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
       </section>
     </div>
     <div id="tab-offers" class="hidden"></div>
+    <div id="tab-mail" class="hidden"></div>
     <div id="tab-logs" class="hidden"></div>
     <div id="tab-seasons" class="hidden"></div>
   </main>
@@ -171,8 +173,9 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
   document.querySelectorAll('nav .tab').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
   function showTab(id) {
     document.querySelectorAll('nav .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === id));
-    ['overview', 'player', 'offers', 'seasons', 'sql', 'logs'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== id));
+    ['overview', 'player', 'offers', 'mail', 'seasons', 'sql', 'logs'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== id));
     if (id === 'offers') act(loadOffers);
+    if (id === 'mail') act(loadMail);
     if (id === 'overview') act(loadOverview);
     if (id === 'logs') act(loadLogs);
     if (id === 'seasons') act(loadSeasons);
@@ -392,9 +395,10 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
   function numField(i, f, label, value) {
     return '<label>' + esc(label) + '<input type="number" min="1" step="1" data-ci="' + i + '" data-f="' + f + '" value="' + esc(value) + '"></label>';
   }
-  function renderOfferRows() {
+  /** Satu baris isi hadiah (dipakai Penawaran, Kotak Surat, Kode Redeem). */
+  function contentRowHtml(c, i) {
     const L = offerCat.limits;
-    $('#offerRows').innerHTML = offerRows.map((c, i) => {
+    {
       let fields = '';
       if (c.kind === 'diamonds') fields = numField(i, 'amount', 'Jumlah diamond (maks ' + Number(L.maxDiamonds).toLocaleString('id-ID') + ')', c.amount);
       if (c.kind === 'cash') fields = numField(i, 'amount', 'Uang kas Rp (maks ' + Number(L.maxCash).toLocaleString('id-ID') + ')', c.amount);
@@ -402,8 +406,27 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
       if (c.kind === 'item') fields = selectField(i, 'item', 'Item', c.item, offerCat.items.map((x) => [x, x])) + numField(i, 'qty', 'Jumlah (1–' + L.maxQty + ')', c.qty);
       if (c.kind === 'theme') fields = selectField(i, 'themeId', 'Tema yang sudah ada di game', c.themeId, offerCat.themes.map((t) => [t.id, t.name + ' (' + t.category + ')']));
       return '<div class="row offer-row">' + selectField(i, 'kind', 'Jenis', c.kind, KINDS) + fields + '<button type="button" class="danger" data-rm="' + i + '">Hapus</button></div>';
-    }).join('') || '<p class="muted">Belum ada isi. Tambahkan minimal 1.</p>';
+    }
+  }
+  function renderOfferRows() {
+    $('#offerRows').innerHTML = offerRows.map(contentRowHtml).join('') || '<p class="muted">Belum ada isi. Tambahkan minimal 1.</p>';
     renderOfferPreview();
+  }
+  /** Editor isi hadiah mandiri (Kotak Surat, Kode Redeem): daftar rows diubah langsung. */
+  function contentsEditor(holder, rows, emptyText, onChange) {
+    const draw = () => { holder.innerHTML = rows.map(contentRowHtml).join('') || '<p class="muted">' + esc(emptyText) + '</p>'; onChange(); };
+    holder.oninput = (e) => {
+      const t = e.target;
+      if (t.dataset && t.dataset.ci !== undefined && t.dataset.f !== 'kind') {
+        const c = rows[Number(t.dataset.ci)];
+        c[t.dataset.f] = ['amount', 'days', 'qty'].includes(t.dataset.f) ? (t.value === '' ? '' : Number(t.value)) : t.value;
+        onChange();
+      }
+    };
+    holder.onchange = (e) => { const t = e.target; if (t.dataset && t.dataset.f === 'kind') { rows[Number(t.dataset.ci)] = defaultContent(t.value); draw(); } };
+    holder.onclick = (e) => { const t = e.target; if (t.dataset && t.dataset.rm !== undefined) { rows.splice(Number(t.dataset.rm), 1); draw(); } };
+    draw();
+    return { add: () => { if (rows.length >= offerCat.limits.maxContents) return toast('Isi maksimal ' + offerCat.limits.maxContents + '.', true); rows.push(defaultContent('diamonds')); draw(); } };
   }
   function readOfferForm(mode) {
     const f = $('#offerForm');
@@ -509,6 +532,83 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
       '</section>';
     bindUidLinks($('#offerBuyers'));
     $('#offerBuyers').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return d;
+  }
+
+  // ---------------- Kotak Surat (0.29.0)
+  let mailRows = [];
+  function mailStatus(m, now) {
+    if (m.broken) return '<span class="pill bad">rusak</span>';
+    if (m.revokedAt) return '<span class="pill">ditarik</span>';
+    if (m.startsAt > now) return '<span class="pill">terjadwal</span>';
+    if (m.expiresAt !== null && m.expiresAt <= now) return '<span class="pill">kedaluwarsa</span>';
+    return '<span class="pill good">aktif</span>';
+  }
+  async function loadMail() {
+    const d = await api('/v1/admin/mail');
+    offerCat = d.catalog;
+    const ML = d.catalog.mail;
+    const now = d.now;
+    const rows = d.mail.map((m) => '<tr><td><b>' + esc(m.title ? m.title.id : m.id) + '</b><div class="mono muted">' + esc(m.id) + '</div></td>' +
+      '<td>' + (m.audience === 'all' ? 'Semua akun' + (m.newAccounts ? '' : ' <span class="muted">(yang sudah ada)</span>') : esc(m.targets) + ' UID') + '</td>' +
+      '<td>' + (m.contents.length ? m.contents.map((c) => esc(contentText(c))).join('<br>') : '<span class="muted">pengumuman</span>') + '</td>' +
+      '<td class="muted">' + fmtTime(m.startsAt) + ' → ' + (m.expiresAt === null ? 'tanpa batas' : fmtTime(m.expiresAt)) + '</td>' +
+      '<td>' + mailStatus(m, now) + '</td><td>' + esc(m.read) + '</td><td>' + (m.contents.length ? esc(m.claimed) : '–') + '</td>' +
+      '<td><div class="row" style="gap:6px">' + (m.audience === 'uids' ? '<button type="button" data-mtargets="' + esc(m.id) + '">Penerima</button>' : '') +
+      (m.revokedAt ? '' : '<button type="button" class="danger" data-mrevoke="' + esc(m.id) + '">Tarik</button>') + '</div></td></tr>').join('');
+    $('#tab-mail').innerHTML =
+      '<section class="card"><h2>Kirim surat</h2>' +
+      '<p class="muted">Surat tampil di Kotak Surat game. Hadiah diklaim pemain yang login (sekali per akun). Teks ditampilkan apa adanya (HTML tidak dijalankan). Surat yang ditarik hilang dari kotak surat; hadiah yang sudah diklaim tetap. Surat sistem season (berakhir, dimulai, hadiah season lalu) dibuat otomatis, tidak perlu dikirim dari sini. Panduan: <span class="mono">docs/premium/KOTAK-SURAT-REDEEM.md</span>.</p>' +
+      '<form id="mailForm" style="display:flex;flex-direction:column;gap:12px">' +
+      '<div class="row"><label>Penerima<select name="audience"><option value="all">Semua akun</option><option value="uids">Daftar UID</option></select></label>' +
+      '<label id="mailNewWrap"><span><input type="checkbox" name="newAccounts" checked> Akun yang dibuat setelah dikirim juga menerima</span></label></div>' +
+      '<label id="mailUidsWrap" class="hidden">Daftar UID (tempel; pisahkan dengan baris baru, spasi, atau koma; maks ' + esc(ML.targets) + ')<textarea name="uids" class="mono" style="min-height:90px"></textarea></label>' +
+      '<div class="row"><label>Judul (Indonesia)<input name="titleId" maxlength="' + esc(ML.title) + '" required></label><label>Judul (Inggris, boleh kosong)<input name="titleEn" maxlength="' + esc(ML.title) + '"></label></div>' +
+      '<div class="row"><label>Isi (Indonesia)<textarea name="bodyId" maxlength="' + esc(ML.body) + '" style="font-family:inherit;min-height:90px" required></textarea></label><label>Isi (Inggris)<textarea name="bodyEn" maxlength="' + esc(ML.body) + '" style="font-family:inherit;min-height:90px"></textarea></label></div>' +
+      '<div><b>Hadiah</b> <span class="muted">(boleh kosong = pengumuman)</span><div id="mailRows" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div><button type="button" id="mailAdd" style="margin-top:8px">+ Tambah hadiah</button></div>' +
+      '<div class="row"><label>Mulai (WIB, kosong = sekarang)<input name="startsAt" type="datetime-local"></label><label>Kedaluwarsa (WIB, kosong = tanpa batas)<input name="expiresAt" type="datetime-local"></label></div>' +
+      '<div id="mailPreview"></div>' +
+      '<div class="row"><button type="button" id="mailCheck">Pratinjau</button><button class="primary" type="submit">Kirim</button></div>' +
+      '</form></section>' +
+      '<section class="card"><h2>Surat terkirim (200 terbaru)</h2>' + (d.mail.length ? '<div class="table-wrap"><table><thead><tr><th>Surat</th><th>Penerima</th><th>Hadiah</th><th>Berlaku (WIB)</th><th>Status</th><th>Dibaca</th><th>Diklaim</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">Belum ada surat.</p>') + '</section>' +
+      '<div id="mailTargets"></div>';
+    const f = $('#mailForm');
+    mailRows = [];
+    const ed = contentsEditor($('#mailRows'), mailRows, 'Tanpa hadiah (pengumuman).', () => {});
+    $('#mailAdd').onclick = () => ed.add();
+    const syncAudience = () => { const u = f.audience.value === 'uids'; $('#mailUidsWrap').classList.toggle('hidden', !u); $('#mailNewWrap').classList.toggle('hidden', u); };
+    f.audience.onchange = syncAudience;
+    syncAudience();
+    const read = (preview) => ({ preview, audience: f.audience.value, uids: f.uids.value, newAccounts: f.newAccounts.checked, title: { id: f.titleId.value, en: f.titleEn.value }, body: { id: f.bodyId.value, en: f.bodyEn.value }, contents: mailRows, startsAt: fromWibInput(f.startsAt.value), expiresAt: fromWibInput(f.expiresAt.value) });
+    const show = (html) => { $('#mailPreview').innerHTML = html; };
+    const problems = (err) => show('<div class="card danger-zone" style="padding:10px"><b>Belum bisa dikirim:</b><ul style="margin:6px 0 0;padding-left:18px">' + (err.details && err.details.problems ? err.details.problems : [err.message]).map((p) => '<li>' + esc(p) + '</li>').join('') + '</ul></div>');
+    const who = (r) => (r.audience === 'all' ? 'semua akun' + (r.newAccounts ? ' (termasuk akun baru)' : ' yang sudah ada') : r.targets + ' UID');
+    $('#mailCheck').onclick = async () => {
+      try {
+        const r = await api('/v1/admin/mail', read(true));
+        show('<div class="offer-preview"><b>' + esc(r.title.id) + '</b><p style="white-space:pre-wrap;margin:6px 0">' + esc(r.body.id) + '</p>' +
+          (r.contents.length ? '<ul style="margin:0 0 8px;padding-left:18px">' + r.contents.map((c) => '<li>' + esc(contentText(c)) + '</li>').join('') + '</ul>' : '<p class="muted">Pengumuman (tanpa hadiah).</p>') +
+          '<p class="muted" style="margin:0">Untuk ' + esc(who(r)) + ' · ' + fmtTime(r.startsAt) + ' → ' + (r.expiresAt === null ? 'tanpa batas' : fmtTime(r.expiresAt)) + '</p></div>');
+      } catch (err) { problems(err); }
+    };
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      let r;
+      try { r = await api('/v1/admin/mail', read(true)); } catch (err) { return problems(err); }
+      if (!confirm('Kirim surat "' + r.title.id + '" ke ' + who(r) + '?' + (r.contents.length ? ' Berisi ' + r.contents.length + ' hadiah.' : ''))) return;
+      try { await api('/v1/admin/mail', read(false)); toast('Surat dikirim.'); act(loadMail); } catch (err) { problems(err); }
+    };
+    const box = $('#tab-mail');
+    box.querySelectorAll('[data-mrevoke]').forEach((b) => (b.onclick = async () => {
+      if (!confirm('Tarik surat ' + b.dataset.mrevoke + '? Surat hilang dari kotak surat pemain; hadiah yang sudah diklaim tetap.')) return;
+      if (await act(() => api('/v1/admin/mail/' + encodeURIComponent(b.dataset.mrevoke) + '/revoke', {}), 'Surat ditarik.')) act(loadMail);
+    }));
+    box.querySelectorAll('[data-mtargets]').forEach((b) => (b.onclick = () => act(async () => {
+      const t = await api('/v1/admin/mail/' + encodeURIComponent(b.dataset.mtargets) + '/targets');
+      $('#mailTargets').innerHTML = '<section class="card"><h2>Penerima <span class="mono">' + esc(t.id) + '</span></h2>' + (t.uids.length ? '<div class="mono" style="white-space:pre-wrap">' + t.uids.map((u) => '<button class="link" data-uid="' + esc(u) + '">' + esc(u) + '</button>').join('<br>') + '</div>' : '<p class="muted">Kosong.</p>') + '</section>';
+      bindUidLinks($('#mailTargets'));
+      return t;
+    })));
     return d;
   }
 

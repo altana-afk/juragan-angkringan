@@ -1,6 +1,8 @@
 import { BOOSTER_PASS_KINDS, ITEM_IDS, REAL_DAY_MS, THEMES, type BoosterPassKind, type ItemId } from '../../../src/config/premiumConfig';
 import { OFFER_ARTS, OFFER_ID_RE, OFFER_LIMITS, themeProductId, validateOfferInput } from '../../../src/premium/offers';
 import { offerFromRow, offerWrite } from './offers';
+import { MAIL_ID_RE, MAIL_LIMITS, validateMailInput } from '../../../src/premium/mail';
+import { mailFromRow } from './mail';
 import { SEASON_PLANS } from '../../../src/config/monthlySeasons';
 import type { MpReward } from '../../../src/config/monthlyPassConfig';
 import { seasonAt, seasonInfo, seasonTracks } from '../../../src/premium/monthly';
@@ -388,6 +390,102 @@ export class AdminService {
     if (r === 'has_purchases') throw new PaymentError('offer_has_purchases', 409, 'Penawaran ini sudah pernah dipesan/dibeli, jadi tidak bisa dihapus. Nonaktifkan saja.');
     await this.log('offer_delete', null, { id });
     return { deleted: true };
+  }
+
+  // ---------------- Kotak Surat (0.29.0)
+
+  /** Pilihan formulir isi hadiah (sama dengan Penawaran). */
+  private contentCatalog(): Record<string, unknown> {
+    return {
+      items: ITEM_IDS,
+      boosters: BOOSTER_PASS_KINDS,
+      themes: THEMES.filter((t) => !t.free && themeProductId(t.id)).map((t) => ({ id: t.id, name: t.name, category: t.category ?? 'tampilan' })),
+      arts: OFFER_ARTS,
+      limits: OFFER_LIMITS,
+      mail: MAIL_LIMITS,
+    };
+  }
+
+  /** Surat terbaru (200) + statistik terkirim/dibaca/diklaim. */
+  async mail(): Promise<Record<string, unknown>> {
+    const rows = await this.repo.listMail(200);
+    const stats = new Map((await this.repo.mailStats(rows.map((r) => r.id))).map((s) => [s.mail_id, s]));
+    return {
+      now: this.now(),
+      mail: rows.map((r) => {
+        const m = mailFromRow(r);
+        const st = stats.get(r.id);
+        return {
+          id: r.id,
+          broken: m === null,
+          audience: r.audience,
+          title: m?.title ?? null,
+          body: m?.body ?? null,
+          contents: m?.contents ?? [],
+          startsAt: r.starts_at,
+          expiresAt: r.expires_at,
+          newAccounts: r.new_accounts === 1,
+          createdAt: r.created_at,
+          revokedAt: r.revoked_at,
+          targets: st?.targets ?? null,
+          read: st?.read ?? 0,
+          claimed: st?.claimed ?? 0,
+        };
+      }),
+      catalog: this.contentCatalog(),
+    };
+  }
+
+  /**
+   * Kirim surat (atau `preview: true` = periksa saja tanpa menyimpan). Penerima: semua akun, atau daftar UID
+   * yang ditempel (dipisah spasi/baris/koma). Semua masalah dikembalikan sekaligus.
+   */
+  async sendMail(b: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const { value, problems } = validateMailInput(b);
+    if (!value) throw new PaymentError('bad_mail', 400, problems.join(' '), { problems });
+    const now = this.now();
+    const summary = { audience: value.audience, targets: value.audience === 'uids' ? value.uids.length : null, title: value.title, contents: value.contents, startsAt: value.startsAt ?? now, expiresAt: value.expiresAt, newAccounts: value.newAccounts };
+    if (b.preview === true) return { preview: true, ...summary, body: value.body };
+    const id = `M-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    await this.repo.insertMail(
+      {
+        id,
+        audience: value.audience,
+        title: JSON.stringify(value.title),
+        body: JSON.stringify(value.body),
+        contents: JSON.stringify(value.contents),
+        starts_at: value.startsAt ?? now,
+        expires_at: value.expiresAt,
+        new_accounts: value.newAccounts ? 1 : 0,
+        created_at: now,
+        revoked_at: null,
+      },
+      value.uids,
+    );
+    await this.log('mail_send', value.audience === 'uids' && value.uids.length === 1 ? value.uids[0]! : null, { id, ...summary });
+    return { id, ...summary };
+  }
+
+  private needMailId(v: unknown): string {
+    const id = typeof v === 'string' ? v.trim() : '';
+    if (!MAIL_ID_RE.test(id)) throw new PaymentError('bad_mail_id', 400, 'ID surat tidak valid.');
+    return id;
+  }
+
+  /** Tarik surat: hilang dari kotak surat pemain; hadiah yang sudah diklaim tetap. */
+  async revokeMail(idRaw: unknown): Promise<{ id: string; revoked: true }> {
+    const id = this.needMailId(idRaw);
+    if (!(await this.repo.getMail(id))) throw new PaymentError('mail_missing', 404, 'Surat tidak ditemukan.');
+    if (!(await this.repo.revokeMail(id, this.now()))) throw new PaymentError('mail_revoked', 409, 'Surat sudah ditarik.');
+    await this.log('mail_revoke', null, { id });
+    return { id, revoked: true };
+  }
+
+  /** Penerima surat 'uids' (500 pertama). */
+  async mailTargets(idRaw: unknown): Promise<{ id: string; uids: string[] }> {
+    const id = this.needMailId(idRaw);
+    if (!(await this.repo.getMail(id))) throw new PaymentError('mail_missing', 404, 'Surat tidak ditemukan.');
+    return { id, uids: await this.repo.mailTargets(id, 500) };
   }
 
   async deleteAccount(b: Record<string, unknown>): Promise<{ deleted: true }> {

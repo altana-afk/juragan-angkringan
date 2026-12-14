@@ -126,11 +126,14 @@ async function handleAdmin(req: Request, env: Env, path: string, url: URL, m: Pa
     if (path === '/v1/admin/logs') return json({ logs: await admin.logs(100) }, 200, H);
     if (path === '/v1/admin/seasons') return json(admin.seasons(), 200, H);
     if (path === '/v1/admin/offers') return json(await admin.offers(), 200, H);
+    if (path === '/v1/admin/mail') return json(await admin.mail(), 200, H);
+    const mailTargets = /^\/v1\/admin\/mail\/([^/]+)\/targets$/.exec(path);
+    if (mailTargets) return json(await admin.mailTargets(decodeURIComponent(mailTargets[1]!)), 200, H);
     const buyers = /^\/v1\/admin\/offers\/([^/]+)\/buyers$/.exec(path);
     if (buyers) return json(await admin.offerBuyers(decodeURIComponent(buyers[1]!)), 200, H);
   }
   if (req.method === 'POST') {
-    const b = await body(req);
+    const b = await body(req, 262_144);
     if (path === '/v1/admin/diamonds') return json(await admin.diamonds(b), 200, H);
     if (path === '/v1/admin/item') return json(await admin.setItem(b), 200, H);
     if (path === '/v1/admin/booster') return json(await admin.booster(b), 200, H);
@@ -140,6 +143,9 @@ async function handleAdmin(req: Request, env: Env, path: string, url: URL, m: Pa
     if (path === '/v1/admin/account/delete') return json(await admin.deleteAccount(b), 200, H);
     if (path === '/v1/admin/sql') return json(await admin.sql(b), 200, H);
     if (path === '/v1/admin/offers') return json(await admin.saveOffer(b), 200, H);
+    if (path === '/v1/admin/mail') return json(await admin.sendMail(b), 200, H);
+    const mailRevoke = /^\/v1\/admin\/mail\/([^/]+)\/revoke$/.exec(path);
+    if (mailRevoke) return json(await admin.revokeMail(decodeURIComponent(mailRevoke[1]!)), 200, H);
     const offerAct = /^\/v1\/admin\/offers\/([^/]+)\/(active|delete)$/.exec(path);
     if (offerAct) {
       const id = decodeURIComponent(offerAct[1]!);
@@ -194,9 +200,10 @@ async function userOf(env: Env, req: Request): Promise<string> {
   }
 }
 
-async function body(req: Request): Promise<Record<string, unknown>> {
+/** `max` lebih besar untuk admin (daftar UID penerima surat bisa panjang). */
+async function body(req: Request, max = 16_384): Promise<Record<string, unknown>> {
   const text = await req.text();
-  if (text.length > 16_384) throw new PaymentError('body_too_large', 413);
+  if (text.length > max) throw new PaymentError('body_too_large', 413);
   try {
     const v = JSON.parse(text) as unknown;
     if (typeof v !== 'object' || v === null) throw new Error();

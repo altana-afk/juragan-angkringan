@@ -1,7 +1,7 @@
 import { MONTHLY_SEASON, type MpReward, type MpTrack } from '../config/monthlyPassConfig';
 import { REAL_DAY_MS } from '../config/premiumConfig';
 import { availableRewards, rewardAt, seasonAt, seasonInfo, type MonthlyState } from './monthly';
-import type { LocalText, OfferContent } from './offers';
+import { parseContents, validateContents, type LocalText, type OfferContent } from './offers';
 
 /**
  * KOTAK SURAT (0.29.0) — kontrak bersama game, server pembayaran, dan halaman admin.
@@ -108,3 +108,83 @@ export function systemMail(now: number, prevState: MonthlyState | null): Omit<Ma
 
 /** Masa klaim hadiah season lalu lewat Kotak Surat (hari). */
 export const SEASON_REWARD_MAIL_DAYS = MONTHLY_SEASON.claimGraceDays;
+
+// ---------------------------------------------------------------- formulir admin
+
+/** Data surat dari formulir admin (sudah divalidasi). */
+export interface MailInput {
+  audience: 'all' | 'uids';
+  /** Penerima (audience 'uids'), unik. */
+  uids: string[];
+  title: LocalText;
+  body: LocalText;
+  contents: OfferContent[];
+  /** null = langsung. */
+  startsAt: number | null;
+  /** null = tidak kedaluwarsa. */
+  expiresAt: number | null;
+  /** 'all': akun yang dibuat setelah surat dikirim juga menerima. */
+  newAccounts: boolean;
+}
+
+const UID_RE = /^[A-Za-z0-9_-]{6,128}$/;
+
+/** Ambil daftar UID dari teks tempelan (dipisah spasi, baris baru, koma, atau titik koma). */
+export function parseUidList(text: unknown): { uids: string[]; bad: string[] } {
+  const parts = (typeof text === 'string' ? text : Array.isArray(text) ? text.join(' ') : '').split(/[\s,;]+/).filter(Boolean);
+  const uids: string[] = [];
+  const bad: string[] = [];
+  for (const p of parts) {
+    if (!UID_RE.test(p)) bad.push(p);
+    else if (!uids.includes(p)) uids.push(p);
+  }
+  return { uids, bad };
+}
+
+function textField(v: unknown, label: string, max: number, required: boolean, problems: string[]): LocalText {
+  const r = (typeof v === 'object' && v !== null ? v : {}) as { id?: unknown; en?: unknown };
+  const id = typeof r.id === 'string' ? r.id.trim() : '';
+  const en = typeof r.en === 'string' ? r.en.trim() : '';
+  if (required && !id) problems.push(`${label} (Indonesia) wajib diisi.`);
+  if (id.length > max || en.length > max) problems.push(`${label} maksimal ${max} karakter per bahasa.`);
+  return { id, en };
+}
+
+function timeField(v: unknown, label: string, problems: string[]): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = typeof v === 'string' ? Number(v) : v;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n <= 0) {
+    problems.push(`${label} tidak valid.`);
+    return null;
+  }
+  return n;
+}
+
+/** Periksa formulir surat admin. Semua masalah dikembalikan sekaligus (bahasa Indonesia, untuk admin). */
+export function validateMailInput(raw: unknown): { value: MailInput | null; problems: string[] } {
+  const b = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const problems: string[] = [];
+  const audience = b.audience === 'uids' ? 'uids' : b.audience === 'all' ? 'all' : null;
+  if (!audience) problems.push('Penerima harus "semua" atau "daftar UID".');
+  let uids: string[] = [];
+  if (audience === 'uids') {
+    const parsed = parseUidList(b.uids);
+    uids = parsed.uids;
+    if (parsed.bad.length) problems.push(`UID tidak valid: ${parsed.bad.slice(0, 5).join(', ')}${parsed.bad.length > 5 ? ` (+${parsed.bad.length - 5} lagi)` : ''}.`);
+    if (!uids.length) problems.push('Daftar UID kosong.');
+    if (uids.length > MAIL_LIMITS.targets) problems.push(`Maksimal ${MAIL_LIMITS.targets} UID per kiriman.`);
+  }
+  const title = textField(b.title, 'Judul', MAIL_LIMITS.title, true, problems);
+  const body = textField(b.body, 'Isi surat', MAIL_LIMITS.body, true, problems);
+  let contents: OfferContent[] = [];
+  if (Array.isArray(b.contents) && b.contents.length) {
+    const c = validateContents(b.contents);
+    if (c.length) problems.push(...c);
+    else contents = parseContents(b.contents)!;
+  } else if (b.contents !== undefined && !Array.isArray(b.contents)) problems.push('Isi hadiah harus berupa daftar.');
+  const startsAt = timeField(b.startsAt, 'Waktu mulai', problems);
+  const expiresAt = timeField(b.expiresAt, 'Waktu kedaluwarsa', problems);
+  if (startsAt !== null && expiresAt !== null && expiresAt <= startsAt) problems.push('Waktu kedaluwarsa harus setelah waktu mulai.');
+  if (problems.length || !audience) return { value: null, problems };
+  return { value: { audience, uids, title, body, contents, startsAt, expiresAt, newAccounts: b.newAccounts !== false }, problems };
+}
