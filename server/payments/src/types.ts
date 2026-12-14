@@ -63,6 +63,52 @@ export interface OfferPurchaseRow {
   credited_at: number | null;
 }
 
+/** Baris tabel mail (0.29.0). Teks = JSON {"id","en"}; contents = JSON OfferContent[]. */
+export interface MailRow {
+  id: string;
+  audience: 'all' | 'uids';
+  title: string;
+  body: string;
+  contents: string;
+  starts_at: number;
+  expires_at: number | null;
+  /** 'all': 1 = akun yang dibuat setelah surat dikirim juga menerima. */
+  new_accounts: number;
+  created_at: number;
+  revoked_at: number | null;
+}
+
+/** Baris tabel mail_state: status surat untuk satu akun (juga surat sistem 'S-…'). */
+export interface MailStateRow {
+  mail_id: string;
+  uid: string;
+  read_at: number | null;
+  claimed_at: number | null;
+  deleted_at: number | null;
+}
+
+/** Statistik satu surat (halaman admin). `targets` = jumlah penerima (surat 'uids'); 'all' = null. */
+export interface MailStat {
+  mail_id: string;
+  targets: number | null;
+  read: number;
+  claimed: number;
+}
+
+/** Baris tabel redeem_codes (0.29.0). */
+export interface RedeemCodeRow {
+  code: string;
+  batch_id: string | null;
+  kind: 'shared' | 'single';
+  contents: string;
+  title: string;
+  max_uses: number | null;
+  starts_at: number | null;
+  expires_at: number | null;
+  active: number;
+  created_at: number;
+}
+
 export interface EntitlementRow {
   uid: string;
   product_id: string;
@@ -127,6 +173,11 @@ export interface AccountCommit {
   offerPurchase?: { purchaseId: string; offerId: string; offerVersion: number; contents: string; price: number; limit: number | null };
   /** Pembelian penawaran (QRIS) yang isinya dimasukkan ke dompet pada penulisan ini. */
   offerCredit?: string;
+  /**
+   * Klaim hadiah surat (0.29.0): mail_state.claimed_at diisi pada penulisan ini. Sudah pernah diklaim →
+   * SELURUH penulisan dibatalkan (hadiah tidak masuk dua kali).
+   */
+  mailClaim?: string;
 }
 
 /** Satu penutupan hari Monthly Pass (tabel mp_settlements). */

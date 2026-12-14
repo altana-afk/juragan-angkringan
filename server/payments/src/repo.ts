@@ -1,4 +1,4 @@
-import type { AccountCommit, AccountOpRow, AccountRow, EntitlementRow, GrantRow, OfferPurchaseRow, OfferRow, OrderRow, OrderStatus, SettlementRow } from './types';
+import type { AccountCommit, AccountOpRow, AccountRow, EntitlementRow, GrantRow, MailRow, MailStat, MailStateRow, OfferPurchaseRow, OfferRow, OrderRow, OrderStatus, SettlementRow } from './types';
 
 /** Data penawaran yang ditulis admin (status aktif, versi, dan waktu diatur repo). */
 export type OfferWrite = Omit<OfferRow, 'active' | 'version' | 'created_at' | 'updated_at'>;
@@ -102,6 +102,37 @@ export interface PaymentRepo {
   /** Pembeli penawaran (terbaru dulu). */
   offerPurchases(offerId: string, limit: number): Promise<OfferPurchaseRow[]>;
   offerStats(): Promise<OfferStat[]>;
+
+  // ---- Kotak Surat (0.29.0)
+  /** Kirim surat (+ daftar penerima untuk 'uids') dalam satu transaksi. */
+  insertMail(m: MailRow, targets: readonly string[]): Promise<void>;
+  getMail(id: string): Promise<MailRow | null>;
+  /** Surat terbaru dulu (halaman admin). */
+  listMail(limit: number): Promise<MailRow[]>;
+  /** Tarik surat (hadiah yang sudah diklaim tetap). false = tidak ada / sudah ditarik. */
+  revokeMail(id: string, at: number): Promise<boolean>;
+  /**
+   * Surat yang berlaku untuk akun pada `now`: sudah mulai, belum kedaluwarsa, tidak ditarik, ditujukan ke akun ini
+   * ('all' — dengan aturan new_accounts — atau daftar uid), dan tidak dihapus pemain. Terbaru dulu, maks `limit`.
+   */
+  mailFor(uid: string, now: number, limit: number): Promise<MailRow[]>;
+  /** Semua status surat milik akun (termasuk surat sistem). */
+  mailStates(uid: string): Promise<MailStateRow[]>;
+  /** Tandai dibaca / dihapus (sekali; waktu pertama dipertahankan). */
+  markMail(uid: string, mailId: string, field: 'read' | 'deleted', at: number): Promise<void>;
+  /** Penerima surat 'uids' (halaman admin). */
+  mailTargets(mailId: string, limit: number): Promise<string[]>;
+  mailStats(mailIds: readonly string[]): Promise<MailStat[]>;
+  /** Waktu akun pertama kali muncul di server (null = akun lama sebelum 0.29.0 / belum pernah). */
+  accountCreatedAt(uid: string): Promise<number | null | undefined>;
+}
+
+/** Surat 'all' berlaku untuk akun? (aturan new_accounts; `created` undefined = akun belum ada di server). */
+export function mailReachesAccount(m: Pick<MailRow, 'audience' | 'new_accounts' | 'created_at'>, created: number | null | undefined): boolean {
+  if (m.audience !== 'all' || m.new_accounts === 1) return true;
+  if (created === null) return true;
+  if (created === undefined) return false;
+  return created <= m.created_at;
 }
 
 export class MemoryRepo implements PaymentRepo {
@@ -220,6 +251,10 @@ export class MemoryRepo implements PaymentRepo {
       this.conflicts++;
       return false;
     }
+    if (c.mailClaim && this.mailStateRows.some((r) => r.uid === c.uid && r.mail_id === c.mailClaim && r.claimed_at !== null)) {
+      this.conflicts++;
+      return false;
+    }
     const buy = c.offerPurchase;
     if (buy && (this.offerBuys.some((p) => p.purchase_id === buy.purchaseId) || (buy.limit !== null && this.offerBuys.filter((p) => p.uid === c.uid && p.offer_id === buy.offerId).length >= buy.limit))) {
       this.conflicts++;
@@ -237,6 +272,8 @@ export class MemoryRepo implements PaymentRepo {
     if (c.rewardEntitlement && !this.ents.some((e) => e.uid === c.uid && e.product_id === c.rewardEntitlement!.productId)) {
       this.ents.push({ uid: c.uid, product_id: c.rewardEntitlement.productId, order_id: c.rewardEntitlement.ref, granted_at: c.at });
     }
+    if (c.mailClaim) this.stateRow(c.uid, c.mailClaim).claimed_at = c.at;
+    if (!cur && !this.accountCreated.has(c.uid)) this.accountCreated.set(c.uid, c.at);
     this.accounts.set(c.uid, { uid: c.uid, state: c.state, version: (cur?.version ?? 0) + 1, updated_at: c.at });
     if (c.op) this.accountOps.push({ ...c.op });
     for (const id of c.creditedGrants) {
@@ -340,6 +377,75 @@ export class MemoryRepo implements PaymentRepo {
     return [...by.values()].map(({ uids: _u, ...s }) => s);
   }
 
+  // ---- Kotak Surat (0.29.0)
+  readonly mails = new Map<string, MailRow>();
+  readonly mailTargetRows: { mail_id: string; uid: string }[] = [];
+  readonly mailStateRows: MailStateRow[] = [];
+  readonly accountCreated = new Map<string, number | null>();
+  async insertMail(m: MailRow, targets: readonly string[]): Promise<void> {
+    if (this.mails.has(m.id)) throw new Error('duplicate mail id');
+    this.mails.set(m.id, { ...m });
+    for (const uid of new Set(targets)) this.mailTargetRows.push({ mail_id: m.id, uid });
+  }
+  async getMail(id: string): Promise<MailRow | null> {
+    const m = this.mails.get(id);
+    return m ? { ...m } : null;
+  }
+  async listMail(limit: number): Promise<MailRow[]> {
+    return [...this.mails.values()].sort((a, b) => b.created_at - a.created_at).slice(0, limit).map((m) => ({ ...m }));
+  }
+  async revokeMail(id: string, at: number): Promise<boolean> {
+    const m = this.mails.get(id);
+    if (!m || m.revoked_at !== null) return false;
+    m.revoked_at = at;
+    return true;
+  }
+  async mailFor(uid: string, now: number, limit: number): Promise<MailRow[]> {
+    const created = this.accountCreated.has(uid) ? this.accountCreated.get(uid) : this.accounts.has(uid) ? null : undefined;
+    const deleted = new Set(this.mailStateRows.filter((r) => r.uid === uid && r.deleted_at !== null).map((r) => r.mail_id));
+    return [...this.mails.values()]
+      .filter((m) => m.starts_at <= now && m.revoked_at === null && (m.expires_at === null || m.expires_at > now) && !deleted.has(m.id))
+      .filter((m) => (m.audience === 'all' ? mailReachesAccount(m, created) : this.mailTargetRows.some((t) => t.mail_id === m.id && t.uid === uid)))
+      .sort((a, b) => b.created_at - a.created_at)
+      .slice(0, limit)
+      .map((m) => ({ ...m }));
+  }
+  async mailStates(uid: string): Promise<MailStateRow[]> {
+    return this.mailStateRows.filter((r) => r.uid === uid).map((r) => ({ ...r }));
+  }
+  private stateRow(uid: string, mailId: string): MailStateRow {
+    let r = this.mailStateRows.find((x) => x.uid === uid && x.mail_id === mailId);
+    if (!r) {
+      r = { mail_id: mailId, uid, read_at: null, claimed_at: null, deleted_at: null };
+      this.mailStateRows.push(r);
+    }
+    return r;
+  }
+  async markMail(uid: string, mailId: string, field: 'read' | 'deleted', at: number): Promise<void> {
+    const r = this.stateRow(uid, mailId);
+    if (field === 'read') r.read_at ??= at;
+    else r.deleted_at ??= at;
+  }
+  async mailTargets(mailId: string, limit: number): Promise<string[]> {
+    return this.mailTargetRows.filter((t) => t.mail_id === mailId).slice(0, limit).map((t) => t.uid);
+  }
+  async mailStats(mailIds: readonly string[]): Promise<MailStat[]> {
+    return mailIds.map((id) => {
+      const rows = this.mailStateRows.filter((r) => r.mail_id === id);
+      const m = this.mails.get(id);
+      return {
+        mail_id: id,
+        targets: m?.audience === 'uids' ? this.mailTargetRows.filter((t) => t.mail_id === id).length : null,
+        read: rows.filter((r) => r.read_at !== null).length,
+        claimed: rows.filter((r) => r.claimed_at !== null).length,
+      };
+    });
+  }
+  async accountCreatedAt(uid: string): Promise<number | null | undefined> {
+    if (this.accountCreated.has(uid)) return this.accountCreated.get(uid);
+    return this.accounts.has(uid) ? null : undefined;
+  }
+
   async hitRateLimit(key: string, window: number): Promise<number> {
     const k = `${key}@${window}`;
     const n = (this.rate.get(k) ?? 0) + 1;
@@ -353,6 +459,12 @@ export class MemoryRepo implements PaymentRepo {
     for (const k of [...this.progress.keys()]) if (k.startsWith(`${uid}@`)) this.progress.delete(k);
     for (let i = this.settlements.length - 1; i >= 0; i--) if (this.settlements[i]!.uid === uid) this.settlements.splice(i, 1);
     for (let i = this.claims.length - 1; i >= 0; i--) if (this.claims[i]!.uid === uid) this.claims.splice(i, 1);
+    // Kotak Surat: status surat, target, dan surat pribadi (hanya untuk akun ini).
+    for (let i = this.mailStateRows.length - 1; i >= 0; i--) if (this.mailStateRows[i]!.uid === uid) this.mailStateRows.splice(i, 1);
+    const mine = this.mailTargetRows.filter((t) => t.uid === uid).map((t) => t.mail_id);
+    for (let i = this.mailTargetRows.length - 1; i >= 0; i--) if (this.mailTargetRows[i]!.uid === uid) this.mailTargetRows.splice(i, 1);
+    for (const id of mine) if (this.mails.get(id)?.audience === 'uids' && !this.mailTargetRows.some((t) => t.mail_id === id)) this.mails.delete(id);
+    this.accountCreated.delete(uid);
     this.deletions.set(uid, at);
   }
 }
@@ -479,7 +591,7 @@ export class D1Repo implements PaymentRepo {
     const mine = 'EXISTS (SELECT 1 FROM premium_accounts WHERE uid = ? AND stamp = ?)';
     const stmts: D1Stmt[] = [
       c.prevVersion === null
-        ? this.db.prepare('INSERT INTO premium_accounts (uid, state, version, stamp, updated_at) VALUES (?, ?, 1, ?, ?) ON CONFLICT(uid) DO NOTHING').bind(c.uid, c.state, stamp, c.at)
+        ? this.db.prepare('INSERT INTO premium_accounts (uid, state, version, stamp, updated_at, created_at) VALUES (?, ?, 1, ?, ?, ?) ON CONFLICT(uid) DO NOTHING').bind(c.uid, c.state, stamp, c.at, c.at)
         : this.db.prepare('UPDATE premium_accounts SET state = ?, version = version + 1, stamp = ?, updated_at = ? WHERE uid = ? AND version = ?').bind(c.state, stamp, c.at, c.uid, c.prevVersion),
     ];
     if (c.op) {
@@ -532,6 +644,18 @@ export class D1Repo implements PaymentRepo {
     if (c.offerCredit) {
       stmts.push(this.db.prepare(`UPDATE offer_purchases SET credited_at = ? WHERE purchase_id = ? AND uid = ? AND credited_at IS NULL AND ${mine}`).bind(c.at, c.offerCredit, c.uid, c.uid, stamp));
     }
+    if (c.mailClaim) {
+      // Sudah pernah diklaim → uid diisi NULL → NOT NULL gagal → SELURUH batch dibatalkan (hadiah tidak dobel).
+      stmts.push(
+        this.db
+          .prepare(
+            `INSERT INTO mail_state (mail_id, uid, claimed_at, stamp)
+             SELECT ?, CASE WHEN EXISTS (SELECT 1 FROM mail_state WHERE mail_id = ? AND uid = ? AND claimed_at IS NOT NULL) THEN NULL ELSE ? END, ?, ? WHERE ${mine}
+             ON CONFLICT(mail_id, uid) DO UPDATE SET claimed_at = excluded.claimed_at, stamp = excluded.stamp`,
+          )
+          .bind(c.mailClaim, c.mailClaim, c.uid, c.uid, c.at, stamp, c.uid, stamp),
+      );
+    }
     try {
       const res = await this.db.batch(stmts);
       return (res[0]?.meta.changes ?? 0) > 0;
@@ -559,6 +683,12 @@ export class D1Repo implements PaymentRepo {
       this.db.prepare('DELETE FROM mp_progress WHERE uid = ?').bind(uid),
       this.db.prepare('DELETE FROM mp_settlements WHERE uid = ?').bind(uid),
       this.db.prepare('DELETE FROM mp_claims WHERE uid = ?').bind(uid),
+      // Kotak Surat: surat pribadi akun ini (hanya dia penerimanya), lalu target & status suratnya.
+      this.db
+        .prepare("DELETE FROM mail WHERE audience = 'uids' AND id IN (SELECT mail_id FROM mail_targets WHERE uid = ?) AND NOT EXISTS (SELECT 1 FROM mail_targets t WHERE t.mail_id = mail.id AND t.uid != ?)")
+        .bind(uid, uid),
+      this.db.prepare('DELETE FROM mail_targets WHERE uid = ?').bind(uid),
+      this.db.prepare('DELETE FROM mail_state WHERE uid = ?').bind(uid),
       this.db.prepare('INSERT INTO account_deletions (uid, deleted_at) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET deleted_at = excluded.deleted_at').bind(uid, at),
     ]);
   }
@@ -657,5 +787,77 @@ export class D1Repo implements PaymentRepo {
       await this.db.prepare('SELECT offer_id, COUNT(*) AS sold, COALESCE(SUM(price), 0) AS revenue, COUNT(DISTINCT uid) AS buyers FROM offer_purchases GROUP BY offer_id').all<OfferStat>()
     ).results;
     return rows.map((r) => ({ offer_id: r.offer_id, sold: Number(r.sold), revenue: Number(r.revenue), buyers: Number(r.buyers) }));
+  }
+
+  // ---- Kotak Surat (0.29.0)
+  async insertMail(m: MailRow, targets: readonly string[]): Promise<void> {
+    const stmts: D1Stmt[] = [
+      this.db
+        .prepare('INSERT INTO mail (id, audience, title, body, contents, starts_at, expires_at, new_accounts, created_at, revoked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(m.id, m.audience, m.title, m.body, m.contents, m.starts_at, m.expires_at, m.new_accounts, m.created_at, m.revoked_at),
+    ];
+    for (const uid of new Set(targets)) stmts.push(this.db.prepare('INSERT OR IGNORE INTO mail_targets (mail_id, uid) VALUES (?, ?)').bind(m.id, uid));
+    await this.db.batch(stmts);
+  }
+  getMail(id: string): Promise<MailRow | null> {
+    return this.db.prepare('SELECT * FROM mail WHERE id = ?').bind(id).first<MailRow>();
+  }
+  async listMail(limit: number): Promise<MailRow[]> {
+    return (await this.db.prepare('SELECT * FROM mail ORDER BY created_at DESC LIMIT ?').bind(limit).all<MailRow>()).results;
+  }
+  async revokeMail(id: string, at: number): Promise<boolean> {
+    const r = await this.db.prepare('UPDATE mail SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL').bind(at, id).run();
+    return r.meta.changes > 0;
+  }
+  async mailFor(uid: string, now: number, limit: number): Promise<MailRow[]> {
+    // Akun 'all' + new_accounts = 0: hanya akun yang sudah ada saat surat dikirim (created_at NULL = akun lama).
+    return (
+      await this.db
+        .prepare(
+          `SELECT m.* FROM mail m
+           WHERE m.starts_at <= ? AND m.revoked_at IS NULL AND (m.expires_at IS NULL OR m.expires_at > ?)
+             AND NOT EXISTS (SELECT 1 FROM mail_state s WHERE s.mail_id = m.id AND s.uid = ? AND s.deleted_at IS NOT NULL)
+             AND (
+               (m.audience = 'uids' AND EXISTS (SELECT 1 FROM mail_targets t WHERE t.mail_id = m.id AND t.uid = ?))
+               OR (m.audience = 'all' AND (m.new_accounts = 1
+                   OR EXISTS (SELECT 1 FROM premium_accounts a WHERE a.uid = ? AND (a.created_at IS NULL OR a.created_at <= m.created_at))))
+             )
+           ORDER BY m.created_at DESC LIMIT ?`,
+        )
+        .bind(now, now, uid, uid, uid, limit)
+        .all<MailRow>()
+    ).results;
+  }
+  async mailStates(uid: string): Promise<MailStateRow[]> {
+    return (await this.db.prepare('SELECT mail_id, uid, read_at, claimed_at, deleted_at FROM mail_state WHERE uid = ?').bind(uid).all<MailStateRow>()).results;
+  }
+  async markMail(uid: string, mailId: string, field: 'read' | 'deleted', at: number): Promise<void> {
+    const col = field === 'read' ? 'read_at' : 'deleted_at';
+    await this.db
+      .prepare(`INSERT INTO mail_state (mail_id, uid, ${col}) VALUES (?, ?, ?) ON CONFLICT(mail_id, uid) DO UPDATE SET ${col} = COALESCE(mail_state.${col}, excluded.${col})`)
+      .bind(mailId, uid, at)
+      .run();
+  }
+  async mailTargets(mailId: string, limit: number): Promise<string[]> {
+    return (await this.db.prepare('SELECT uid FROM mail_targets WHERE mail_id = ? ORDER BY uid LIMIT ?').bind(mailId, limit).all<{ uid: string }>()).results.map((r) => r.uid);
+  }
+  async mailStats(mailIds: readonly string[]): Promise<MailStat[]> {
+    const out: MailStat[] = [];
+    for (const id of mailIds) {
+      const r = await this.db
+        .prepare(
+          `SELECT (SELECT audience FROM mail WHERE id = ?) AS audience, (SELECT COUNT(*) FROM mail_targets WHERE mail_id = ?) AS targets,
+             (SELECT COUNT(*) FROM mail_state WHERE mail_id = ? AND read_at IS NOT NULL) AS read,
+             (SELECT COUNT(*) FROM mail_state WHERE mail_id = ? AND claimed_at IS NOT NULL) AS claimed`,
+        )
+        .bind(id, id, id, id)
+        .first<{ audience: string | null; targets: number; read: number; claimed: number }>();
+      out.push({ mail_id: id, targets: r?.audience === 'uids' ? Number(r.targets) : null, read: Number(r?.read ?? 0), claimed: Number(r?.claimed ?? 0) });
+    }
+    return out;
+  }
+  async accountCreatedAt(uid: string): Promise<number | null | undefined> {
+    const r = await this.db.prepare('SELECT created_at FROM premium_accounts WHERE uid = ?').bind(uid).first<{ created_at: number | null }>();
+    return r ? r.created_at : undefined;
   }
 }
