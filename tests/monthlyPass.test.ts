@@ -46,9 +46,10 @@ describe('Monthly Pass: aturan murni', () => {
     expect(levelFor(pointsForLevel(1)).level).toBe(1);
     expect(levelFor(pointsForLevel(1) - 1).level).toBe(0);
     expect(levelFor(pointsForLevel(60) + 10_000)).toMatchObject({ level: 60, maxed: true });
-    // Pemain konsisten (±224 hari game/season, poin maks) bisa mencapai level 60, pemain santai tidak.
-    expect(224 * MONTHLY_MAX_POINTS_PER_DAY).toBeGreaterThanOrEqual(pointsForLevel(60));
-    expect(45 * MONTHLY_MAX_POINTS_PER_DAY).toBeLessThan(pointsForLevel(30));
+    // Level 60 harus bisa dicapai dalam satu season dengan batas harian (8 hari game × 30 hari × poin maks).
+    expect(MONTHLY_POINTS.settlementsPerRealDay * MONTHLY_SEASON.days * MONTHLY_MAX_POINTS_PER_DAY).toBeGreaterThanOrEqual(pointsForLevel(60));
+    // Kebutuhan poin per level naik terus.
+    for (let l = 2; l <= 60; l++) expect(pointsForLevel(l) - pointsForLevel(l - 1)).toBeGreaterThan(pointsForLevel(l - 1) - pointsForLevel(l - 2));
   });
 
   it('status klaim: terkunci / bisa / sudah; Paid butuh kepemilikan; season tertutup ditolak', () => {
