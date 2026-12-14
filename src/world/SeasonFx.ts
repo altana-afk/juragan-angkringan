@@ -69,13 +69,26 @@ export class SeasonFx {
   private kind: SeasonParticles = 'none';
   private applied = -1;
   private time = 0;
+  private destroyed = false;
+  /**
+   * Kamera disimpan saat dibuat. Saat scene ditutup (kembali ke menu, pindah lokasi), Phaser mematikan kamera
+   * LEBIH DULU daripada handler SHUTDOWN kita (scene.cameras.main sudah undefined), jadi jangan pernah membaca
+   * scene.cameras di destroy().
+   */
+  private readonly cam: Phaser.Cameras.Scene2D.Camera;
 
   constructor(private readonly scene: Phaser.Scene) {
+    this.cam = scene.cameras.main;
     this.gfx = scene.add.graphics().setScrollFactor(0).setDepth(1e9 - 1);
     this.refresh();
   }
 
+  private get fx(): Phaser.GameObjects.Components.FX | null {
+    return (this.cam as unknown as { postFX?: Phaser.GameObjects.Components.FX } | undefined)?.postFX ?? null;
+  }
+
   refresh(): void {
+    if (this.destroyed) return;
     if (this.applied === worldSkinVersion()) return;
     this.applied = worldSkinVersion();
     const w = worldSkin();
@@ -93,23 +106,25 @@ export class SeasonFx {
     if (!path) return;
     const key = `season-backdrop:${path.length > 200 ? path.slice(0, 64) + path.length : path}`;
     const place = (): void => {
-      if (this.backdropPath !== path || !this.scene.sys.isActive()) return;
+      // Gambar selesai dimuat setelah scene ditutup / tema berganti: abaikan.
+      if (this.destroyed || this.backdropPath !== path || !this.scene.sys?.isActive()) return;
       this.backdrop = this.scene.add.image(0, 0, key).setScrollFactor(0).setDepth(-1e9).setOrigin(0.5);
     };
     if (this.scene.textures.exists(key)) place();
     else {
       const img = new Image();
       img.onload = () => {
+        if (this.destroyed) return;
         if (!this.scene.textures.exists(key)) this.scene.textures.addImage(key, img);
         place();
       };
+      img.onerror = () => console.warn('[tema season] latar gagal dimuat:', path.slice(0, 80));
       img.src = assetUrl(path);
     }
   }
 
   private setGrade(g: { brightness?: number; saturation?: number; contrast?: number; hue?: number } | null): void {
-    const cam = this.scene.cameras.main;
-    const fx = (cam as unknown as { postFX?: Phaser.GameObjects.Components.FX }).postFX;
+    const fx = this.fx;
     if (this.grade && fx) fx.remove(this.grade as unknown as Phaser.FX.Controller);
     this.grade = null;
     if (!g || !fx || this.scene.sys.game.renderer.type !== Phaser.WEBGL) return;
@@ -129,7 +144,8 @@ export class SeasonFx {
     for (let i = 0; i < p.count; i++) this.bits.push({ u: Math.random(), v: Math.random() * (p.top ?? 1), vx: rand(...p.vx), vy: rand(...p.vy), size: rand(...p.size), phase: Math.random() * 10, tone: Math.floor(Math.random() * p.colors.length) });
   }
 
-  update(deltaMs: number, cam: Phaser.Cameras.Scene2D.Camera): void {
+  update(deltaMs: number, cam: Phaser.Cameras.Scene2D.Camera | undefined): void {
+    if (this.destroyed || !cam) return;
     this.refresh();
     const w = worldSkin();
     const z = cam.zoom;
@@ -224,10 +240,20 @@ export class SeasonFx {
     if (p.shape === 'line') g.strokePath();
   }
 
+  /** Aman dipanggil kapan saja (juga berkali-kali, dan setelah kamera scene dimatikan). */
   destroy(): void {
-    const fx = (this.scene.cameras.main as unknown as { postFX?: Phaser.GameObjects.Components.FX }).postFX;
-    if (this.grade && fx) fx.remove(this.grade as unknown as Phaser.FX.Controller);
+    if (this.destroyed) return;
+    this.destroyed = true;
+    try {
+      const fx = this.fx;
+      if (this.grade && fx) fx.remove(this.grade as unknown as Phaser.FX.Controller);
+    } catch {
+      // Kamera sudah dibongkar Phaser: efeknya ikut hilang bersama kamera.
+    }
+    this.grade = null;
+    this.bits = [];
     this.gfx.destroy();
     this.backdrop?.destroy();
+    this.backdrop = null;
   }
 }

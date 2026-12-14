@@ -471,29 +471,48 @@ export class AngkringanScene extends Phaser.Scene {
     ].join('\n');
   }
 
+  /**
+   * Bongkar scene (kembali ke menu, pindah lokasi, game baru). Setiap langkah dijalankan terpisah: kalau satu
+   * langkah gagal, langkah lain tetap berjalan, jadi tidak ada sistem yang tertinggal hidup (listener, timer,
+   * lampu, dunia) dan scene berikutnya tetap bersih. Kesalahan dicatat ke konsol, tidak menghentikan game.
+   * Catatan: saat SHUTDOWN, kamera & input Phaser sudah lebih dulu dimatikan; jangan pakai this.cameras di sini.
+   */
   private cleanup(): void {
-    for (const off of this.unsubscribers) off();
+    const step = (name: string, fn: () => void): void => {
+      try {
+        fn();
+      } catch (e) {
+        console.error(`[AngkringanScene] gagal membersihkan ${name}:`, e);
+      }
+    };
+    for (const off of this.unsubscribers) step('listener', off);
     this.unsubscribers = [];
-    this.sales?.destroy();
+    step('penjualan', () => this.sales?.destroy());
     this.sales = null;
-    for (const c of this.components) c.destroy();
+    for (const c of this.components) step('komponen', () => c.destroy());
     this.components = [];
-    this.debugPanel?.remove();
+    step('debug', () => {
+      this.debugPanel?.remove();
+      this.debugTools?.remove();
+    });
     this.debugPanel = null;
-    this.debugTools?.remove();
     this.debugTools = null;
     window.removeEventListener('keydown', this.onDebugKey);
-    this.input.off(Phaser.Input.Events.POINTER_MOVE, this.onPointerMove, this);
-    this.input.off(Phaser.Input.Events.GAME_OUT);
-    getUI(this).closeAllModals();
-    getAudio(this)?.setAmbience('rain', false);
-    getAudio(this)?.setAmbience('night', false);
-    this.weather?.destroy();
+    step('input', () => {
+      this.input?.off(Phaser.Input.Events.POINTER_MOVE, this.onPointerMove, this);
+      this.input?.off(Phaser.Input.Events.GAME_OUT);
+    });
+    step('panel', () => getUI(this).closeAllModals());
+    step('audio', () => {
+      getAudio(this)?.setAmbience('rain', false);
+      getAudio(this)?.setAmbience('night', false);
+    });
+    step('cuaca', () => this.weather?.destroy());
     this.weather = null;
-    this.seasonFx?.destroy();
+    step('efek tema', () => this.seasonFx?.destroy());
     this.seasonFx = null;
-    this.lighting.destroy();
-    this.world.destroy();
+    step('lampu', () => this.lighting.destroy());
+    step('dunia', () => this.world.destroy());
   }
 }
 

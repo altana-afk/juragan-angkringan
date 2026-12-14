@@ -154,6 +154,8 @@ export class LightingSystem {
   }
 
   private onResize(): void {
+    // Penjaga: listener ini dilepas di destroy(); bila scene sudah ditutup, jangan sentuh apa pun.
+    if (!this.scene.cameras?.main) return;
     if (this.rt) {
       this.rt.destroy();
       this.rt = this.createRenderTexture();
