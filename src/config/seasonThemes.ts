@@ -21,7 +21,7 @@
 export type SeasonThemeCategory = 'tampilan' | 'lingkungan' | 'event';
 
 /** Partikel layar yang tersedia (digambar game, tanpa gambar tambahan). */
-export const SEASON_PARTICLES = ['none', 'fog', 'fireflies', 'embers', 'snow', 'petals', 'wisps', 'rain'] as const;
+export const SEASON_PARTICLES = ['none', 'fog', 'fireflies', 'embers', 'snow', 'petals', 'wisps', 'rain', 'leaves', 'stars', 'bubbles', 'confetti', 'sparkles', 'lanterns', 'ash', 'dust'] as const;
 export type SeasonParticles = (typeof SEASON_PARTICLES)[number];
 
 /** Lembar sprite yang boleh diganti (gambar ulang dari lembar asli, ukuran harus sama). */
@@ -61,6 +61,9 @@ export interface SeasonThemeInput {
     readonly '--c-accent-ink': string;
     readonly '--c-text': string;
     readonly '--c-muted': string;
+    /** Warna tombol (opsional; kosong = diturunkan otomatis dari warna panel & aksen). */
+    readonly '--c-btn-top'?: string;
+    readonly '--c-btn-bottom'?: string;
   };
   readonly lightTint: number;
   /** Jenis hadiah (default 'tampilan'). */

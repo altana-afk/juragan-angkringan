@@ -88,7 +88,7 @@
   height: 10px;
   border-radius: 50%;
   background: var(--c-bad);
-  box-shadow: 0 0 0 2px #1b1220;
+  box-shadow: 0 0 0 2px var(--c-btn-edge);
 }
 .pm-ledger { display: flex; flex-direction: column; gap: 4px; }
 .pm-ledger-row {

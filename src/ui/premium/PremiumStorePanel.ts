@@ -32,6 +32,21 @@ export function wib(ms: number): string {
   return new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' });
 }
 
+type ThemeCategory = NonNullable<ThemeDef['category']>;
+
+/** Ringkasan efek dunia sebuah tema (untuk kartu tema). */
+function worldTags(t: ThemeDef): string | null {
+  const w = t.world;
+  if (!w) return null;
+  const tags: string[] = [];
+  if (w.backdrop || w.grade || w.overlay) tags.push(tr('suasana dunia'));
+  if (w.particles && w.particles !== 'none') tags.push(tr('partikel'));
+  if ((w.flicker ?? 0) >= 0.5) tags.push(tr('lampu berkedip'));
+  if (w.customers?.style === 'ghost') tags.push(tr('pelanggan hantu'));
+  if (w.sprites && Object.keys(w.sprites).length) tags.push(tr('sprite khusus'));
+  return tags.length ? `✦ ${tags.join(' · ')}` : null;
+}
+
 function statusLabel(status: PaymentRecord['status']): string {
   switch (status) {
     case 'pending':
@@ -242,11 +257,7 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab: Tab = 'th
 
   const renderThemes = (): HTMLElement[] => {
     const active = ctx.premium.data.entitlements.activeTheme;
-    return [
-      el('p', { className: 'panel-note', text: tr('Tema mengubah warna seluruh panel dan warna cahaya lampu di dunia game. Tema yang dibeli milikmu selamanya.') }),
-      el('div', {
-        className: 'pm-grid pm-grid-themes',
-        children: THEMES.map((t) => {
+    const card = (t: ThemeDef): HTMLElement => {
           const product = PRODUCTS.find((p) => p.themeId === t.id);
           const owned = ctx.premium.ownsTheme(t.id);
           const using = active === t.id;
@@ -269,14 +280,30 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab: Tab = 'th
                 className: 'pm-card-info',
                 children: [
                   el('strong', { className: 'item-name', text: t.name }),
-                  el('span', { className: 'item-meta', text: product?.description ?? tr('Tampilan malam klasik Juragan Angkringan. Gratis.') }),
+                  el('span', { className: 'item-meta', text: t.description ?? product?.description ?? tr('Tampilan malam klasik Juragan Angkringan. Gratis.') }),
+                  worldTags(t) ? el('span', { className: 'item-meta pm-theme-tags', text: worldTags(t)! }) : null,
                   el('span', { className: 'item-meta pm-meta', text: t.free ? tr('Gratis') : owned ? tr('Dimiliki') : product?.rewardOnly ? tr('Hadiah eksklusif Monthly Pass') : formatRupiah(product?.price ?? 0) }),
                 ],
               }),
               owned ? useBtn : product && !product.rewardOnly ? priceButton(product, false) : null,
             ],
           });
-        }),
+    };
+    const groups: [ThemeCategory, string, string][] = [
+      ['tampilan', tr('Tema tampilan'), tr('Mengubah warna & tekstur semua panel, tombol, dan warna cahaya lampu.')],
+      ['lingkungan', tr('Lingkungan'), tr('Mengubah suasana dunia tempat berjualan: warna, langit/latar, cuaca & partikel, plus tampilan panel.')],
+      ['event', tr('Event'), tr('Suasana khusus (mis. horor, festival): bisa mengubah dunia, lampu, dan wujud pelanggan.')],
+    ];
+    return [
+      el('p', { className: 'panel-note', text: tr('Pakai satu tema sekaligus. Tema yang dibeli atau didapat milikmu selamanya.') }),
+      ...groups.flatMap(([cat, title, note]) => {
+        const list = THEMES.filter((t) => (t.category ?? 'tampilan') === cat);
+        if (!list.length) return [];
+        return [
+          el('h3', { className: 'section-title', text: title }),
+          el('p', { className: 'panel-note muted', text: note }),
+          el('div', { className: 'pm-grid pm-grid-themes', children: list.map(card) }),
+        ];
       }),
     ];
   };

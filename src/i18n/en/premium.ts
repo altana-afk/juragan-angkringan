@@ -313,7 +313,6 @@ export const PREMIUM_EN: Readonly<Record<string, string | PluralEntry>> = {
   '{name} · {price}': '{name} · {price}',
   'Kamu akan mendapat kode QRIS. Produk aktif setelah pembayaran dikonfirmasi server, bukan saat tombol ditekan.': "You'll get a QRIS code. The item activates once the server confirms your payment, not when you tap the button.",
   'Menunggu bayar': 'Awaiting payment',
-  'Tema mengubah warna seluruh panel dan warna cahaya lampu di dunia game. Tema yang dibeli milikmu selamanya.': 'Themes change the colours of every panel and the lamp light in the game world. Themes you buy are yours forever.',
   'Tampilan malam klasik Juragan Angkringan. Gratis.': 'The classic Juragan Angkringan night look. Free.',
   'Gratis': 'Free',
   'Diamond dipakai di Diamond Shop. Saldo sekarang: {n}.': 'Diamonds are spent in the Diamond Shop. Current balance: {n}.',

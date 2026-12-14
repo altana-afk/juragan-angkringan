@@ -54,6 +54,36 @@ yang kamu tulis per season (biasanya tema baru). Kamu hanya perlu menyunting dua
 
 Lakukan **sebelum** season itu dimulai. Pemain baru melihat hadiah baru setelah game & server diperbarui.
 
+## Jenis hadiah: Tema, Lingkungan, Event
+
+Ketiganya **sistem yang sama** di kode: satu tema berisi warna panel/tombol + (opsional) gambar & efek dunia, dan
+pemain memakai satu tema aktif. Kemampuan teknisnya sama persis; jenis hanya menentukan:
+
+| | Tema | Lingkungan | Event |
+| --- | --- | --- | --- |
+| Label di Monthly Pass | "Tema …" | "Lingkungan …" | "Event …" |
+| Kelompok di Toko Premium > Tema | Tema tampilan | Lingkungan | Event |
+| Maksudnya (panduan, bukan aturan) | warna & tekstur panel/tombol | suasana dunia: warna, latar, cuaca/partikel | suasana khusus: horor, festival, hari raya, pelanggan hantu |
+
+Di kode: kolom `category` pada `seasonThemes.ts` (`'tampilan'` bila kosong). Kartu tema juga menampilkan ringkasan
+efeknya (mis. "✦ suasana dunia · lampu berkedip · pelanggan hantu").
+
+## Partikel tersedia
+
+Kabut, kunang-kunang, bara api, salju, kelopak bunga, cahaya arwah, hujan, daun gugur, bintang berkelip, gelembung,
+konfeti, kilau emas, lampion terbang, abu, debu cahaya.
+
+## Template di Studio
+
+- Tema: Tema Baru, Batik Sogan, Neon Kota, Daun Pisang, Laut Biru
+- Lingkungan: Pasar Malam, Musim Salju, Musim Gugur, Malam Berbintang, Kabut Pagi, Hujan Deras, Bawah Laut, Kaki Gunung
+- Event: Malam Hantu, Malam Jumat Kliwon, Festival Bunga, Malam Lebaran, Imlek, Agustusan, Tahun Baru, Malam Natal
+
+## Tombol ikut tema
+
+Semua tombol dan permukaan kayu memakai `--c-btn-top` / `--c-btn-bottom`. Tema yang tidak mengisinya mendapat warna
+turunan dari panel & aksennya secara otomatis; di Studio keduanya bisa diatur sendiri (bagian Warna antarmuka).
+
 ## Batasan efek dunia
 
 - Warna dunia (kecerahan, saturasi, kontras, geser warna) butuh WebGL; di perangkat lama yang memakai Canvas, efek lain

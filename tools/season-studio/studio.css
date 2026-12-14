@@ -109,3 +109,7 @@ input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px;
   .preview { height: 80vh; }
   .colors { grid-template-columns: 1fr; }
 }
+
+.mock-bar { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border-radius: 12px; border: 2px solid var(--c-border-soft); background: var(--c-panel); }
+.mock-wood { flex: 1 1 110px; text-align: center; padding: 14px 8px; border-radius: 8px; border: 2px solid rgba(0, 0, 0, 0.5); background: linear-gradient(180deg, var(--c-btn-top), var(--c-btn-bottom)); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45); font-weight: 700; color: var(--c-text); }
+.mock-wood.go { background: linear-gradient(180deg, var(--c-accent-strong), var(--c-accent)); color: var(--c-accent-ink); }

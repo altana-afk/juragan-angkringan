@@ -77,9 +77,22 @@ const CSS_KEYS: { key: CssKey; label: string; alpha?: boolean }[] = [
   { key: '--c-accent-ink', label: 'Teks di aksen' },
   { key: '--c-text', label: 'Teks' },
   { key: '--c-muted', label: 'Teks redup' },
+  { key: '--c-btn-top', label: 'Tombol (atas)' },
+  { key: '--c-btn-bottom', label: 'Tombol (bawah)' },
 ];
 
-function parseColor(v: string): { hex: string; a: number } {
+/** Warna tombol turunan (rumus sama dengan ThemeManager.buttonColors di game). */
+function derivedButtons(css: Draft['css']): { top: string; bottom: string } {
+  const panel = parseColor(css['--c-panel-solid']).hex;
+  const edge = parseColor(css['--c-panel-edge']).hex;
+  const top = mix(edge, parseColor(css['--c-accent']).hex, 0.12);
+  return { top, bottom: mix(edge, panel, 0.45) };
+}
+const cssValue = (css: Draft['css'], key: CssKey): string =>
+  css[key] ?? (key === '--c-btn-top' ? derivedButtons(css).top : key === '--c-btn-bottom' ? derivedButtons(css).bottom : '#000000');
+
+function parseColor(v: string | undefined): { hex: string; a: number } {
+  v ??= '#000000';
   const m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+))?\s*\)/.exec(v);
   if (m) return { hex: '#' + [m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join(''), a: m[4] === undefined ? 1 : Number(m[4]) };
   return { hex: /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : '#000000', a: 1 };
@@ -113,54 +126,82 @@ function deriveCss(bg: string, accent: string, text: string): Draft['css'] {
     '--c-accent-ink': light ? mix(accent, '#000000', 0.85) : '#ffffff',
     '--c-text': text,
     '--c-muted': mix(text, bg, 0.35),
+    '--c-btn-top': mix(mix(panel, accent, 0.35), accent, 0.12),
+    '--c-btn-bottom': mix(mix(panel, accent, 0.35), panel, 0.45),
   };
 }
 
 // ------------------------------------------------------------------ template
 
-const PRESETS: { id: string; label: string; make: () => Draft }[] = [
-  {
-    id: 'tampilan',
-    label: 'Tampilan (warna & tekstur panel)',
-    make: () => ({ id: 'tema_baru', category: 'tampilan', name: { id: 'Tema Baru', en: 'New Theme' }, description: { id: 'Tema eksklusif Monthly Pass.', en: 'Exclusive Monthly Pass theme.' }, css: deriveCss('#2a1c23', '#f2a93b', '#f8ecd9'), lightTint: 0xffc070 }),
-  },
-  {
-    id: 'pasar_malam',
-    label: 'Lingkungan: Pasar Malam',
-    make: () => ({
-      id: 'pasar_malam', category: 'lingkungan', name: { id: 'Pasar Malam', en: 'Night Market' }, description: { id: 'Lampion merah, bara api, dan suasana pasar malam yang ramai.', en: 'Red lanterns, glowing embers, and a busy night market.' },
-      css: deriveCss('#2b1020', '#ff6b4a', '#fff0e6'), lightTint: 0xff7a4a,
-      world: { grade: { saturation: 0.25, contrast: 0.1 }, overlay: { color: '#ff5a2a', alpha: 0.06 }, particles: 'embers', flicker: 0.15 },
-    }),
-  },
-  {
-    id: 'malam_hantu',
-    label: 'Event: Malam Hantu (horor)',
-    make: () => ({
-      id: 'malam_hantu', category: 'event', name: { id: 'Malam Hantu', en: 'Haunted Night' }, description: { id: 'Lampu berkedip, kabut pucat, dan pelanggan dari alam lain.', en: 'Flickering lamps, pale mist, and customers from the other side.' },
-      css: deriveCss('#0d1a14', '#7dffb0', '#e6fff0'), lightTint: 0x9fffcf,
-      world: { grade: { brightness: -0.3, saturation: -0.6, contrast: 0.15, hue: 20 }, overlay: { color: '#0b2a1f', alpha: 0.25 }, particles: 'wisps', flicker: 0.75, customers: { style: 'ghost', tint: '#cfe8ff', alpha: 0.55 } },
-    }),
-  },
-  {
-    id: 'musim_salju',
-    label: 'Lingkungan: Musim Salju',
-    make: () => ({
-      id: 'musim_salju', category: 'lingkungan', name: { id: 'Musim Salju', en: 'Snowy Season' }, description: { id: 'Salju turun pelan di angkringan yang hangat.', en: 'Snow falls softly over a warm angkringan.' },
-      css: deriveCss('#14202e', '#8fd3ff', '#f2f8ff'), lightTint: 0xffe2b0,
-      world: { grade: { brightness: 0.05, saturation: -0.2, hue: -10 }, overlay: { color: '#bcd7ff', alpha: 0.07 }, particles: 'snow' },
-    }),
-  },
-  {
-    id: 'festival_bunga',
-    label: 'Event: Festival Bunga',
-    make: () => ({
-      id: 'festival_bunga', category: 'event', name: { id: 'Festival Bunga', en: 'Flower Festival' }, description: { id: 'Kelopak bunga beterbangan dan warna-warna cerah.', en: 'Drifting petals and bright colors.' },
-      css: deriveCss('#2a1626', '#ff8fc0', '#fff2f8'), lightTint: 0xffc6e0,
-      world: { grade: { saturation: 0.3, brightness: 0.05 }, particles: 'petals' },
-    }),
-  },
+type Cat = NonNullable<Draft['category']>;
+interface Preset {
+  id: string;
+  label: string;
+  category: Cat;
+  make: () => Draft;
+}
+
+/** Bantu membuat template singkat: 3 warna dasar + efek dunia. */
+function preset(id: string, category: Cat, name: [string, string], desc: [string, string], colors: [string, string, string], lightTint: number, world?: Draft['world']): Preset {
+  return {
+    id,
+    label: name[0],
+    category,
+    make: () => ({ id, category, name: { id: name[0], en: name[1] }, description: { id: desc[0], en: desc[1] }, css: deriveCss(...colors), lightTint, ...(world ? { world: clone(world) } : {}) }),
+  };
+}
+
+const PRESETS: Preset[] = [
+  // ---- Tema tampilan: hanya warna & tekstur panel/tombol
+  preset('tema_baru', 'tampilan', ['Tema Baru', 'New Theme'], ['Tema eksklusif Monthly Pass.', 'Exclusive Monthly Pass theme.'], ['#2a1c23', '#f2a93b', '#f8ecd9'], 0xffc070),
+  preset('batik_sogan', 'tampilan', ['Batik Sogan', 'Sogan Batik'], ['Cokelat sogan & emas keraton.', 'Sogan brown & palace gold.'], ['#3a2414', '#d9a441', '#fbeed6'], 0xffc078),
+  preset('neon_kota', 'tampilan', ['Neon Kota', 'City Neon'], ['Ungu malam dengan aksen neon merah muda.', 'Night purple with pink neon accents.'], ['#1d1033', '#ff4fb8', '#f6eaff'], 0xff7ad9),
+  preset('daun_pisang', 'tampilan', ['Daun Pisang', 'Banana Leaf'], ['Hijau daun pisang yang segar.', 'Fresh banana-leaf green.'], ['#14301d', '#9fe06a', '#eefbe6'], 0xd8ff9a),
+  preset('laut_biru', 'tampilan', ['Laut Biru', 'Deep Sea Blue'], ['Biru laut dalam & aksen toska.', 'Deep sea blue with teal accents.'], ['#0e2235', '#3fd7c7', '#e6fbff'], 0x9ff7ff),
+
+  // ---- Lingkungan: suasana dunia (warna, latar, cuaca/partikel)
+  preset('pasar_malam', 'lingkungan', ['Pasar Malam', 'Night Market'], ['Lampion merah, bara api, dan pasar malam yang ramai.', 'Red lanterns, glowing embers, and a busy night market.'], ['#2b1020', '#ff6b4a', '#fff0e6'], 0xff7a4a,
+    { grade: { saturation: 0.25, contrast: 0.1 }, overlay: { color: '#ff5a2a', alpha: 0.06 }, particles: 'embers', flicker: 0.15 }),
+  preset('musim_salju', 'lingkungan', ['Musim Salju', 'Snowy Season'], ['Salju turun pelan di angkringan yang hangat.', 'Snow falls softly over a warm angkringan.'], ['#14202e', '#8fd3ff', '#f2f8ff'], 0xffe2b0,
+    { grade: { brightness: 0.05, saturation: -0.2, hue: -10 }, overlay: { color: '#bcd7ff', alpha: 0.07 }, particles: 'snow' }),
+  preset('musim_gugur', 'lingkungan', ['Musim Gugur', 'Autumn Lane'], ['Daun jingga berguguran di jalan kampung.', 'Orange leaves drifting down the village lane.'], ['#2e1a10', '#f08a2c', '#fff1e2'], 0xffb060,
+    { grade: { saturation: 0.15, hue: -15 }, overlay: { color: '#ff9a3c', alpha: 0.06 }, particles: 'leaves' }),
+  preset('malam_berbintang', 'lingkungan', ['Malam Berbintang', 'Starry Night'], ['Langit cerah penuh bintang berkelip.', 'A clear sky full of twinkling stars.'], ['#0f1430', '#9fb8ff', '#eef2ff'], 0xc8d6ff,
+    { grade: { brightness: -0.1, hue: 10 }, overlay: { color: '#1a2a6a', alpha: 0.12 }, particles: 'stars' }),
+  preset('kabut_pagi', 'lingkungan', ['Kabut Pagi', 'Morning Mist'], ['Kabut tipis dan cahaya lembut menjelang subuh.', 'Thin mist and soft light before dawn.'], ['#24303a', '#a9c7d8', '#f2f7fa'], 0xfff0d0,
+    { grade: { brightness: 0.1, saturation: -0.35, contrast: -0.15 }, overlay: { color: '#dfe8ee', alpha: 0.12 }, particles: 'fog' }),
+  preset('hujan_deras', 'lingkungan', ['Hujan Deras', 'Heavy Rain'], ['Hujan lebat, jalan basah, lampu temaram.', 'Pouring rain, wet streets, dim lamps.'], ['#121c26', '#6fb0e0', '#e8f2fa'], 0xffd890,
+    { grade: { brightness: -0.15, saturation: -0.3 }, overlay: { color: '#1c3448', alpha: 0.18 }, particles: 'rain', flicker: 0.2 }),
+  preset('bawah_laut', 'lingkungan', ['Bawah Laut', 'Under the Sea'], ['Angkringan tenggelam di dasar laut, gelembung naik pelan.', 'An angkringan on the sea floor, bubbles rising.'], ['#06283a', '#4fe0d0', '#e0fffb'], 0x7ff0ff,
+    { grade: { hue: 40, saturation: 0.1, brightness: -0.05 }, overlay: { color: '#0a6a8a', alpha: 0.2 }, particles: 'bubbles' }),
+  preset('gunung_berapi', 'lingkungan', ['Kaki Gunung', 'Volcano Foothills'], ['Langit merah dan abu vulkanik turun pelan.', 'A red sky and volcanic ash drifting down.'], ['#2a0e0a', '#ff6a30', '#ffece4'], 0xff7040,
+    { grade: { saturation: 0.1, contrast: 0.2, hue: -10 }, overlay: { color: '#8a2a10', alpha: 0.15 }, particles: 'ash', flicker: 0.1 }),
+
+  // ---- Event: suasana khusus (horor, festival, hari raya)
+  preset('malam_hantu', 'event', ['Malam Hantu', 'Haunted Night'], ['Lampu berkedip, cahaya arwah, dan pelanggan dari alam lain.', 'Flickering lamps, spirit lights, and customers from the other side.'], ['#0d1a14', '#7dffb0', '#e6fff0'], 0x9fffcf,
+    { grade: { brightness: -0.3, saturation: -0.6, contrast: 0.15, hue: 20 }, overlay: { color: '#0b2a1f', alpha: 0.25 }, particles: 'wisps', flicker: 0.75, customers: { style: 'ghost', tint: '#cfe8ff', alpha: 0.55 } }),
+  preset('jumat_kliwon', 'event', ['Malam Jumat Kliwon', 'Kliwon Friday Night'], ['Kabut tebal, lampu hampir padam, suasana merinding.', 'Thick fog, dying lamps, a chilling night.'], ['#140a1c', '#c77dff', '#f3e8ff'], 0xb08aff,
+    { grade: { brightness: -0.35, saturation: -0.7, hue: -30 }, overlay: { color: '#20082e', alpha: 0.3 }, particles: 'fog', flicker: 0.9, customers: { style: 'ghost', tint: '#e6d6ff', alpha: 0.45 } }),
+  preset('festival_bunga', 'event', ['Festival Bunga', 'Flower Festival'], ['Kelopak bunga beterbangan dan warna-warna cerah.', 'Drifting petals and bright colors.'], ['#2a1626', '#ff8fc0', '#fff2f8'], 0xffc6e0,
+    { grade: { saturation: 0.3, brightness: 0.05 }, particles: 'petals' }),
+  preset('lebaran', 'event', ['Malam Lebaran', 'Eid Night'], ['Hijau & emas, kilau takbiran di langit malam.', 'Green & gold, takbir sparkles in the night sky.'], ['#0f2a1c', '#e8c04a', '#f5fbe8'], 0xffe08a,
+    { grade: { saturation: 0.15 }, overlay: { color: '#e8c04a', alpha: 0.04 }, particles: 'sparkles' }),
+  preset('imlek', 'event', ['Imlek', 'Lunar New Year'], ['Merah & emas, lampion terbang ke langit.', 'Red & gold, lanterns floating to the sky.'], ['#3a0a0c', '#ffcc33', '#fff0e0'], 0xff5030,
+    { grade: { saturation: 0.25, contrast: 0.1 }, overlay: { color: '#ff2020', alpha: 0.06 }, particles: 'lanterns' }),
+  preset('agustusan', 'event', ['Agustusan', 'Independence Day'], ['Merah putih dan konfeti tujuh belasan.', 'Red & white with Independence Day confetti.'], ['#2a0c0c', '#ff3b3b', '#ffffff'], 0xffe0d0,
+    { grade: { saturation: 0.2, brightness: 0.05 }, particles: 'confetti' }),
+  preset('tahun_baru', 'event', ['Tahun Baru', 'New Year'], ['Kilau emas dan konfeti pergantian tahun.', 'Golden sparkles and New Year confetti.'], ['#10102a', '#ffd54a', '#fffbe6'], 0xfff0b0,
+    { grade: { contrast: 0.1, saturation: 0.1 }, overlay: { color: '#2a2a80', alpha: 0.08 }, particles: 'confetti' }),
+  preset('malam_natal', 'event', ['Malam Natal', 'Christmas Eve'], ['Salju, merah-hijau, dan lampu hangat.', 'Snow, red & green, and warm lights.'], ['#10261a', '#e23b3b', '#fff6ef'], 0xffd29a,
+    { grade: { brightness: 0.05, saturation: 0.05 }, overlay: { color: '#ffffff', alpha: 0.05 }, particles: 'snow' }),
 ];
+
+const CATEGORY_HELP: Record<Cat, string> = {
+  tampilan: 'Tema: biasanya hanya warna & tekstur panel/tombol. Di game: label "Tema …" dan masuk kelompok "Tema tampilan".',
+  lingkungan: 'Lingkungan: biasanya mengubah suasana dunia (warna, latar, cuaca/partikel). Di game: label "Lingkungan …".',
+  event: 'Event: suasana khusus (horor, festival, hari raya), boleh mengubah wujud pelanggan. Di game: label "Event …".',
+};
+const CATEGORY_LABEL: Record<Cat, string> = { tampilan: 'Tema (tampilan)', lingkungan: 'Lingkungan', event: 'Event' };
 
 // ------------------------------------------------------------------ state
 
@@ -209,7 +250,7 @@ function imgUrl(path: string | undefined): string | null {
 
 function renderMock(): void {
   const mock = $('#mock');
-  for (const { key } of CSS_KEYS) mock.style.setProperty(key, draft.css[key]);
+  for (const { key } of CSS_KEYS) mock.style.setProperty(key, cssValue(draft.css, key));
   const img = imgUrl(draft.panelImage);
   mock.classList.toggle('has-image', Boolean(img));
   if (img) {
@@ -227,6 +268,7 @@ function renderMock(): void {
       h('span', { class: 'mock-btn' }, 'Beli'),
       h('span', { class: 'mock-btn alt' }, 'Batal'),
     ),
+    h('div', { class: 'mock-bar' }, ...['Belanja', 'Persiapan', 'Usaha'].map((t) => h('span', { class: 'mock-wood' }, t)), h('span', { class: 'mock-wood go' }, 'Mulai Berjualan')),
   );
 }
 
@@ -297,7 +339,7 @@ function renderTheme(): void {
     else if (v.startsWith('p:')) loadTheme(PRESETS.find((p) => p.id === v.slice(2))!.make(), null);
   } },
     h('optgroup', { label: 'Tema di proyek' }, ...data.themes.map((t) => h('option', { value: `t:${t.id}`, selected: editingId === t.id }, `${t.name.id} (${t.id})`))),
-    h('optgroup', { label: 'Mulai baru dari template' }, ...PRESETS.map((p) => h('option', { value: `p:${p.id}` }, p.label))),
+    ...(['tampilan', 'lingkungan', 'event'] as const).map((cat) => h('optgroup', { label: `Template baru · ${CATEGORY_LABEL[cat]}` }, ...PRESETS.filter((p) => p.category === cat).map((p) => h('option', { value: `p:${p.id}` }, p.label)))),
   );
   if (!editingId) pick.prepend(h('option', { value: '', selected: true }, `Draf baru: ${draft.name.id}`));
 
@@ -311,7 +353,7 @@ function renderTheme(): void {
   // Warna
   const base3 = { bg: parseColor(draft.css['--c-panel-solid']).hex, accent: parseColor(draft.css['--c-accent']).hex, text: parseColor(draft.css['--c-text']).hex };
   const colors = h('div', { class: 'colors' }, ...CSS_KEYS.map(({ key, label, alpha }) => {
-    const c = parseColor(draft.css[key]);
+    const c = parseColor(cssValue(draft.css, key));
     const color = h('input', { type: 'color', value: c.hex, 'aria-label': label });
     const a = alpha ? h('input', { type: 'range', min: 0.3, max: 1, step: 0.01, value: c.a, 'aria-label': `${label} tembus` }) : null;
     const update = (): void => {
@@ -338,8 +380,9 @@ function renderTheme(): void {
         field('Jenis hadiah', h('select', { onchange: (e: Event) => {
           draft.category = (e.target as HTMLSelectElement).value as Draft['category'];
           pushPreview();
-        } }, ...[['tampilan', 'Tema (tampilan)'], ['lingkungan', 'Lingkungan'], ['event', 'Event']].map(([v, l]) => h('option', { value: v, selected: (draft.category ?? 'tampilan') === v }, l!)))),
+        } }, ...(['tampilan', 'lingkungan', 'event'] as const).map((v) => h('option', { value: v, selected: (draft.category ?? 'tampilan') === v }, CATEGORY_LABEL[v])))),
       ),
+      h('p', { class: 'help' }, CATEGORY_HELP[draft.category ?? 'tampilan']),
       h('div', { class: 'row' }, text('Nama (Indonesia)', () => draft.name.id, (v) => (draft.name.id = v)), text('Nama (Inggris)', () => draft.name.en, (v) => (draft.name.en = v))),
       text('Deskripsi (Indonesia)', () => draft.description.id, (v) => (draft.description.id = v)),
       text('Deskripsi (Inggris)', () => draft.description.en, (v) => (draft.description.en = v)),
@@ -450,7 +493,7 @@ function renderTheme(): void {
   ));
 }
 
-const PARTICLE_LABEL: Record<string, string> = { none: 'Tidak ada', fog: 'Kabut', fireflies: 'Kunang-kunang', embers: 'Bara api', snow: 'Salju', petals: 'Kelopak bunga', wisps: 'Cahaya arwah', rain: 'Hujan' };
+const PARTICLE_LABEL: Record<string, string> = { none: 'Tidak ada', fog: 'Kabut', fireflies: 'Kunang-kunang', embers: 'Bara api', snow: 'Salju', petals: 'Kelopak bunga', wisps: 'Cahaya arwah', rain: 'Hujan', leaves: 'Daun gugur', stars: 'Bintang berkelip', bubbles: 'Gelembung', confetti: 'Konfeti', sparkles: 'Kilau emas', lanterns: 'Lampion terbang', ash: 'Abu', dust: 'Debu cahaya' };
 const SHEET_LABEL: Record<string, string> = { characters: 'Pelanggan & tokoh', buildings: 'Bangunan & gerobak', props: 'Properti (meja, lampu, dll.)' };
 
 function loadTheme(t: Draft, id: string | null): void {
