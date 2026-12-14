@@ -89,4 +89,54 @@ describe('CloudSync dengan kunci sesi', () => {
     expect(a.cloud.lock).toBe('taken');
     expect(a.cloud.status).toBe('taken');
   });
+
+  it('Lanjutkan saat akun dipegang perangkat lain → ditolak; "Main di perangkat ini" → kunci kembali + save terbaru', async () => {
+    const server = new FakeCloud();
+    const a = await device(server);
+    a.ctx.startNewGame();
+    a.fb.__signIn('u1');
+    await settle();
+    a.ctx.leaveToTitle();
+    // Perangkat B mengambil akun dan mengunggah progres baru (hari 7).
+    const b = await device(server);
+    b.fb.__signIn('u1');
+    await settle();
+    expect(a.cloud.lock).toBe('taken');
+    b.ctx.continueGame();
+    b.ctx.store.update('uji', (d) => {
+      d.calendar.day = 7;
+    });
+    b.ctx.saveNow();
+    expect(await b.cloud.upload()).toBe(true);
+    expect(await a.cloud.prepareToPlay()).toBe('taken');
+    expect(await a.cloud.takeOver()).toBe(true);
+    expect(server.sessions.get('u1')?.deviceId).toBe(a.cloud.device);
+    expect(a.cloud.lock).toBe('mine');
+    expect(a.ctx.saves.load()!.calendar.day).toBe(7);
+    // B gantian ditendang.
+    expect(b.cloud.lock).toBe('taken');
+    expect(await a.cloud.prepareToPlay()).toBe('ok');
+  });
+
+  it('bermain offline lalu akun diambil perangkat lain → progres offline tidak diunggah tetapi dicadangkan', async () => {
+    const server = new FakeCloud();
+    const a = await device(server);
+    a.ctx.startNewGame();
+    a.fb.__signIn('u1');
+    await settle();
+    const rev = server.saves.get('u1')!.rev;
+    server.online = false;
+    a.ctx.store.update('uji', (d) => {
+      d.calendar.day = 5;
+    });
+    a.ctx.saveNow();
+    expect(await a.cloud.upload()).toBe(false);
+    const offlineText = a.ctx.saves.exportText();
+    // Selama offline, perangkat lain mengambil akun; saat online lagi listener melapor.
+    server.online = true;
+    server.setSession('u1', { deviceId: 'perangkat-lain', label: 'Safari · iOS' });
+    expect(await a.cloud.upload(true)).toBe(false);
+    expect(server.saves.get('u1')!.rev).toBe(rev);
+    expect(a.storage.getItem(CLOUD_BACKUP_KEY)).toBe(offlineText);
+  });
 });

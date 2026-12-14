@@ -40,13 +40,21 @@ describe('rencana sinkron saat login (planLogin)', () => {
   });
 
   it('akun diubah perangkat lain, perangkat ini tidak berubah → muat save akun', () => {
-    expect(planLogin({ uid: 'u1', meta: meta({ uid: 'u1', baseRev: 4 }), localText: 'C', cloud: { text: 'C2', rev: 6 } }).kind).toBe('pull');
+    expect(planLogin({ uid: 'u1', meta: meta({ uid: 'u1', baseRev: 4 }), localText: 'C', cloud: { text: 'C2', rev: 6 } })).toEqual({ kind: 'pull', backup: false });
     // "dirty" tetapi teksnya sama dengan akun = tidak ada perubahan nyata.
-    expect(planLogin({ uid: 'u1', meta: meta({ uid: 'u1', baseRev: 4, dirty: true }), localText: 'C2', cloud: { text: 'C2', rev: 6 } }).kind).toBe('pull');
+    expect(planLogin({ uid: 'u1', meta: meta({ uid: 'u1', baseRev: 4, dirty: true }), localText: 'C2', cloud: { text: 'C2', rev: 6 } }).kind).toBe('in-sync');
   });
 
-  it('dua perangkat sama-sama berubah → konflik (pemain memilih)', () => {
-    expect(planLogin({ uid: 'u1', meta: meta({ uid: 'u1', baseRev: 4, dirty: true }), localText: 'L2', cloud: { text: 'C2', rev: 5 } }).kind).toBe('conflict');
+  it('0.29: dua perangkat sama-sama berubah → TIDAK ada konflik: save server dipakai, progres perangkat dicadangkan', () => {
+    expect(planLogin({ uid: 'u1', meta: meta({ uid: 'u1', baseRev: 4, dirty: true }), localText: 'L2', cloud: { text: 'C2', rev: 5 } })).toEqual({ kind: 'pull', backup: true });
+  });
+
+  it('0.29: akun sempat dipegang perangkat lain → progres offline tidak diunggah walau revisi akun sama', () => {
+    const input = { uid: 'u1', meta: meta({ uid: 'u1', baseRev: 4, dirty: true }), localText: 'L2', cloud: { text: 'C', rev: 4 } };
+    expect(planLogin({ ...input, holder: 'taken' })).toEqual({ kind: 'pull', backup: true });
+    // Pemegang tetap perangkat ini / akun lama tanpa pemegang → progres offline diunggah.
+    expect(planLogin({ ...input, holder: 'mine' }).kind).toBe('push');
+    expect(planLogin({ ...input, holder: 'free' }).kind).toBe('push');
   });
 
   it('save akun hilang padahal sudah tertaut → progres perangkat diunggah lagi', () => {
@@ -56,7 +64,7 @@ describe('rencana sinkron saat login (planLogin)', () => {
 
   it('timestamp perangkat tidak dipakai sama sekali: hanya revisi & tanda perubahan', () => {
     const a = planLogin({ uid: 'u1', meta: meta({ uid: 'u1', baseRev: 2, dirty: true }), localText: '{"savedAt":"2099-01-01"}', cloud: { text: '{"savedAt":"2000-01-01"}', rev: 3 } });
-    expect(a.kind).toBe('conflict');
+    expect(a).toEqual({ kind: 'pull', backup: true });
   });
 });
 

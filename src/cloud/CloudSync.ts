@@ -69,8 +69,9 @@ const DEVICE_KEY = 'juragan-angkringan:device';
  *   save berbeda → pemain memilih LANJUTKAN (pakai save akun, save perangkat dicadangkan) atau BATALKAN
  *   (batal menautkan, keluar akun, progres perangkat tetap) (Kondisi B).
  * - Setelah tertaut: akun adalah sumber kebenaran. Setiap penyimpanan menandai "belum terunggah"; unggahan
- *   dikumpulkan (paling cepat 30 detik sekali, langsung saat tab ditutup/kembali ke menu). Setiap unggahan
- *   membawa nomor revisi; jika perangkat lain menulis lebih dulu, unggahan ditolak lalu pemain memilih.
+ *   dikumpulkan (paling cepat 30 detik sekali, langsung saat tab ditutup/kembali ke menu).
+ * - Satu akun = satu perangkat aktif (0.29.0, src/cloud/sessionLock.ts): hanya pemegang `sessions/{uid}` yang
+ *   mengunggah. Save yang dipakai selalu yang terakhir terunggah ke server (tidak ada dialog konflik).
  * - Offline: status "Menunggu koneksi"; tanda "belum terunggah" tersimpan di perangkat dan dikirim saat koneksi
  *   kembali atau saat game dibuka lagi.
  */
@@ -127,7 +128,7 @@ export class CloudSync {
         if (this.user && this.meta.dirty) void this.upload();
       });
       window.addEventListener('offline', () => {
-        if (this.user && this.status !== 'conflict' && this.status !== 'taken') this.setStatus('waiting');
+        if (this.user && this.status !== 'taken') this.setStatus('waiting');
       });
     }
   }
@@ -313,7 +314,7 @@ export class CloudSync {
   }
 
   private async doUpload(force: boolean): Promise<boolean> {
-    if (!this.user || !this.fb || this.hold || !this.linked || this.status === 'conflict') return false;
+    if (!this.user || !this.fb || this.hold || !this.linked) return false;
     // Hanya pemegang akun yang mengunggah (aturan Firestore juga menolak perangkat lain).
     if (this.lock !== 'mine') return false;
     const text = this.ctx.saves.exportText();
@@ -435,8 +436,9 @@ export class CloudSync {
     this.setStatus('syncing');
     // Kunci sesi: login baru selalu mengambil akun; pemulihan sesi saat game dibuka hanya mengambil kunci yang
     // bebas — bila dipegang perangkat lain, tunggu pemain menekan Lanjutkan / "Main di perangkat ini".
+    let holder: LockState;
     try {
-      const holder = lockStateOf(await this.fb.readSession(uid), deviceId(this.ls));
+      holder = lockStateOf(await this.fb.readSession(uid), deviceId(this.ls));
       if (this.user?.uid !== uid) return;
       if (holder === 'taken' && !fresh) {
         this.setLock('taken');
@@ -470,7 +472,7 @@ export class CloudSync {
     }
     const cloud = doc ? { text: doc.text, rev: revOf(doc) } : null;
     const localText = this.ctx.saves.exportText();
-    const plan = planLogin({ uid, meta: this.meta, localText, cloud });
+    const plan = planLogin({ uid, meta: this.meta, localText, cloud, holder: holder === 'unknown' ? 'mine' : holder });
     switch (plan.kind) {
       case 'link-empty':
         if (!(await this.ensureLock(uid))) return;
@@ -502,10 +504,11 @@ export class CloudSync {
         await this.upload(true);
         return;
       case 'pull':
+        if (plan.backup && localText) {
+          safeSet(this.ls, CLOUD_BACKUP_KEY, localText);
+          this.ctx.notify(tr('Progres di perangkat ini yang belum terunggah disimpan sebagai cadangan. Progres terakhir di akun yang dipakai.'), 'info', 7000);
+        }
         this.pull(uid, cloud!);
-        return;
-      case 'conflict':
-        this.askConflict(uid, doc!, cloud!);
         return;
     }
   }
@@ -545,7 +548,7 @@ export class CloudSync {
   private askLink(uid: string, doc: CloudSaveDoc, cloud: { text: string; rev: number }): void {
     if (!this.ui) return;
     this.dialogOpen = true;
-    this.setStatus('conflict');
+    this.setStatus('syncing');
     const inGame = this.ctx.autosaveRunning;
     const local = SaveSystem.summarize(this.ctx.saves.exportText() ?? '');
     this.ui.openModal({
@@ -589,10 +592,47 @@ export class CloudSync {
     });
   }
 
-  /** Tampilkan lagi pilihan konflik / coba sinkron ulang (tombol di panel Akun). */
+  /** Coba sinkron ulang (tombol di panel Akun). */
   retry(): Promise<void> {
-    if (this.status === 'conflict') this.status = 'syncing';
     return this.reconcile();
+  }
+
+  /**
+   * Dipanggil sebelum Lanjutkan / Mulai Baru (0.29.0). Perangkat yang tertaut harus memegang akun dulu:
+   * - `ok`: boleh bermain (tamu, belum tertaut, sudah pemegang, kunci bebas lalu diambil, atau offline);
+   * - `taken`: akun dipegang perangkat lain → tampilkan dialog "Main di perangkat ini" / "Keluar akun".
+   */
+  async prepareToPlay(): Promise<'ok' | 'taken'> {
+    if (!this.user || !this.fb || this.meta.uid !== this.user.uid) return 'ok';
+    if (this.lock === 'mine') return 'ok';
+    if (this.lock === 'taken') return 'taken';
+    if (!this.online()) return 'ok';
+    try {
+      const s = await this.fb.readSession(this.user.uid);
+      const state = lockStateOf(s, deviceId(this.ls));
+      if (state === 'taken') {
+        this.onLock(state, s?.label ?? '');
+        return 'taken';
+      }
+    } catch {
+      return 'ok';
+    }
+    await this.reconcile(true);
+    return 'ok';
+  }
+
+  /**
+   * "Main di perangkat ini": ambil akun dari perangkat lain (perangkat itu gantian kembali ke menu), lalu muat
+   * save terbaru dari server. false = gagal (mis. offline).
+   */
+  async takeOver(): Promise<boolean> {
+    if (!this.user || !this.fb) return false;
+    if (!this.online()) {
+      this.ctx.notify(tr('Butuh koneksi internet untuk mengambil akun dari perangkat lain.'), 'warning', 5000);
+      return false;
+    }
+    await this.reconcile(true);
+    return this.lock === 'mine';
   }
 
   /** Akun lebih baru (diubah perangkat lain) dan perangkat ini tidak punya perubahan → muat save akun. */
@@ -619,53 +659,6 @@ export class CloudSync {
         if (!this.dialogOpen) return;
         this.dialogOpen = false;
         this.useCloud(uid, cloud);
-      },
-    });
-  }
-
-  /** Perangkat ini dan perangkat lain sama-sama mengubah save sejak sinkron terakhir. */
-  private askConflict(uid: string, doc: CloudSaveDoc, cloud: { text: string; rev: number }): void {
-    if (!this.ui) return;
-    this.dialogOpen = true;
-    this.setStatus('conflict');
-    const inGame = this.ctx.autosaveRunning;
-    const local = SaveSystem.summarize(this.ctx.saves.exportText() ?? '');
-    const resolve = (): void => {
-      this.dialogOpen = false;
-      this.status = 'syncing';
-    };
-    this.ui.openModal({
-      title: tr('Progres berbeda di dua perangkat'),
-      body: tr('Save di akun diubah dari perangkat lain, sementara perangkat ini juga punya progres yang belum terunggah.\n\nAkun: {cloud}\nPerangkat ini: {local}\n\nPilih progres yang dipakai. Yang tidak dipilih disimpan sebagai cadangan di perangkat ini.{2}', {
-        cloud: this.line({ day: doc.day, money: doc.money, savedAt: doc.savedAt }),
-        local: this.line(local),
-        2: inGame ? tr('\n\nMemakai progres akun akan membawamu kembali ke menu utama.') : '',
-      }),
-      actions: [
-        {
-          label: tr('Pakai perangkat ini'),
-          onClick: () => {
-            resolve();
-            safeSet(this.ls, CLOUD_BACKUP_KEY, cloud.text);
-            this.saveMeta({ baseRev: cloud.rev, dirty: true });
-            void this.upload(true);
-          },
-        },
-        {
-          label: tr('Pakai akun'),
-          variant: 'primary',
-          onClick: () => {
-            resolve();
-            this.useCloud(uid, cloud);
-          },
-        },
-      ],
-      onClose: () => {
-        // Ditutup tanpa memilih: tidak ada yang ditimpa; ditanyakan lagi pada sinkron berikutnya.
-        if (!this.dialogOpen) return;
-        this.dialogOpen = false;
-        this.lastError = tr('Pilih progres yang dipakai untuk melanjutkan sinkron.');
-        this.setStatus('conflict');
       },
     });
   }

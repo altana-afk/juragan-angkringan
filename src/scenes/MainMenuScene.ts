@@ -104,7 +104,58 @@ export class MainMenuScene extends Phaser.Scene {
       });
   }
 
+  /**
+   * Lanjutkan / Mulai Baru. Akun yang tertaut harus dipegang perangkat ini dulu (satu perangkat aktif, 0.29.0):
+   * bila dipegang perangkat lain, tampilkan dialog larangan.
+   */
   private startGame(mode: 'new' | 'continue'): void {
+    if (this.starting) return;
+    const cloud = getContext(this).cloud;
+    if (!cloud?.user) {
+      this.beginGame(mode);
+      return;
+    }
+    this.menu.setBusy(true);
+    void cloud.prepareToPlay().then((r) => {
+      if (!this.scene.isActive()) return;
+      this.menu.setBusy(false);
+      this.menu.renderSaveButtons();
+      if (r === 'taken') this.askTakeOver(mode);
+      else this.beginGame(mode);
+    });
+  }
+
+  /** Akun sedang dipakai di perangkat lain: ambil alih atau keluar akun. */
+  private askTakeOver(mode: 'new' | 'continue'): void {
+    const ctx = getContext(this);
+    const ui = getUI(this);
+    const cloud = ctx.cloud!;
+    ui.openModal({
+      title: tr('Akun sedang dipakai di perangkat lain.'),
+      body: tr('Akunmu sedang dipakai di {label}. Pilih "Main di perangkat ini" untuk melanjutkan di sini: perangkat lain akan kembali ke menu utama dan progres terakhir di akun dimuat ke perangkat ini.', { label: cloud.lockLabel || tr('perangkat lain') }),
+      actions: [
+        {
+          label: tr('Keluar akun'),
+          onClick: () => void cloud.signOut().then(() => this.menu.renderSaveButtons()),
+        },
+        {
+          label: tr('Main di perangkat ini'),
+          variant: 'primary',
+          onClick: () => {
+            this.menu.setBusy(true);
+            void cloud.takeOver().then((ok) => {
+              if (!this.scene.isActive()) return;
+              this.menu.setBusy(false);
+              this.menu.renderSaveButtons();
+              if (ok) this.beginGame(mode);
+            });
+          },
+        },
+      ],
+    });
+  }
+
+  private beginGame(mode: 'new' | 'continue'): void {
     if (this.starting) return;
     const ctx = getContext(this);
     if (mode === 'continue') {
@@ -120,7 +171,7 @@ export class MainMenuScene extends Phaser.Scene {
               variant: 'primary',
               onClick: () => {
                 ctx.saves.quarantine();
-                this.startGame('new');
+                this.beginGame('new');
               },
             },
           ],

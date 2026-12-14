@@ -14,7 +14,10 @@
 export const SYNC_META_KEY = 'juragan-angkringan:sinkron';
 /** Salinan save perangkat sebelum ditimpa save akun (bisa dipulihkan). */
 export const DEVICE_BACKUP_KEY = 'juragan-angkringan:save:cadangan';
-/** Salinan save akun sebelum ditimpa save perangkat saat konflik diselesaikan dengan "pakai perangkat ini". */
+/**
+ * Cadangan progres perangkat yang TIDAK terunggah ke akun (0.29.0): akun diambil perangkat lain saat perangkat ini
+ * masih punya perubahan, atau save server dipakai menggantikan progres offline.
+ */
 export const CLOUD_BACKUP_KEY = 'juragan-angkringan:save:cadangan-akun';
 
 export interface SyncMeta {
@@ -67,24 +70,32 @@ export type LoginPlan =
   | { kind: 'in-sync' }
   /** Sudah tertaut, perangkat punya perubahan baru, akun tidak berubah → unggah. */
   | { kind: 'push' }
-  /** Sudah tertaut, akun lebih baru (diubah perangkat lain), perangkat tidak berubah → muat save akun. */
-  | { kind: 'pull' }
-  /** Sudah tertaut, akun DAN perangkat sama-sama berubah sejak sinkron terakhir → pemain memilih. */
-  | { kind: 'conflict' };
+  /**
+   * Sudah tertaut, save server yang dipakai (0.29.0: save terakhir terunggah selalu menang, tanpa dialog konflik).
+   * `backup` = perangkat punya progres yang belum terunggah → disimpan sebagai cadangan lokal dulu.
+   */
+  | { kind: 'pull'; backup: boolean };
 
 export interface LoginInput {
   uid: string;
   meta: SyncMeta;
   localText: string | null;
   cloud: { text: string; rev: number } | null;
+  /**
+   * Siapa pemegang akun SEBELUM perangkat ini mengambil kunci (0.29.0). `taken` = perangkat lain sempat memegang
+   * akun → progres perangkat ini yang belum terunggah tidak dipakai. Bawaan `mine`.
+   */
+  holder?: 'mine' | 'free' | 'taken';
 }
 
 /**
- * Tentukan langkah setelah login atau saat game dibuka dengan akun yang sudah masuk.
- * Tidak pernah memilih langkah yang menimpa progres tanpa persetujuan pemain, kecuali bila progres yang ditimpa
- * memang sudah ada di tempat lain (save akun yang sama, atau perangkat kosong).
+ * Tentukan langkah setelah login atau saat perangkat mengambil akun (satu perangkat aktif, 0.29.0).
+ * - Belum tertaut: Kondisi A (unggah) / Kondisi B (tanya) seperti 0.27.
+ * - Sudah tertaut: hanya satu penulis, jadi tidak ada konflik. Progres perangkat diunggah HANYA bila akun belum
+ *   ditulis sejak sinkron terakhir dan tidak ada perangkat lain yang sempat memegang akun; selain itu save server
+ *   yang dipakai (progres perangkat yang belum terunggah dicadangkan, tidak diam-diam hilang).
  */
-export function planLogin({ uid, meta, localText, cloud }: LoginInput): LoginPlan {
+export function planLogin({ uid, meta, localText, cloud, holder = 'mine' }: LoginInput): LoginPlan {
   const linked = meta.uid === uid;
   if (!linked) {
     if (!cloud) return localText ? { kind: 'link-upload' } : { kind: 'link-empty' };
@@ -98,21 +109,26 @@ export function planLogin({ uid, meta, localText, cloud }: LoginInput): LoginPla
   }
   const cloudChanged = cloud.rev !== meta.baseRev;
   const localChanged = meta.dirty && localText !== null && localText !== cloud.text;
-  if (!cloudChanged) return localChanged ? { kind: 'push' } : { kind: 'in-sync' };
-  if (!localChanged || localText === null) return { kind: 'pull' };
-  return { kind: 'conflict' };
+  if (!cloudChanged && holder !== 'taken') return localChanged ? { kind: 'push' } : { kind: 'in-sync' };
+  if (localText === cloud.text) return { kind: 'in-sync' };
+  return { kind: 'pull', backup: localChanged };
 }
 
-/** Status sinkron yang ditampilkan ke pemain. */
-/** `taken` (0.29.0): akun sedang dipegang perangkat lain → perangkat ini tidak mengunggah. */
-export type SyncStatus = 'off' | 'synced' | 'syncing' | 'waiting' | 'error' | 'conflict' | 'taken';
+/**
+ * Status sinkron yang ditampilkan ke pemain. `taken` (0.29.0): akun sedang dipegang perangkat lain → perangkat
+ * ini tidak mengunggah. (Status `conflict` 0.27 dihapus: dengan satu perangkat aktif tidak ada konflik.)
+ */
+export type SyncStatus = 'off' | 'synced' | 'syncing' | 'waiting' | 'error' | 'taken';
 
 /** Status ketika unggahan tidak bisa dilakukan sekarang. */
 export function statusWhenBlocked(online: boolean): SyncStatus {
   return online ? 'error' : 'waiting';
 }
 
-/** Galat konflik revisi: akun sudah ditulis perangkat lain sejak sinkron terakhir. */
+/**
+ * Galat revisi: akun sudah ditulis perangkat lain sejak sinkron terakhir. 0.29.0: hanya pengaman — bila terjadi,
+ * perlakukan sebagai "kunci diambil perangkat lain" (cek kunci, lalu pakai save server).
+ */
 export class RevisionConflict extends Error {
   readonly code = 'save/conflict';
   constructor(readonly cloudRev: number) {

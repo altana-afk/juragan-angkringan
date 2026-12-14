@@ -16,10 +16,6 @@ export const ACCOUNT_EN: Record<string, string> = {
   'Ada progres lebih baru di akun': 'Newer progress in your account',
   'Progres di akun sudah diperbarui dari perangkat lain. Progres itu akan dimuat dan kamu kembali ke menu utama.': 'Your account progress was updated from another device. It will be loaded and you will return to the main menu.',
   'Muat progres akun': 'Load account progress',
-  'Progres berbeda di dua perangkat': 'Different progress on two devices',
-  'Save di akun diubah dari perangkat lain, sementara perangkat ini juga punya progres yang belum terunggah.\n\nAkun: {cloud}\nPerangkat ini: {local}\n\nPilih progres yang dipakai. Yang tidak dipilih disimpan sebagai cadangan di perangkat ini.{2}':
-    'The account save was changed from another device, while this device also has progress that was not uploaded yet.\n\nAccount: {cloud}\nThis device: {local}\n\nChoose which progress to keep. The other one is kept as a backup on this device.{2}',
-  'Pilih progres yang dipakai untuk melanjutkan sinkron.': 'Choose which progress to keep to continue syncing.',
   // src/cloud/firebase.ts
   'Demi keamanan, keluar lalu masuk lagi ke akun ini, kemudian ulangi.': 'For security, sign out and sign in to this account again, then try again.',
   'Save di akun sudah diubah perangkat lain.': 'The account save was changed by another device.',
@@ -32,12 +28,9 @@ export const ACCOUNT_EN: Record<string, string> = {
   'Sedang menyinkronkan…': 'Syncing…',
   'Menunggu koneksi': 'Waiting for connection',
   'Sinkronisasi gagal': 'Sync failed',
-  'Perlu memilih progres': 'Choose which progress to keep',
   'Belum tersambung': 'Not connected',
   'Perubahan disimpan dulu di perangkat ini dan dikirim otomatis saat internet tersambung lagi.': 'Changes are kept on this device and sent automatically when the internet is back.',
-  'Save di akun dan di perangkat ini sama-sama berubah. Pilih progres yang dipakai.': 'Both the account save and this device changed. Choose which progress to keep.',
   'Ada perubahan baru yang segera dikirim.': 'New changes will be sent shortly.',
-  'Pilih progres': 'Choose progress',
   'Ketik HAPUS untuk konfirmasi': 'Type HAPUS to confirm',
   'Yang dihapus permanen dari akun:': 'Permanently removed from the account:',
   'save progress di akun dan rekor leaderboard': 'saved progress in the account and leaderboard records',
@@ -60,4 +53,11 @@ export const ACCOUNT_EN: Record<string, string> = {
   '\n\nProgres yang belum terunggah disimpan sebagai cadangan di perangkat ini.': '\n\nProgress that was not uploaded yet is kept as a backup on this device.',
   'Akun dipakai di perangkat lain': 'Account in use on another device',
   'Dipakai di perangkat lain': 'In use on another device',
+  // 0.29.0 — tanpa dialog konflik, "Main di perangkat ini"
+  'Progres di perangkat ini yang belum terunggah disimpan sebagai cadangan. Progres terakhir di akun yang dipakai.': 'Progress on this device that was not uploaded yet was kept as a backup. The latest progress in your account is used.',
+  'Butuh koneksi internet untuk mengambil akun dari perangkat lain.': 'You need an internet connection to take the account over from another device.',
+  'Akun sedang dipakai di perangkat lain.': 'This account is in use on another device.',
+  'Akunmu sedang dipakai di {label}. Pilih "Main di perangkat ini" untuk melanjutkan di sini: perangkat lain akan kembali ke menu utama dan progres terakhir di akun dimuat ke perangkat ini.': 'Your account is in use on {label}. Choose "Play on this device" to continue here: the other device returns to the main menu and the latest progress in your account is loaded on this device.',
+  'Main di perangkat ini': 'Play on this device',
+  'Akun sedang dipakai di {label}. Perangkat ini tidak menyimpan progres ke akun sampai kamu memilih "Main di perangkat ini".': 'The account is in use on {label}. This device does not save progress to the account until you choose "Play on this device".',
 };

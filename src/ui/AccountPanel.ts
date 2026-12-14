@@ -18,8 +18,6 @@ export function syncStatusLabel(cloud: CloudSync): string {
       return tr('Menunggu koneksi');
     case 'error':
       return tr('Sinkronisasi gagal');
-    case 'conflict':
-      return tr('Perlu memilih progres');
     case 'taken':
       return tr('Dipakai di perangkat lain');
     case 'off':
@@ -180,18 +178,18 @@ export function openAccountPanel(ui: UIManager, cloud: CloudSync): void {
         ? tr('Perubahan disimpan dulu di perangkat ini dan dikirim otomatis saat internet tersambung lagi.')
         : s === 'error'
           ? cloud.lastError ?? ''
-          : s === 'conflict'
-            ? tr('Save di akun dan di perangkat ini sama-sama berubah. Pilih progres yang dipakai.')
+          : s === 'taken'
+            ? tr('Akun sedang dipakai di {label}. Perangkat ini tidak menyimpan progres ke akun sampai kamu memilih "Main di perangkat ini".', { label: cloud.lockLabel || tr('perangkat lain') })
             : cloud.pending && s === 'synced'
               ? tr('Ada perubahan baru yang segera dikirim.')
               : '';
     const action =
-      s === 'error' || s === 'conflict' || s === 'waiting'
+      s === 'error' || s === 'taken' || s === 'waiting'
         ? el('button', {
             className: 'btn btn-secondary btn-sm',
-            text: s === 'conflict' ? tr('Pilih progres') : tr('Coba lagi'),
+            text: s === 'taken' ? tr('Main di perangkat ini') : tr('Coba lagi'),
             attrs: { type: 'button', ...(busy ? { disabled: '' } : {}) },
-            onClick: () => void run(() => cloud.retry()),
+            onClick: () => void run(async () => void (s === 'taken' ? await cloud.takeOver() : await cloud.retry())),
           })
         : null;
     return el('div', {

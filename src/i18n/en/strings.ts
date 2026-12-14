@@ -27,8 +27,6 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   'Save di akun tidak bisa dimuat: {message}': "The save in your account couldn't be loaded: {message}",
   'Hari {day} · {money} · disimpan {savedAt}': 'Day {day} · {money} · saved {savedAt}',
   '\n\nMemakai progres akun akan membawamu kembali ke menu utama.': "\n\nUsing your account's progress will take you back to the main menu.",
-  'Pakai perangkat ini': 'Use this device',
-  'Pakai akun': 'Use account',
   // cloud/firebase.ts
   'Username sudah dipakai pemain lain. Coba yang lain.': 'That username is taken. Try another one.',
   'Format email tidak valid.': "That email address isn't valid.",
