@@ -98,6 +98,9 @@ turunan dari panel & aksennya secara otomatis; di Studio keduanya bisa diatur se
 - **Jangan ubah hadiah season yang sudah berjalan.** Pemain yang sudah mengklaim tetap memegang hadiah lama, pemain
   lain mendapat hadiah baru: tidak adil dan membingungkan. Kalau terpaksa (salah ketik), umumkan ke pemain.
 - **Jangan ganti `id` tema yang sudah dirilis.** Pemain menyimpan id itu; menggantinya membuat tema mereka hilang.
+- Hadiah yang belum diklaim saat season berakhir pindah ke **Kotak Surat** selama 30 hari (0.29.0), lalu hangus.
+  Pengumuman "season berakhir 3 hari lagi" dan "season dimulai" juga dikirim otomatis ke Kotak Surat; tidak perlu
+  dikirim dari admin. Lihat [`KOTAK-SURAT-REDEEM.md`](KOTAK-SURAT-REDEEM.md).
 - Lupa mengisi season? Tidak apa-apa: season tetap jalan dengan hadiah dasar (diamond di level 30 & 60 Paid).
 - Hadiah dasar (`FREE_TRACK`, `PAID_TRACK` di `src/config/monthlyPassConfig.ts`) berlaku untuk semua season yang
   belum dimulai juga, jadi ubah dengan hati-hati.

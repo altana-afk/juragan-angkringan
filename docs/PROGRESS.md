@@ -727,3 +727,34 @@ Rincian & panduan admin: `docs/premium/TOKO-DINAMIS.md` (rancangan: `HANDOVER-TO
 ### Langkah pemasangan
 1. `server/payments`: `npm run deploy:sandbox` / `npm run deploy:production` (migrasi 0006 lalu Worker).
 2. Push `main` (game 0.28.0). Nyalakan penawaran dari admin setelah isinya diperiksa.
+
+## 0.29.0 — Kotak Surat, Kode Redeem & satu perangkat aktif ✅ (14 Des 2026)
+
+Rincian: `docs/premium/KOTAK-SURAT-REDEEM.md` & `docs/premium/AKUN-CLOUD-SAVE.md` bagian 0
+(rancangan: `HANDOVER-SURAT-REDEEM-AKUN.md`).
+
+- **Akun (A1–A3):** kunci sesi Firestore `sessions/{uid}` (satu akun = satu perangkat aktif, save terakhir menang);
+  aturan `holdsSession` di `saves/{uid}`; dialog "Main di perangkat ini" saat Mulai bermain; perangkat yang kuncinya
+  diambil kembali ke menu (perubahan dicadangkan); dialog konflik dua perangkat dihapus; keluar akun mengunggah dulu
+  lalu menghapus data akun dari perangkat (`clearAccountData`).
+- **Kotak Surat (B1–B4):** migrasi 0007; surat admin `M-`, surat kode `R-`, surat sistem season (`S-end`, `S-start`,
+  `S-rewards`); klaim lewat op akun `mail_claim` (sekali per akun); hadiah season lalu pindah ke Kotak Surat 30 hari
+  (D2, `claimGraceDays` 7 → 30); tab admin Kotak Surat; panel game + ikon HUD dengan lencana + Menu Jeda.
+- **Kode Redeem (C1–C2):** `POST /v1/redeem` (pemakaian + surat pribadi dalam satu transaksi, batas `max_uses`
+  atomik), anti tebak (5 gagal/akun & 20/IP per 10 menit, pesan seragam); tab admin Kode Redeem (kode bersama, N kode
+  unik + CSV, aktif/nonaktif, pemakai); kolom "Masukkan kode" di panel Akun & Kotak Surat. Hapus akun menganonimkan
+  pemakaian kode.
+
+### Verifikasi
+- `npm run check` lulus di setiap langkah (akhir: 104 file / 1186 test). Tes baru: `sessionLock`, `mailRepo`,
+  `mailServer`, `mailAdmin`, `mailGame`, `redeem` (repo diuji di Memory + SQLite sungguhan), 3 tes aturan Firestore.
+- Browser (ponsel 375×812): ikon surat di HUD tidak meluber, panel Kotak Surat untuk tamu tampil rapi. Daftar surat,
+  klaim, dan tukar kode saat login hanya diuji lewat tes (tidak ada akun uji di browser).
+- **Belum dijalankan:** tes emulator aturan Firestore (`tools/firestore-rules`, emulator gagal jalan di mesin ini).
+
+### Langkah pemasangan (minta izin Altana)
+1. Jalankan tes aturan: `cd tools/firestore-rules` lalu `npm test` (butuh emulator Firebase).
+2. `firebase deploy --only firestore:rules` bersamaan dengan game baru. Akun tanpa `sessions/{uid}` tetap menerima
+   save dari game lama, jadi aman dideploy sebelum game 0.29.0 tersebar.
+3. `server/payments`: `npm run deploy:sandbox` / `npm run deploy:production` (migrasi 0007 lalu Worker).
+4. Push `main` (game 0.29.0).

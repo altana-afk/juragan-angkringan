@@ -3,7 +3,33 @@
 Dokumen ini menjelaskan cara kerja akun dan cloud save setelah Fase 2, dalam bahasa sederhana.
 Rencana lengkap seluruh update: [`RENCANA-0.27.md`](RENCANA-0.27.md).
 
+> **Pembaruan 0.29.0 — satu akun = satu perangkat aktif.** Lihat bagian 0 di bawah. Bagian lain yang menyebut dialog
+> konflik dua perangkat sudah tidak berlaku.
+
 ---
+
+## 0. Satu akun, satu perangkat aktif (0.29.0)
+
+Keputusan: satu akun hanya dimainkan di **satu perangkat pada satu waktu** (D1), dan **save terakhir yang diunggah
+selalu menang** (D5). Tidak ada lagi dialog "Progres berbeda di dua perangkat".
+
+- **Kunci sesi** di Firestore: `sessions/{uid}` = `{deviceId, label, claimedAt}`. Perangkat yang memegang kunci boleh
+  mengunggah save; aturan Firestore menolak unggahan dari perangkat lain (`holdsSession`: field `device` di save harus
+  sama dengan `deviceId` kunci). Skor leaderboard hanya dikirim oleh pemegang kunci (diperiksa di game).
+- **Mulai bermain** di menu utama: kalau akun sedang dipegang perangkat lain, muncul dialog **"Akun sedang dipakai di
+  perangkat lain."** dengan nama perangkatnya, dan dua tombol: **Main di perangkat ini** (ambil alih: progres akun
+  terbaru dimuat, lalu kunci pindah ke sini) atau **Keluar akun**.
+- Perangkat yang kuncinya diambil perangkat lain langsung kembali ke menu dengan pesan; perubahan yang belum terunggah
+  dicadangkan di perangkat (`juragan-angkringan:save:cadangan-akun`). Status di panel Akun: **Dipakai di perangkat
+  lain** + tombol "Main di perangkat ini".
+- Membuka game dengan login tersimpan tidak merebut kunci; kunci baru diambil saat pemain menekan Mulai bermain.
+- **Keluar akun bersih** (D4): kembali ke menu, progres diunggah dulu (bila masih ada yang belum terkirim karena
+  offline, pemain ditanya dulu), kunci dilepas, lalu data akun di perangkat ini dihapus (save, dompet akun, salinan
+  Kotak Surat, penanda login). Pemain mulai lagi sebagai tamu.
+- **Masa transisi aturan**: selama akun belum punya dokumen `sessions/{uid}`, aturan tetap menerima save tanpa
+  `device` (game versi lama). Begitu perangkat dengan game 0.29.0 menekan Mulai bermain, kunci dibuat dan game versi
+  lama di perangkat lain tidak bisa menimpa save akun lagi.
+- Hapus akun juga menghapus `sessions/{uid}`.
 
 ## 1. Gambaran singkat
 
@@ -54,9 +80,12 @@ Save perangkat **tidak pernah** ditimpa sebelum pemain menekan LANJUTKAN.
 | Sedang menyinkronkan… | Sedang mengunggah/mengunduh |
 | Menunggu koneksi | Offline; perubahan menunggu dikirim |
 | Sinkronisasi gagal | Ada galat (pesannya ditampilkan) + tombol "Coba lagi" |
-| Perlu memilih progres | Konflik dua perangkat + tombol "Pilih progres" |
+| Dipakai di perangkat lain | Akun sedang dimainkan di perangkat lain (0.29.0) + tombol "Main di perangkat ini" |
 
 ## 5. Revisi & konflik dua perangkat
+
+> 0.29.0: dialog konflik di bawah sudah dihapus. Dengan kunci sesi, hanya satu perangkat yang menulis; bila revisi
+> tetap bentrok, game memeriksa kunci lalu memuat save akun terbaru (save perangkat dicadangkan dulu).
 
 - Setiap save di akun punya **nomor revisi** yang naik tepat 1 setiap ditulis.
 - Perangkat mengingat revisi terakhir yang ia pakai. Saat mengunggah, tulisan hanya diterima jika revisi di akun masih

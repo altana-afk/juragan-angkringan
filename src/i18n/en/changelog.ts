@@ -3,6 +3,16 @@
  * `src/data/changelog.ts` (dicek oleh tests/i18n.test.ts). Tambah entri di sini setiap naik versi.
  */
 export const CHANGELOG_EN: Readonly<Record<string, { title: string; items: readonly string[] }>> = {
+  '0.29.0': {
+    title: 'Mailbox, gift codes & one device',
+    items: [
+      'New Mailbox (✉️ icon in the HUD and the Pause Menu): announcements, gifts from the game team, code rewards and season reminders. The red number shows unread mail. Requires an account.',
+      'Monthly Pass rewards not claimed when a season ends now move to the Mailbox and can be claimed for 30 days (was 7 days).',
+      'Gift codes: type a code in the Mailbox or the Account panel, press Redeem, then claim the reward from the mail that arrives. Each code works once per account.',
+      'An account is now played on one device at a time. If your account is in use on another device, choose Play on this device to load the latest progress and continue here. The two-device progress dialog is gone.',
+      'Signing out now uploads your progress first, then removes the account data from this device so the next person on the same device starts as a guest.',
+    ],
+  },
   '0.28.0': {
     title: 'Offers in the Premium Store',
     items: [

@@ -22,6 +22,8 @@ token lama langsung tidak berlaku.
 | Ringkasan | Jumlah akun, pesanan lunas & pendapatan, pesanan menunggu, season berjalan, akun terbaru, kepemilikan per produk, tindakan admin terakhir |
 | Pemain | Cari UID/ID pesanan; tambah/kurangi diamond (tercatat di riwayat diamond pemain, sumber `admin`); atur jumlah setiap item; tambah/hentikan Booster Pass sementara; beri/cabut Angkringan Pass, tema, booster permanen, Monthly Pass per season; set poin Monthly Pass; reset klaim season; lihat pesanan, hibah, operasi dompet, riwayat; hapus data akun (ketik HAPUS) |
 | Penawaran (0.28.0) | Buat/ubah/nyalakan/matikan penawaran Toko Dinamis, lihat terjual, pendapatan & pembeli. Panduan: [`TOKO-DINAMIS.md`](TOKO-DINAMIS.md) |
+| Kotak Surat (0.29.0) | Kirim surat/pengumuman (dengan atau tanpa hadiah) ke semua akun atau daftar UID, pratinjau, jadwal & kedaluwarsa, tarik surat, lihat dibaca/diklaim & penerima. Panduan: [`KOTAK-SURAT-REDEEM.md`](KOTAK-SURAT-REDEEM.md) |
+| Kode Redeem (0.29.0) | Buat kode bersama atau N kode unik (unduh CSV), isi hadiah, masa berlaku, batas, aktif/nonaktif, daftar pemakai. Panduan: [`KOTAK-SURAT-REDEEM.md`](KOTAK-SURAT-REDEEM.md) |
 | Konsol SQL | Akses penuh ke D1. SELECT/PRAGMA/WITH/EXPLAIN langsung jalan (maks. 1000 baris ditampilkan); perintah yang mengubah data butuh centang "izinkan mengubah data" |
 | Log admin | 100 tindakan terakhir (waktu, tindakan, UID, detail, IP) |
 
@@ -40,4 +42,5 @@ perubahan saat dompetnya dimuat ulang (buka Diamond Shop / Toko Premium, atau "P
 ## File
 
 `server/payments/src/admin.ts` (aturan), `server/payments/src/adminPage.ts` (halaman), `server/payments/src/worker.ts`
-(rute `/admin`, `/v1/admin/*`), `server/payments/migrations/0005_admin_log.sql`, test di `tests/paymentsD1.test.ts`.
+(rute `/admin`, `/v1/admin/*`), `server/payments/migrations/0005_admin_log.sql`, test di `tests/paymentsD1.test.ts`,
+`tests/mailAdmin.test.ts`, `tests/redeem.test.ts`.

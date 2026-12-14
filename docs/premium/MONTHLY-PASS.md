@@ -7,7 +7,8 @@
 - **60 level**, dua jalur hadiah: **Free Track** (semua akun) dan **Paid Track** (Monthly Pass Rp129.000 via QRIS,
   berlaku satu season, tidak diperpanjang otomatis).
 - **Wajib login** (K2): poin, klaim, dan kepemilikan disimpan dan diperiksa di server.
-- Hadiah yang belum diklaim masih bisa diklaim **7 hari** setelah season berakhir (K4).
+- Hadiah yang belum diklaim masih bisa diklaim **30 hari** setelah season berakhir, lewat **Kotak Surat** (0.29.0,
+  sebelumnya 7 hari di panel ini). Lihat [`KOTAK-SURAT-REDEEM.md`](KOTAK-SURAT-REDEEM.md).
 - Membeli Paid di tengah season membuka semua hadiah Paid di level yang sudah dicapai (retroaktif).
 
 ## 2. Sumber poin
@@ -100,7 +101,7 @@ Game mengantre penutupan hari (`AccountCache.settlements`, maks. 20) bila offlin
 
 Dibuka dari tombol **Monthly Pass** di Diamond Shop (titik merah bila ada hadiah) dan dari tab Monthly Pass di Toko
 Premium. Isi: season & hitung mundur (WIB), lencana level + bar progres + hitungan hari ini, banner Paid / tombol
-beli, banner masa klaim season lalu, tombol lompat level, track horizontal 60 kolom (Free di atas, Paid di bawah),
+beli, tautan "Hadiah season lalu ada di Kotak Surat" (0.29.0; panel tidak lagi menampilkan season lalu), tombol lompat level, track horizontal 60 kolom (Free di atas, Paid di bawah),
 "Klaim semua". Tamu melihat ajakan masuk akun. Ponsel: kolom 96px, geser horizontal dengan snap; desktop: panel
 lebih lebar, kolom 112px. Animasi klaim mati bila "kurangi gerakan" aktif.
 

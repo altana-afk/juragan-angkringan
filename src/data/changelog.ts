@@ -13,6 +13,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.29.0',
+    title: 'Kotak Surat, kode hadiah & satu perangkat',
+    items: [
+      'Kotak Surat baru (ikon ✉️ di HUD dan di Menu Jeda): pengumuman, hadiah dari tim game, hadiah kode, dan pengingat season. Angka merah menunjukkan surat yang belum dibaca. Butuh akun.',
+      'Hadiah Monthly Pass yang belum diklaim saat season berakhir kini pindah ke Kotak Surat dan bisa diklaim selama 30 hari (sebelumnya 7 hari).',
+      'Kode hadiah: ketik kode di Kotak Surat atau panel Akun, tekan Tukar, lalu klaim hadiahnya dari surat yang masuk. Satu kode hanya bisa dipakai sekali per akun.',
+      'Satu akun kini dimainkan di satu perangkat pada satu waktu. Kalau akunmu sedang dipakai di perangkat lain, pilih Main di perangkat ini untuk memuat progres terbaru dan melanjutkan di sini. Dialog progres berbeda di dua perangkat dihapus.',
+      'Keluar akun kini mengunggah progres dulu, lalu menghapus data akun dari perangkat ini supaya orang lain yang memakai perangkat yang sama mulai sebagai tamu.',
+    ],
+  },
+  {
     version: '0.28.0',
     title: 'Penawaran di Toko Premium',
     items: [
