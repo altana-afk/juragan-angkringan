@@ -21,8 +21,11 @@ export const MONTHLY_SEASON = {
   epochMs: Date.UTC(2026, 11, 13, 17, 0, 0),
   /** Lama satu season (hari dunia nyata, 24 jam). */
   days: 30,
-  /** Hadiah yang belum diklaim masih bisa diklaim sekian hari setelah season berakhir (K4). */
-  claimGraceDays: 7,
+  /**
+   * Hadiah yang belum diklaim pindah ke Kotak Surat saat season berakhir dan masih bisa diklaim sekian hari
+   * (0.29.0, keputusan D2; sebelumnya 7 hari di menu Monthly Pass), lalu hangus.
+   */
+  claimGraceDays: 30,
   maxLevel: 60,
 } as const;
 

@@ -22,9 +22,11 @@ describe('Monthly Pass: aturan murni', () => {
     expect(seasonAt(S1 + 30 * REAL_DAY_MS)).toBe(2);
     const s1 = seasonInfo(1);
     expect(s1.endsAt - s1.startsAt).toBe(30 * REAL_DAY_MS);
-    expect(s1.claimUntil - s1.endsAt).toBe(7 * REAL_DAY_MS);
+    // 0.29.0 (D2): hadiah season lalu bisa diklaim 30 hari lewat Kotak Surat.
+    expect(s1.claimUntil - s1.endsAt).toBe(30 * REAL_DAY_MS);
     expect(claimableSeasons(s1.endsAt + REAL_DAY_MS)).toEqual([2, 1]);
-    expect(claimableSeasons(s1.claimUntil + 1)).toEqual([2]);
+    expect(claimableSeasons(s1.claimUntil - 1)).toEqual([2, 1]);
+    expect(claimableSeasons(s1.claimUntil + 1)).toEqual([3, 2]);
   });
 
   it('60 hadiah per track, tidak ada yang kosong', () => {

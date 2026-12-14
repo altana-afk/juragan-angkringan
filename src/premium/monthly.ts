@@ -189,7 +189,7 @@ export interface MonthlyView {
   serverNow: number;
   /** Season berjalan (null = belum ada season). */
   current: MonthlySeasonView | null;
-  /** Season sebelumnya selama masa klaim 7 hari (null = tidak ada). */
+  /** Season sebelumnya selama masa klaim 30 hari, lewat Kotak Surat (null = tidak ada). */
   previous: MonthlySeasonView | null;
   /** Hari game yang sudah memberi poin hari ini (WIB) / batasnya. */
   today: { counted: number; limit: number };

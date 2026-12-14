@@ -8,6 +8,7 @@ import { AdminService } from './admin';
 import { ADMIN_PAGE } from './adminPage';
 import { PaymentError, PaymentService } from './service';
 import { publicOffers } from './offers';
+import { MailService } from './mail';
 import type { OffersResponse } from '../../../src/premium/offers';
 import type { PaymentMode } from './types';
 
@@ -29,6 +30,9 @@ import type { PaymentMode } from './types';
  *   DELETE /v1/account        (login)     { confirm: "HAPUS" } hapus data akun (catatan pembayaran tetap disimpan)
  *   GET  /v1/monthly          (login)     status Monthly Pass (season berjalan + season lalu selama masa klaim)
  *   POST /v1/monthly/settle   (login)     { id, day, revenue, netProfit, satisfaction, tampered } penutupan hari game
+ *   GET  /v1/mail             (login)     Kotak Surat: surat admin/redeem + surat sistem season, jumlah belum dibaca (0.29.0)
+ *   POST /v1/mail/:id/read    (login)     tandai dibaca
+ *   POST /v1/mail/:id/delete  (login)     sembunyikan (pengumuman / hadiah sudah diklaim); klaim hadiah = op mail_claim
  *   POST /v1/notify/midtrans              webhook Midtrans (tanpa login; diverifikasi tanda tangan)
  * Login = token ID Firebase akun game (Authorization: Bearer …), diverifikasi dengan kunci publik Google.
  * Semua rute login dibatasi RATE_LIMITS per akun per menit (0.27.0); lewat batas → 429 rate_limited.
@@ -46,6 +50,8 @@ export const RATE_LIMITS = {
   offersPerMinute: 30,
   /** Beli penawaran dengan diamond (op offer_buy) per akun. */
   offerBuysPerMinute: 10,
+  /** Kotak Surat: tandai dibaca/hapus per akun. */
+  mailWritesPerMinute: 30,
   /** Permintaan halaman admin per IP. */
   adminPerMinute: 120,
   /** Token admin salah per IP sebelum dikunci sampai menit berikutnya. */
@@ -262,6 +268,14 @@ export default {
       }
       if (req.method === 'GET' && path === '/v1/monthly') return json(await new MonthlyService(repo).view(uid), 200, headers);
       if (req.method === 'POST' && path === '/v1/monthly/settle') return json(await new MonthlyService(repo).settle(uid, await body(req)), 200, headers);
+      if (req.method === 'GET' && path === '/v1/mail') return json(await new MailService(repo).list(uid), 200, headers);
+      const mailAct = /^\/v1\/mail\/([^/]+)\/(read|delete)$/.exec(path);
+      if (req.method === 'POST' && mailAct) {
+        if ((await repo.hitRateLimit(`mail:${uid}`, win)) > RATE_LIMITS.mailWritesPerMinute) throw new PaymentError('rate_limited', 429);
+        const mail = new MailService(repo);
+        const id = decodeURIComponent(mailAct[1]!);
+        return json(mailAct[2] === 'read' ? await mail.read(uid, id) : await mail.remove(uid, id), 200, headers);
+      }
       const account = new AccountService(repo);
       if (req.method === 'GET' && path === '/v1/account') return json(await account.snapshot(uid), 200, headers);
       if (req.method === 'POST' && path === '/v1/account/ops') {

@@ -1,6 +1,7 @@
 import { ACCOUNT_RULES, ITEM_IDS, LEDGER_LIMIT, PRODUCTS, productById, type BoosterPassKind, type ItemId } from '../../../src/config/premiumConfig';
 import { parseOp, refundOutcome, runOp, type AccountOpResult, type AccountSnapshot, type OpContext, type OpOutcome, type WalletState } from '../../../src/premium/ops';
 import { addItems, createProfile, creditDiamonds, sanitizeProfile } from '../../../src/premium/profile';
+import { MailService } from './mail';
 import { MonthlyService } from './monthly';
 import { localText, offerFromRow } from './offers';
 import { parseContents, themeProductId, type LocalText, type OfferClaimable } from '../../../src/premium/offers';
@@ -80,6 +81,7 @@ interface MutateResult<T> {
   offerEntitlements?: AccountCommit['offerEntitlements'];
   offerPurchase?: AccountCommit['offerPurchase'];
   offerCredit?: string;
+  mailClaim?: string;
   refundKey?: string;
   guestImport?: { deviceId: string; diamonds: number };
   /** Ada perubahan yang harus ditulis (selain hibah pembayaran). */
@@ -171,6 +173,7 @@ export class AccountService {
         offerEntitlements: res.offerEntitlements,
         offerPurchase: res.offerPurchase,
         offerCredit: res.offerCredit,
+        mailClaim: res.mailClaim,
       });
       if (ok) return { value: res.value, account: snapshot((row?.version ?? 0) + 1) };
     }
@@ -201,7 +204,9 @@ export class AccountService {
       // Penawaran: harga, isi, batas, & masa tayang HANYA dari database (klien hanya mengirim id).
       const offer = op.type === 'offer_buy' ? await this.offerContext(uid, op.offerId) : undefined;
       const offerClaim = op.type === 'offer_claim' ? await this.claimContext(uid, op.purchaseId) : undefined;
-      const outcome = runOp(state, op, { ...ctx, monthly, offer, offerClaim });
+      // Surat (0.29.0): isi hadiah & status klaim HANYA dari database (klien hanya mengirim id surat).
+      const mailClaim = op.type === 'mail_claim' ? await new MailService(this.repo, () => ctx.now).claimable(uid, op.mailId, ctx.now) : undefined;
+      const outcome = runOp(state, op, { ...ctx, monthly, offer, offerClaim, mailClaim });
       const purchaseId = op.type === 'offer_buy' ? `D-${uid}-${idemKey}` : op.type === 'offer_claim' ? op.purchaseId : '';
       if (outcome.offer) outcome.offer.purchaseId = purchaseId;
       const row = { uid, idem_key: idemKey, op: opJson, outcome: JSON.stringify(outcome), at: ctx.now, refunded_at: null };
@@ -222,6 +227,14 @@ export class AccountService {
           };
         }
         return { value: outcome, changed: true, op: row, offerEntitlements, offerCredit: purchaseId };
+      }
+      if (outcome.mail) {
+        // Tema dari hadiah surat menjadi kepemilikan akun (penanda unik per surat & tema).
+        const offerEntitlements = outcome.mail.themes.flatMap((t) => {
+          const productId = themeProductId(t);
+          return productId ? [{ productId, ref: `ML-${uid}-${outcome.mail!.id}-${t}`.slice(0, 250) }] : [];
+        });
+        return { value: outcome, changed: true, op: row, offerEntitlements, mailClaim: outcome.mail.id };
       }
       if (op.type !== 'mp_claim') return { value: outcome, changed: true, op: row };
       const theme = outcome.theme ? productIdForTheme(outcome.theme) : undefined;

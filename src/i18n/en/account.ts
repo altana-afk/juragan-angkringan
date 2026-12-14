@@ -67,4 +67,7 @@ export const ACCOUNT_EN: Record<string, string> = {
   'Tetap keluar': 'Sign out anyway',
   'Gagal keluar akun. Coba lagi.': "Couldn't sign out. Try again.",
   'Sudah keluar. Data permainan akun dihapus dari perangkat ini.': "Signed out. The account's game data was removed from this device.",
+  // 0.29.0 — Kotak Surat (src/premium/ops.ts)
+  'Hadiah surat butuh akun & koneksi ke server.': 'Mail rewards need an account and a connection to the server.',
+  'Surat ini tidak berisi hadiah.': 'This mail has no reward.',
 };

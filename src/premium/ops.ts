@@ -22,6 +22,7 @@ import { GameRuleError } from '../systems/rules';
 import { rollLuckyBox, type LuckyResult } from './lucky';
 import { dailyRewardRate } from './modifiers';
 import { claimProblem, rewardAt, type MonthlyState } from './monthly';
+import { MAIL_ID_RE } from './mail';
 import { grantOfferContents, offerOnSale, OFFER_ID_RE, type LocalText, type OfferClaimable, type OfferContent, type OfferDef } from './offers';
 import { activateBoosterPass, activeBoosterPasses, addItems, creditDiamonds, debitDiamonds, recordDailyClaim, takeItem, type ProfileData, type RewardGrant } from './profile';
 
@@ -56,7 +57,9 @@ export type PremiumOp =
   /** Beli penawaran berharga diamond (0.28.0, hanya dompet akun). Harga & isi dari server. */
   | { type: 'offer_buy'; offerId: string }
   /** Masukkan isi pembelian penawaran (QRIS lunas) ke dompet akun, sekali (0.28.0). */
-  | { type: 'offer_claim'; purchaseId: string };
+  | { type: 'offer_claim'; purchaseId: string }
+  /** Klaim hadiah surat admin / kode redeem, sekali per akun (0.29.0, hanya dompet akun). */
+  | { type: 'mail_claim'; mailId: string };
 
 export interface OpOutcome {
   type: PremiumOp['type'];
@@ -80,6 +83,8 @@ export interface OpOutcome {
   theme?: ThemeId;
   /** Penawaran yang dibeli/diklaim (0.28.0): isi paket, tema & booster yang diberikan. Kas ada di `cash`. */
   offer?: { id: string; purchaseId: string; name: LocalText; contents: OfferContent[]; themes: ThemeId[]; boosters: { kind: BoosterPassKind; until: number }[] };
+  /** Hadiah surat yang diklaim (0.29.0): judul surat, isi, tema & booster yang diberikan. Kas ada di `cash`. */
+  mail?: { id: string; title: LocalText; contents: OfferContent[]; themes: ThemeId[]; boosters: { kind: BoosterPassKind; until: number }[] };
   /** Boleh dikembalikan bila efek di save gagal diterapkan (operasi tanpa undian/hadiah). */
   refundable: boolean;
   at: number;
@@ -110,6 +115,8 @@ export function opReason(op: PremiumOp): string {
       return `offer:${op.offerId}`;
     case 'offer_claim':
       return `offer-claim:${op.purchaseId}`;
+    case 'mail_claim':
+      return `mail:${op.mailId}`;
   }
 }
 
@@ -140,6 +147,8 @@ export function parseOp(raw: unknown): PremiumOp | null {
       return typeof r.offerId === 'string' && OFFER_ID_RE.test(r.offerId) ? { type: 'offer_buy', offerId: r.offerId } : null;
     case 'offer_claim':
       return typeof r.purchaseId === 'string' && OFFER_PURCHASE_RE.test(r.purchaseId) ? { type: 'offer_claim', purchaseId: r.purchaseId } : null;
+    case 'mail_claim':
+      return typeof r.mailId === 'string' && MAIL_ID_RE.test(r.mailId) ? { type: 'mail_claim', mailId: r.mailId } : null;
     case 'mass_stock':
     case 'lucky_box':
     case 'daily':
@@ -170,6 +179,8 @@ export interface OpContext {
   offer?: { def: OfferDef; bought: number };
   /** Pembelian penawaran yang BELUM masuk dompet (HANYA dari server untuk op offer_claim). */
   offerClaim?: OfferClaimable;
+  /** Surat yang berlaku untuk akun & belum diklaim (HANYA dari server untuk op mail_claim). */
+  mailClaim?: { mailId: string; title: LocalText; contents: OfferContent[] };
 }
 
 /** Berikan hadiah Monthly Pass ke dompet. Uang kas dikembalikan lewat outcome (diterapkan game ke save). */
@@ -272,6 +283,13 @@ export function runOp(w: WalletState, op: PremiumOp, ctx: OpContext): OpOutcome 
       const got = grantOfferContents(w, def.contents, now, reason);
       // purchaseId diisi server (bergantung kunci operasi).
       return { ...base, spent: def.price, cash: got.cash, offer: { id: def.id, purchaseId: '', name: def.name, contents: def.contents, themes: got.themes, boosters: got.boosters } };
+    }
+    case 'mail_claim': {
+      const m = ctx.mailClaim;
+      if (!m || m.mailId !== op.mailId) throw new GameRuleError('mail-offline', tr('Hadiah surat butuh akun & koneksi ke server.'));
+      if (!m.contents.length) throw new GameRuleError('mail-empty', tr('Surat ini tidak berisi hadiah.'));
+      const got = grantOfferContents(w, m.contents, now, reason);
+      return { ...base, cash: got.cash, mail: { id: m.mailId, title: m.title, contents: m.contents, themes: got.themes, boosters: got.boosters } };
     }
     case 'offer_claim': {
       const c = ctx.offerClaim;
