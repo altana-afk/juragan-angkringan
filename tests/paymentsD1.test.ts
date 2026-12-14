@@ -1,73 +1,17 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { CASH_PACKS } from '../src/config/premiumConfig';
 import { AccountService } from '../server/payments/src/account';
-import { D1Repo, type D1Like, type D1Stmt } from '../server/payments/src/repo';
+import { D1Repo } from '../server/payments/src/repo';
 import type { OrderRow } from '../server/payments/src/types';
+import { d1, DatabaseSync, migratedDb } from './helpers/paymentsDb';
 
 /**
  * Menjalankan SQL D1Repo (yang dipakai Cloudflare D1) di SQLite sungguhan (node:sqlite, Node 22+),
- * termasuk migrasi 0001 + 0002. Dilewati jika Node tidak punya node:sqlite.
+ * termasuk semua migrasi (tests/helpers/paymentsDb.ts). Dilewati jika Node tidak punya node:sqlite.
  */
 
-type Sqlite = {
-  exec(sql: string): void;
-  prepare(sql: string): { all(...v: unknown[]): Record<string, unknown>[]; run(...v: unknown[]): { changes: number | bigint } };
-};
-
-let DatabaseSync: (new (path: string) => Sqlite) | null = null;
-try {
-  DatabaseSync = (createRequire(import.meta.url)('node:sqlite') as { DatabaseSync: new (path: string) => Sqlite }).DatabaseSync;
-} catch {
-  DatabaseSync = null;
-}
-
-/** Adaptor kecil berperilaku seperti D1: batch = satu transaksi, error membatalkan semuanya. */
-function d1(db: Sqlite): D1Like & { beforeBatch: (() => void) | null } {
-  const stmt = (sql: string, values: unknown[] = []): D1Stmt & { exec(): { changes: number } } => ({
-    bind: (...v: unknown[]) => stmt(sql, v),
-    async first<T>() {
-      return (db.prepare(sql).all(...values)[0] as T | undefined) ?? null;
-    },
-    async all<T>() {
-      return { results: db.prepare(sql).all(...values) as T[] };
-    },
-    async run() {
-      return { meta: { changes: Number(db.prepare(sql).run(...values).changes) } };
-    },
-    exec() {
-      return { changes: Number(db.prepare(sql).run(...values).changes) };
-    },
-  });
-  const api = {
-    beforeBatch: null as (() => void) | null,
-    prepare: (sql: string) => stmt(sql),
-    async batch(stmts: D1Stmt[]) {
-      const hook = api.beforeBatch;
-      api.beforeBatch = null;
-      hook?.();
-      db.exec('BEGIN');
-      try {
-        const out = stmts.map((s) => ({ meta: (s as ReturnType<typeof stmt>).exec() }));
-        db.exec('COMMIT');
-        return out;
-      } catch (e) {
-        db.exec('ROLLBACK');
-        throw e;
-      }
-    },
-  };
-  return api;
-}
-
 function setup() {
-  const db = new DatabaseSync!(':memory:');
-  db.exec(readFileSync('server/payments/migrations/0001_payments.sql', 'utf8'));
-  db.exec(readFileSync('server/payments/migrations/0002_account_wallet.sql', 'utf8'));
-  db.exec(readFileSync('server/payments/migrations/0003_account_safety.sql', 'utf8'));
-  db.exec(readFileSync('server/payments/migrations/0004_monthly_pass.sql', 'utf8'));
-  db.exec(readFileSync('server/payments/migrations/0005_admin_log.sql', 'utf8'));
+  const db = migratedDb();
   const api = d1(db);
   const repo = new D1Repo(api);
   let t = 1_800_000_000_000;

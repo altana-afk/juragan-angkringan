@@ -1,4 +1,27 @@
-import type { AccountCommit, AccountOpRow, AccountRow, EntitlementRow, GrantRow, OrderRow, OrderStatus, SettlementRow } from './types';
+import type { AccountCommit, AccountOpRow, AccountRow, EntitlementRow, GrantRow, OfferPurchaseRow, OfferRow, OrderRow, OrderStatus, SettlementRow } from './types';
+
+/** Data penawaran yang ditulis admin (status aktif, versi, dan waktu diatur repo). */
+export type OfferWrite = Omit<OfferRow, 'active' | 'version' | 'created_at' | 'updated_at'>;
+
+/** Ringkasan penjualan satu penawaran (halaman admin). */
+export interface OfferStat {
+  offer_id: string;
+  sold: number;
+  /** Rupiah (penawaran QRIS) atau diamond (penawaran diamond), sesuai harga snapshot. */
+  revenue: number;
+  buyers: number;
+}
+
+/**
+ * Yang diberikan saat pesanan lunas. `offer` = catat pembelian penawaran dari snapshot pesanan (0.28.0).
+ */
+export interface PaidGrant {
+  entitlement?: boolean;
+  entitlementId?: string;
+  diamonds?: number;
+  grantId?: string;
+  offer?: boolean;
+}
 
 /**
  * Penyimpanan data pembayaran. Dua implementasi: D1 (Cloudflare, produksi/sandbox) dan memori (pengujian).
@@ -20,7 +43,7 @@ export interface PaymentRepo {
    * (pemanggilan ulang dari webhook duplikat tidak memberi produk lagi).
    */
   /** `entitlementId` = product_id kepemilikan bila berbeda dari produk pesanan (Monthly Pass: 'monthly_pass:<season>'). */
-  markPaidAndGrant(order: OrderRow, at: number, grant: { entitlement?: boolean; entitlementId?: string; diamonds?: number; grantId?: string }, gatewayTxId: string | null): Promise<boolean>;
+  markPaidAndGrant(order: OrderRow, at: number, grant: PaidGrant, gatewayTxId: string | null): Promise<boolean>;
   ownsProduct(uid: string, productId: string): Promise<boolean>;
   entitlements(uid: string): Promise<EntitlementRow[]>;
   grants(uid: string): Promise<GrantRow[]>;
@@ -61,6 +84,24 @@ export interface PaymentRepo {
   getSettlement(uid: string, settlementId: string): Promise<SettlementRow | null>;
   /** Simpan penutupan hari + tambah poin season secara atomik. false = ID sudah ada (dikirim dua kali). */
   insertSettlement(row: SettlementRow): Promise<boolean>;
+
+  // ---- Toko Dinamis (0.28.0)
+  listOffers(): Promise<OfferRow[]>;
+  getOffer(id: string): Promise<OfferRow | null>;
+  /** Buat penawaran (versi 1, nonaktif) atau ubah yang ada (versi naik, status aktif tetap). */
+  saveOffer(o: OfferWrite, now: number): Promise<{ version: number; created: boolean }>;
+  /** Nyalakan/matikan. false = penawaran tidak ada. */
+  setOfferActive(id: string, active: boolean, now: number): Promise<boolean>;
+  /** Hapus penawaran yang BELUM pernah dibeli/dipesan (pembelian lama merujuknya). */
+  deleteOffer(id: string): Promise<'deleted' | 'missing' | 'has_purchases'>;
+  /** Jumlah pembelian per penawaran untuk satu akun. */
+  offerPurchaseCounts(uid: string): Promise<Record<string, number>>;
+  /** Pembelian penawaran yang isinya belum masuk dompet akun. */
+  uncreditedOfferPurchases(uid: string): Promise<OfferPurchaseRow[]>;
+  getOfferPurchase(uid: string, purchaseId: string): Promise<OfferPurchaseRow | null>;
+  /** Pembeli penawaran (terbaru dulu). */
+  offerPurchases(offerId: string, limit: number): Promise<OfferPurchaseRow[]>;
+  offerStats(): Promise<OfferStat[]>;
 }
 
 export class MemoryRepo implements PaymentRepo {
@@ -100,7 +141,7 @@ export class MemoryRepo implements PaymentRepo {
     if (gatewayTxId) o.gateway_tx_id = gatewayTxId;
     return true;
   }
-  async markPaidAndGrant(order: OrderRow, at: number, grant: { entitlement?: boolean; entitlementId?: string; diamonds?: number; grantId?: string }, gatewayTxId: string | null): Promise<boolean> {
+  async markPaidAndGrant(order: OrderRow, at: number, grant: PaidGrant, gatewayTxId: string | null): Promise<boolean> {
     const o = this.orders.get(order.order_id);
     if (!o || o.status === 'paid') return false;
     o.status = 'paid';
@@ -113,6 +154,10 @@ export class MemoryRepo implements PaymentRepo {
     }
     if (grant.diamonds && grant.grantId && !this.grantRows.some((g) => g.order_id === o.order_id)) {
       this.grantRows.push({ grant_id: grant.grantId, uid: o.uid, product_id: o.product_id, order_id: o.order_id, diamonds: grant.diamonds, granted_at: at, claimed_at: null, claim_device: null });
+    }
+    if (grant.offer && o.offer_snapshot && !this.offerBuys.some((p) => p.purchase_id === o.order_id)) {
+      const snap = JSON.parse(o.offer_snapshot) as { id: string; version: number; contents: unknown };
+      this.offerBuys.push({ purchase_id: o.order_id, uid: o.uid, offer_id: snap.id, offer_version: snap.version, contents: JSON.stringify(snap.contents), price_kind: 'idr', price: o.amount, purchased_at: at, credited_at: null });
     }
     return true;
   }
@@ -175,6 +220,19 @@ export class MemoryRepo implements PaymentRepo {
       this.conflicts++;
       return false;
     }
+    const buy = c.offerPurchase;
+    if (buy && (this.offerBuys.some((p) => p.purchase_id === buy.purchaseId) || (buy.limit !== null && this.offerBuys.filter((p) => p.uid === c.uid && p.offer_id === buy.offerId).length >= buy.limit))) {
+      this.conflicts++;
+      return false;
+    }
+    if (buy) this.offerBuys.push({ purchase_id: buy.purchaseId, uid: c.uid, offer_id: buy.offerId, offer_version: buy.offerVersion, contents: buy.contents, price_kind: 'diamonds', price: buy.price, purchased_at: c.at, credited_at: c.at });
+    if (c.offerCredit) {
+      const p = this.offerBuys.find((x) => x.purchase_id === c.offerCredit && x.uid === c.uid && x.credited_at === null);
+      if (p) p.credited_at = c.at;
+    }
+    for (const e of c.offerEntitlements ?? []) {
+      if (!this.ents.some((x) => x.uid === c.uid && x.product_id === e.productId)) this.ents.push({ uid: c.uid, product_id: e.productId, order_id: e.ref, granted_at: c.at });
+    }
     if (c.mpClaim) this.claims.push({ uid: c.uid, season: c.mpClaim.season, level: c.mpClaim.level, track: c.mpClaim.track, at: c.at });
     if (c.rewardEntitlement && !this.ents.some((e) => e.uid === c.uid && e.product_id === c.rewardEntitlement!.productId)) {
       this.ents.push({ uid: c.uid, product_id: c.rewardEntitlement.productId, order_id: c.rewardEntitlement.ref, granted_at: c.at });
@@ -225,6 +283,63 @@ export class MemoryRepo implements PaymentRepo {
     if (row.points > 0) this.progress.set(k, (this.progress.get(k) ?? 0) + row.points);
     return true;
   }
+  // ---- Toko Dinamis (0.28.0)
+  readonly offers = new Map<string, OfferRow>();
+  readonly offerBuys: OfferPurchaseRow[] = [];
+  async listOffers(): Promise<OfferRow[]> {
+    return [...this.offers.values()].sort((a, b) => a.sort - b.sort || a.id.localeCompare(b.id)).map((o) => ({ ...o }));
+  }
+  async getOffer(id: string): Promise<OfferRow | null> {
+    const o = this.offers.get(id);
+    return o ? { ...o } : null;
+  }
+  async saveOffer(o: OfferWrite, now: number): Promise<{ version: number; created: boolean }> {
+    const cur = this.offers.get(o.id);
+    const row: OfferRow = { ...o, active: cur?.active ?? 0, version: (cur?.version ?? 0) + 1, created_at: cur?.created_at ?? now, updated_at: now };
+    this.offers.set(o.id, row);
+    return { version: row.version, created: !cur };
+  }
+  async setOfferActive(id: string, active: boolean, now: number): Promise<boolean> {
+    const o = this.offers.get(id);
+    if (!o) return false;
+    o.active = active ? 1 : 0;
+    o.updated_at = now;
+    return true;
+  }
+  async deleteOffer(id: string): Promise<'deleted' | 'missing' | 'has_purchases'> {
+    if (!this.offers.has(id)) return 'missing';
+    if (this.offerBuys.some((p) => p.offer_id === id) || [...this.orders.values()].some((x) => x.product_id === `offer:${id}`)) return 'has_purchases';
+    this.offers.delete(id);
+    return 'deleted';
+  }
+  async offerPurchaseCounts(uid: string): Promise<Record<string, number>> {
+    const out: Record<string, number> = {};
+    for (const p of this.offerBuys) if (p.uid === uid) out[p.offer_id] = (out[p.offer_id] ?? 0) + 1;
+    return out;
+  }
+  async uncreditedOfferPurchases(uid: string): Promise<OfferPurchaseRow[]> {
+    return this.offerBuys.filter((p) => p.uid === uid && p.credited_at === null).sort((a, b) => a.purchased_at - b.purchased_at).map((p) => ({ ...p }));
+  }
+  async getOfferPurchase(uid: string, purchaseId: string): Promise<OfferPurchaseRow | null> {
+    const p = this.offerBuys.find((x) => x.uid === uid && x.purchase_id === purchaseId);
+    return p ? { ...p } : null;
+  }
+  async offerPurchases(offerId: string, limit: number): Promise<OfferPurchaseRow[]> {
+    return this.offerBuys.filter((p) => p.offer_id === offerId).sort((a, b) => b.purchased_at - a.purchased_at).slice(0, limit).map((p) => ({ ...p }));
+  }
+  async offerStats(): Promise<OfferStat[]> {
+    const by = new Map<string, OfferStat & { uids: Set<string> }>();
+    for (const p of this.offerBuys) {
+      const s = by.get(p.offer_id) ?? { offer_id: p.offer_id, sold: 0, revenue: 0, buyers: 0, uids: new Set<string>() };
+      s.sold++;
+      s.revenue += p.price;
+      s.uids.add(p.uid);
+      s.buyers = s.uids.size;
+      by.set(p.offer_id, s);
+    }
+    return [...by.values()].map(({ uids: _u, ...s }) => s);
+  }
+
   async hitRateLimit(key: string, window: number): Promise<number> {
     const k = `${key}@${window}`;
     const n = (this.rate.get(k) ?? 0) + 1;
@@ -262,10 +377,10 @@ export class D1Repo implements PaymentRepo {
   async insertOrder(o: OrderRow): Promise<void> {
     await this.db
       .prepare(
-        `INSERT INTO payment_orders (order_id, uid, product_id, amount, status, mode, idem_key, qr_string, qr_url, gateway_tx_id, created_at, expires_at, paid_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO payment_orders (order_id, uid, product_id, amount, status, mode, idem_key, qr_string, qr_url, gateway_tx_id, created_at, expires_at, paid_at, updated_at, offer_snapshot)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(o.order_id, o.uid, o.product_id, o.amount, o.status, o.mode, o.idem_key, o.qr_string, o.qr_url, o.gateway_tx_id, o.created_at, o.expires_at, o.paid_at, o.updated_at)
+      .bind(o.order_id, o.uid, o.product_id, o.amount, o.status, o.mode, o.idem_key, o.qr_string, o.qr_url, o.gateway_tx_id, o.created_at, o.expires_at, o.paid_at, o.updated_at, o.offer_snapshot ?? null)
       .run();
   }
   getOrder(orderId: string): Promise<OrderRow | null> {
@@ -284,7 +399,7 @@ export class D1Repo implements PaymentRepo {
       .run();
     return r.meta.changes > 0;
   }
-  async markPaidAndGrant(order: OrderRow, at: number, grant: { entitlement?: boolean; entitlementId?: string; diamonds?: number; grantId?: string }, gatewayTxId: string | null): Promise<boolean> {
+  async markPaidAndGrant(order: OrderRow, at: number, grant: PaidGrant, gatewayTxId: string | null): Promise<boolean> {
     // Satu batch = satu transaksi D1. Pernyataan pemberian hanya berlaku jika pesanan baru saja berubah
     // menjadi lunas (paid_at = at), jadi webhook duplikat tidak memberi produk lagi.
     const stmts: D1Stmt[] = [
@@ -304,6 +419,18 @@ export class D1Repo implements PaymentRepo {
         this.db
           .prepare("INSERT OR IGNORE INTO diamond_grants (grant_id, uid, product_id, order_id, diamonds, granted_at) SELECT ?, uid, product_id, order_id, ?, ? FROM payment_orders WHERE order_id = ? AND status = 'paid' AND paid_at = ?")
           .bind(grant.grantId, grant.diamonds, at, order.order_id, at),
+      );
+    }
+    if (grant.offer) {
+      // Pembelian penawaran dicatat dari SNAPSHOT pesanan (isi & harga saat pesanan dibuat), bukan isi terbaru.
+      stmts.push(
+        this.db
+          .prepare(
+            `INSERT OR IGNORE INTO offer_purchases (purchase_id, uid, offer_id, offer_version, contents, price_kind, price, purchased_at, credited_at)
+             SELECT order_id, uid, json_extract(offer_snapshot, '$.id'), json_extract(offer_snapshot, '$.version'), json_extract(offer_snapshot, '$.contents'), 'idr', amount, ?, NULL
+             FROM payment_orders WHERE order_id = ? AND status = 'paid' AND paid_at = ? AND offer_snapshot IS NOT NULL`,
+          )
+          .bind(at, order.order_id, at),
       );
     }
     const res = await this.db.batch(stmts);
@@ -386,6 +513,25 @@ export class D1Repo implements PaymentRepo {
           .bind(c.uid, c.rewardEntitlement.productId, c.rewardEntitlement.ref, c.at, c.uid, stamp),
       );
     }
+    for (const e of c.offerEntitlements ?? []) {
+      stmts.push(this.db.prepare(`INSERT OR IGNORE INTO entitlements (uid, product_id, order_id, granted_at) SELECT ?, ?, ?, ? WHERE ${mine}`).bind(c.uid, e.productId, e.ref, c.at, c.uid, stamp));
+    }
+    if (c.offerPurchase) {
+      // Batas per akun dijaga database: bila pembelian sudah mencapai batas, uid diisi NULL → NOT NULL gagal →
+      // SELURUH batch dibatalkan (diamond tidak terpotong). Pemanggil mengulang dan melihat batasnya habis.
+      const b = c.offerPurchase;
+      stmts.push(
+        this.db
+          .prepare(
+            `INSERT INTO offer_purchases (purchase_id, uid, offer_id, offer_version, contents, price_kind, price, purchased_at, credited_at)
+             SELECT ?, CASE WHEN ? IS NULL OR (SELECT COUNT(*) FROM offer_purchases WHERE uid = ? AND offer_id = ?) < ? THEN ? ELSE NULL END, ?, ?, ?, 'diamonds', ?, ?, ? WHERE ${mine}`,
+          )
+          .bind(b.purchaseId, b.limit, c.uid, b.offerId, b.limit, c.uid, b.offerId, b.offerVersion, b.contents, b.price, c.at, c.at, c.uid, stamp),
+      );
+    }
+    if (c.offerCredit) {
+      stmts.push(this.db.prepare(`UPDATE offer_purchases SET credited_at = ? WHERE purchase_id = ? AND uid = ? AND credited_at IS NULL AND ${mine}`).bind(c.at, c.offerCredit, c.uid, c.uid, stamp));
+    }
     try {
       const res = await this.db.batch(stmts);
       return (res[0]?.meta.changes ?? 0) > 0;
@@ -457,5 +603,59 @@ export class D1Repo implements PaymentRepo {
         .bind(r.uid, r.season, r.points, r.at, r.points, r.uid, r.settlement_id, stamp),
     ]);
     return (res[0]?.meta.changes ?? 0) > 0;
+  }
+
+  // ---- Toko Dinamis (0.28.0)
+  async listOffers(): Promise<OfferRow[]> {
+    return (await this.db.prepare('SELECT * FROM shop_offers ORDER BY sort, id').all<OfferRow>()).results;
+  }
+  getOffer(id: string): Promise<OfferRow | null> {
+    return this.db.prepare('SELECT * FROM shop_offers WHERE id = ?').bind(id).first<OfferRow>();
+  }
+  async saveOffer(o: OfferWrite, now: number): Promise<{ version: number; created: boolean }> {
+    const row = await this.db
+      .prepare(
+        `INSERT INTO shop_offers (id, name, description, price_kind, price, contents, limit_per_account, starts_at, ends_at, badge, art, sort, active, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET name = excluded.name, description = excluded.description, price_kind = excluded.price_kind, price = excluded.price,
+           contents = excluded.contents, limit_per_account = excluded.limit_per_account, starts_at = excluded.starts_at, ends_at = excluded.ends_at,
+           badge = excluded.badge, art = excluded.art, sort = excluded.sort, version = shop_offers.version + 1, updated_at = excluded.updated_at
+         RETURNING version`,
+      )
+      .bind(o.id, o.name, o.description, o.price_kind, o.price, o.contents, o.limit_per_account, o.starts_at, o.ends_at, o.badge, o.art, o.sort, now, now)
+      .first<{ version: number }>();
+    const version = row?.version ?? 1;
+    return { version, created: version === 1 };
+  }
+  async setOfferActive(id: string, active: boolean, now: number): Promise<boolean> {
+    const r = await this.db.prepare('UPDATE shop_offers SET active = ?, updated_at = ? WHERE id = ?').bind(active ? 1 : 0, now, id).run();
+    return r.meta.changes > 0;
+  }
+  async deleteOffer(id: string): Promise<'deleted' | 'missing' | 'has_purchases'> {
+    const r = await this.db
+      .prepare('DELETE FROM shop_offers WHERE id = ? AND NOT EXISTS (SELECT 1 FROM offer_purchases WHERE offer_id = ?) AND NOT EXISTS (SELECT 1 FROM payment_orders WHERE product_id = ?)')
+      .bind(id, id, `offer:${id}`)
+      .run();
+    if (r.meta.changes > 0) return 'deleted';
+    return (await this.getOffer(id)) ? 'has_purchases' : 'missing';
+  }
+  async offerPurchaseCounts(uid: string): Promise<Record<string, number>> {
+    const rows = (await this.db.prepare('SELECT offer_id, COUNT(*) AS n FROM offer_purchases WHERE uid = ? GROUP BY offer_id').bind(uid).all<{ offer_id: string; n: number }>()).results;
+    return Object.fromEntries(rows.map((r) => [r.offer_id, Number(r.n)]));
+  }
+  async uncreditedOfferPurchases(uid: string): Promise<OfferPurchaseRow[]> {
+    return (await this.db.prepare('SELECT * FROM offer_purchases WHERE uid = ? AND credited_at IS NULL ORDER BY purchased_at').bind(uid).all<OfferPurchaseRow>()).results;
+  }
+  getOfferPurchase(uid: string, purchaseId: string): Promise<OfferPurchaseRow | null> {
+    return this.db.prepare('SELECT * FROM offer_purchases WHERE uid = ? AND purchase_id = ?').bind(uid, purchaseId).first<OfferPurchaseRow>();
+  }
+  async offerPurchases(offerId: string, limit: number): Promise<OfferPurchaseRow[]> {
+    return (await this.db.prepare('SELECT * FROM offer_purchases WHERE offer_id = ? ORDER BY purchased_at DESC LIMIT ?').bind(offerId, limit).all<OfferPurchaseRow>()).results;
+  }
+  async offerStats(): Promise<OfferStat[]> {
+    const rows = (
+      await this.db.prepare('SELECT offer_id, COUNT(*) AS sold, COALESCE(SUM(price), 0) AS revenue, COUNT(DISTINCT uid) AS buyers FROM offer_purchases GROUP BY offer_id').all<OfferStat>()
+    ).results;
+    return rows.map((r) => ({ offer_id: r.offer_id, sold: Number(r.sold), revenue: Number(r.revenue), buyers: Number(r.buyers) }));
   }
 }

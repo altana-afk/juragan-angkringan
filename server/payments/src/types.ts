@@ -17,6 +17,50 @@ export interface OrderRow {
   expires_at: number;
   paid_at: number | null;
   updated_at: number;
+  /** Pesanan penawaran (product_id 'offer:<id>'): JSON OfferSnapshot saat pesanan dibuat (0.28.0). */
+  offer_snapshot?: string | null;
+}
+
+/** Isi penawaran yang dibekukan di pesanan QRIS (JSON di payment_orders.offer_snapshot). */
+export interface OfferSnapshot {
+  id: string;
+  version: number;
+  priceKind: 'idr' | 'diamonds';
+  price: number;
+  contents: unknown[];
+}
+
+/** Baris tabel shop_offers (teks & isi masih JSON). */
+export interface OfferRow {
+  id: string;
+  name: string;
+  description: string;
+  price_kind: 'idr' | 'diamonds';
+  price: number;
+  contents: string;
+  limit_per_account: number | null;
+  starts_at: number | null;
+  ends_at: number | null;
+  badge: string | null;
+  art: string | null;
+  sort: number;
+  active: number;
+  version: number;
+  created_at: number;
+  updated_at: number;
+}
+
+/** Baris tabel offer_purchases. */
+export interface OfferPurchaseRow {
+  purchase_id: string;
+  uid: string;
+  offer_id: string;
+  offer_version: number;
+  contents: string;
+  price_kind: 'idr' | 'diamonds';
+  price: number;
+  purchased_at: number;
+  credited_at: number | null;
 }
 
 export interface EntitlementRow {
@@ -74,6 +118,15 @@ export interface AccountCommit {
   mpClaim?: { season: number; level: number; track: 'free' | 'paid'; idemKey: string };
   /** Kepemilikan baru tanpa pembayaran (hadiah tema Monthly Pass). order_id = penanda unik hadiahnya. */
   rewardEntitlement?: { productId: string; ref: string };
+  /** Kepemilikan tema dari isi penawaran (0.28.0). ref = penanda unik per pembelian & tema. */
+  offerEntitlements?: { productId: string; ref: string }[];
+  /**
+   * Pembelian penawaran dengan diamond (0.28.0), langsung tercatat sudah masuk dompet. Batas per akun dijaga
+   * database: bila jumlah pembelian sudah mencapai `limit`, SELURUH penulisan dibatalkan.
+   */
+  offerPurchase?: { purchaseId: string; offerId: string; offerVersion: number; contents: string; price: number; limit: number | null };
+  /** Pembelian penawaran (QRIS) yang isinya dimasukkan ke dompet pada penulisan ini. */
+  offerCredit?: string;
 }
 
 /** Satu penutupan hari Monthly Pass (tabel mp_settlements). */
