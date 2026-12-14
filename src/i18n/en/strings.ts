@@ -423,7 +423,6 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   'Simpan ke akun sekarang': 'Save to account now',
   'Progres disimpan ke akun.': 'Progress saved to your account.',
   'Keluar akun': 'Sign out',
-  'Sudah keluar. Progres tetap ada di perangkat ini.': 'Signed out. Your progress is still on this device.',
   'Tidak bisa memuat layanan akun. Cek koneksi internet.': "Couldn't load the account service. Check your internet connection.",
   'Akun': 'Account',
   'Tutup': 'Close',

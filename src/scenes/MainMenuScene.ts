@@ -136,7 +136,7 @@ export class MainMenuScene extends Phaser.Scene {
       actions: [
         {
           label: tr('Keluar akun'),
-          onClick: () => void cloud.signOut().then(() => this.menu.renderSaveButtons()),
+          onClick: () => void cloud.signOut().then(() => this.menu.renderSaveButtons()).catch(() => ui.toast(tr('Gagal keluar akun. Coba lagi.'), 'warning')),
         },
         {
           label: tr('Main di perangkat ini'),

@@ -60,4 +60,11 @@ export const ACCOUNT_EN: Record<string, string> = {
   'Akunmu sedang dipakai di {label}. Pilih "Main di perangkat ini" untuk melanjutkan di sini: perangkat lain akan kembali ke menu utama dan progres terakhir di akun dimuat ke perangkat ini.': 'Your account is in use on {label}. Choose "Play on this device" to continue here: the other device returns to the main menu and the latest progress in your account is loaded on this device.',
   'Main di perangkat ini': 'Play on this device',
   'Akun sedang dipakai di {label}. Perangkat ini tidak menyimpan progres ke akun sampai kamu memilih "Main di perangkat ini".': 'The account is in use on {label}. This device does not save progress to the account until you choose "Play on this device".',
+  // 0.29.0 — keluar akun bersih
+  'Progres belum tersimpan': 'Progress not saved',
+  'Progres sejak {time} belum tersimpan ke akun. Tetap keluar? Progres itu akan hilang dari perangkat ini.': 'Progress since {time} has not been saved to your account. Sign out anyway? That progress will be removed from this device.',
+  'awal permainan': 'the start of the game',
+  'Tetap keluar': 'Sign out anyway',
+  'Gagal keluar akun. Coba lagi.': "Couldn't sign out. Try again.",
+  'Sudah keluar. Data permainan akun dihapus dari perangkat ini.': "Signed out. The account's game data was removed from this device.",
 };

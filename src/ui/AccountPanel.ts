@@ -270,7 +270,10 @@ export function openAccountPanel(ui: UIManager, cloud: CloudSync): void {
         className: 'account-actions',
         children: [
           el('button', { className: 'btn btn-secondary', text: tr('Simpan ke akun sekarang'), attrs: { type: 'button', ...(busy || !cloud.linked ? { disabled: '' } : {}) }, onClick: () => void run(async () => void (await cloud.upload(true)), tr('Progres disimpan ke akun.')) }),
-          el('button', { className: 'btn btn-secondary', text: tr('Keluar akun'), attrs: { type: 'button', ...(busy ? { disabled: '' } : {}) }, onClick: () => void run(() => cloud.signOut(), tr('Sudah keluar. Progres tetap ada di perangkat ini.')) }),
+          el('button', { className: 'btn btn-secondary', text: tr('Keluar akun'), attrs: { type: 'button', ...(busy ? { disabled: '' } : {}) }, onClick: () =>
+              void run(async () => {
+                if (await cloud.signOut()) message = { text: tr('Sudah keluar. Data permainan akun dihapus dari perangkat ini.'), bad: false };
+              }) }),
         ],
       }),
       el('button', { className: 'link-btn account-delete-link', text: tr('Hapus akun…'), attrs: { type: 'button', ...(busy ? { disabled: '' } : {}) }, onClick: confirmDelete }),

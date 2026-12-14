@@ -9,6 +9,7 @@ import type { CloudSaveDoc, CloudUser } from './firebase';
 import { CLOUD_BACKUP_KEY, SYNC_META_KEY, RevisionConflict, emptyMeta, parseMeta, planLogin, revOf, statusWhenBlocked, type SyncMeta, type SyncStatus } from './syncState';
 import { newRunId } from '../core/GameState';
 import { deviceLabel, lockStateOf, shouldKick, type LockState } from './sessionLock';
+import { clearAccountData, LOGIN_FLAG_KEY } from './accountData';
 import { locale, tr } from '../i18n/i18n';
 
 type Fb = typeof import('./firebase');
@@ -22,7 +23,7 @@ export interface CloudSyncOptions {
 }
 
 /** Pernah login di perangkat ini → muat Firebase saat start supaya sesi langsung pulih. */
-const FLAG = 'juragan-angkringan:akun';
+const FLAG = LOGIN_FLAG_KEY;
 /** Unggah paling cepat sekali per interval ini selama bermain. */
 const UPLOAD_EVERY_MS = 30_000;
 const USERNAME_COOLDOWN_MS = 30 * 86_400_000;
@@ -248,9 +249,65 @@ export class CloudSync {
   async resetPassword(email: string): Promise<void> {
     await (await this.load()).resetPassword(email);
   }
-  async signOut(): Promise<void> {
-    if (this.linked) await this.upload();
-    await (await this.load()).logOut();
+  /**
+   * Keluar akun (0.29.0, keputusan D4):
+   * 1. progres diunggah dulu; bila gagal/offline → pemain diminta konfirmasi (progres itu akan hilang);
+   * 2. data akun dihapus dari perangkat (`clearAccountData`, pengaturan tetap);
+   * 3. bila perangkat ini pemegang akun, kunci sesi dilepas;
+   * 4. logout Firebase → perangkat jadi tamu dengan permainan kosong.
+   * Mengembalikan false bila pemain membatalkan.
+   */
+  async signOut(confirmUnsent: (since: string | null) => Promise<boolean> = (since) => this.confirmUnsent(since)): Promise<boolean> {
+    const fb = await this.load();
+    const uid = this.user?.uid ?? null;
+    if (this.ctx.autosaveRunning) {
+      // Simpan permainan yang sedang berjalan & kembali ke menu dulu, supaya tidak tersimpan lagi setelah dihapus.
+      this.ctx.bus.emit('game:return-to-menu');
+    }
+    if (this.linked) {
+      await this.upload();
+      // Simpanan terakhir saat kembali ke menu bisa datang setelah unggahan pertama dimulai.
+      if (this.meta.dirty) await this.upload();
+      if (this.meta.dirty && this.ctx.saves.exportText() && !(await confirmUnsent(this.meta.lastSync))) return false;
+    }
+    if (uid && this.lock === 'mine') {
+      try {
+        await fb.releaseSession(uid, deviceId(this.ls));
+      } catch {
+        /* offline: kunci tetap tercatat; perangkat lain cukup menekan "Main di perangkat ini" */
+      }
+    }
+    this.stopLock();
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    clearAccountData(this.ls, this.ctx.premium);
+    this.meta = emptyMeta();
+    this.bestScore = undefined;
+    await fb.logOut();
+    this.ctx.bus.emit('cloud:save-replaced');
+    return true;
+  }
+
+  /** Dialog "progres belum tersimpan ke akun, tetap keluar?". */
+  private confirmUnsent(since: string | null): Promise<boolean> {
+    if (!this.ui) return Promise.resolve(false);
+    const ui = this.ui;
+    return new Promise((resolve) => {
+      let answered = false;
+      ui.openModal({
+        title: tr('Progres belum tersimpan'),
+        body: tr('Progres sejak {time} belum tersimpan ke akun. Tetap keluar? Progres itu akan hilang dari perangkat ini.', { time: since ? this.when(since) : tr('awal permainan') }),
+        actions: [
+          { label: tr('Batal'), onClick: () => void ((answered = true), resolve(false)) },
+          { label: tr('Tetap keluar'), variant: 'danger', onClick: () => void ((answered = true), resolve(true)) },
+        ],
+        onClose: () => {
+          if (!answered) resolve(false);
+        },
+      });
+    });
   }
   errorText(e: unknown): string {
     if ((e as { code?: string }).code === 'username/invalid') return (e as Error).message;

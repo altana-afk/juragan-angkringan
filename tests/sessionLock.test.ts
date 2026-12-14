@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { deviceLabel, lockStateOf, shouldKick } from '../src/cloud/sessionLock';
-import { CLOUD_BACKUP_KEY } from '../src/cloud/syncState';
+import { CLOUD_BACKUP_KEY, SYNC_META_KEY } from '../src/cloud/syncState';
+import { ACCOUNT_DATA_KEYS, clearAccountData } from '../src/cloud/accountData';
+import { MemoryStorage, SAVE_KEY } from '../src/systems/SaveSystem';
 import { device, FakeCloud, settle } from './helpers/fakeCloud';
 
 /**
@@ -140,3 +142,65 @@ describe('CloudSync dengan kunci sesi', () => {
     expect(a.storage.getItem(CLOUD_BACKUP_KEY)).toBe(offlineText);
   });
 });
+
+describe('keluar akun bersih (A3)', () => {
+  const SETTINGS = ['juragan-angkringan:lang', 'juragan-angkringan:audio', 'juragan-angkringan:graphics', 'juragan-angkringan:motion', 'juragan-angkringan:ui', 'juragan-angkringan:analytics', 'juragan-angkringan:device'];
+
+  it('clearAccountData menghapus data akun tetapi tidak menyentuh pengaturan', () => {
+    const storage = new MemoryStorage();
+    for (const k of [...ACCOUNT_DATA_KEYS, ...SETTINGS]) storage.setItem(k, 'x');
+    let premiumCleared = false;
+    clearAccountData(storage, { setAccount: () => void (premiumCleared = true) });
+    for (const k of ACCOUNT_DATA_KEYS) expect(storage.getItem(k)).toBeNull();
+    for (const k of SETTINGS) expect(storage.getItem(k)).toBe('x');
+    expect(premiumCleared).toBe(true);
+  });
+
+  it('keluar akun: progres diunggah, data akun lokal dihapus, kunci dilepas, pengaturan tetap', async () => {
+    const server = new FakeCloud();
+    const a = await device(server);
+    a.storage.setItem('juragan-angkringan:lang', 'en');
+    a.ctx.startNewGame();
+    a.fb.__signIn('u1');
+    await settle();
+    a.ctx.store.update('uji', (d) => {
+      d.calendar.day = 9;
+    });
+    a.ctx.saveNow();
+    let asked = false;
+    expect(await a.cloud.signOut(async () => (asked = true))).toBe(true);
+    expect(asked).toBe(false);
+    expect(JSON.parse(server.saves.get('u1')!.text).state.calendar.day).toBe(9);
+    expect(a.storage.getItem(SAVE_KEY)).toBeNull();
+    expect(a.storage.getItem(SYNC_META_KEY)).toBeNull();
+    expect(a.storage.getItem('juragan-angkringan:lang')).toBe('en');
+    expect(a.storage.getItem('juragan-angkringan:device')).toBe(a.cloud.device);
+    expect(server.sessions.has('u1')).toBe(false);
+    expect(a.cloud.user).toBeNull();
+    expect(a.ctx.premium.data.account).toBeNull();
+  });
+
+  it('keluar akun saat offline butuh konfirmasi; dibatalkan → tidak ada yang dihapus', async () => {
+    const server = new FakeCloud();
+    const a = await device(server);
+    a.ctx.startNewGame();
+    a.fb.__signIn('u1');
+    await settle();
+    a.ctx.leaveToTitle();
+    server.online = false;
+    a.ctx.store.update('uji', (d) => {
+      d.calendar.day = 4;
+    });
+    a.ctx.saveNow();
+    let asked = 0;
+    expect(await a.cloud.signOut(async () => (asked++, false))).toBe(false);
+    expect(asked).toBe(1);
+    expect(a.storage.getItem(SAVE_KEY)).not.toBeNull();
+    expect(a.cloud.user).not.toBeNull();
+    // Tetap keluar → data akun dihapus walau progres terakhir tidak terunggah.
+    expect(await a.cloud.signOut(async () => true)).toBe(true);
+    expect(a.storage.getItem(SAVE_KEY)).toBeNull();
+    expect(a.cloud.user).toBeNull();
+  });
+});
+
