@@ -29,10 +29,32 @@ service cloud.firestore {
       return ('rev' in d && d.rev is int && d.rev == prevRev() + 1)
         || (!('rev' in d) && (resource == null || !('rev' in resource.data)));
     }
+    // Satu akun = satu perangkat aktif (0.29.0): bila akun punya pemegang di sessions/{uid}, save hanya boleh
+    // ditulis oleh perangkat itu (`device` = deviceId pemegang). Akun lama yang belum pernah punya pemegang
+    // tetap boleh menulis (masa transisi untuk game versi lama). getAfter → boleh juga dalam batch yang sama.
+    function holdsSession(uid, d) {
+      return !existsAfter(/databases/$(database)/documents/sessions/$(uid))
+        || ('device' in d && getAfter(/databases/$(database)/documents/sessions/$(uid)).data.deviceId == d.device);
+    }
     match /saves/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid && validSave(request.resource.data) && validRev(request.resource.data);
+      allow create, update: if request.auth != null && request.auth.uid == uid && validSave(request.resource.data) && validRev(request.resource.data)
+        && holdsSession(uid, request.resource.data);
       // Pemilik boleh menghapus save akunnya sendiri (fitur Hapus akun).
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // ---------- Kunci sesi: sessions/{uid} (0.29.0) ----------
+    // Perangkat yang sedang memegang akun. Hanya pemilik akun yang membaca/menulis; field dibatasi.
+    match /sessions/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['deviceId', 'label', 'claimedAt'])
+        && request.resource.data.keys().hasAll(['deviceId', 'label', 'claimedAt'])
+        && request.resource.data.deviceId is string
+        && request.resource.data.deviceId.size() >= 6 && request.resource.data.deviceId.size() <= 64
+        && request.resource.data.label is string && request.resource.data.label.size() <= 60
+        && request.resource.data.claimedAt == request.time;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 

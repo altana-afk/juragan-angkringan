@@ -1,6 +1,6 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import type { GameContext } from '../core/GameContext';
-import { SaveSystem, sealIntact } from '../systems/SaveSystem';
+import { MemoryStorage, SaveSystem, sealIntact, type StorageLike } from '../systems/SaveSystem';
 import type { UIManager } from '../ui/UIManager';
 import { formatRupiah } from '../utils/formatting';
 import { cloudConfigured } from './config';
@@ -8,9 +8,18 @@ import { cloudSeal } from '../systems/saveSeal';
 import type { CloudSaveDoc, CloudUser } from './firebase';
 import { CLOUD_BACKUP_KEY, SYNC_META_KEY, RevisionConflict, emptyMeta, parseMeta, planLogin, revOf, statusWhenBlocked, type SyncMeta, type SyncStatus } from './syncState';
 import { newRunId } from '../core/GameState';
+import { deviceLabel, lockStateOf, shouldKick, type LockState } from './sessionLock';
 import { locale, tr } from '../i18n/i18n';
 
 type Fb = typeof import('./firebase');
+
+/** Pilihan untuk tes: modul Firebase tiruan & paksa "Firebase diatur". */
+export interface CloudSyncOptions {
+  backend?: () => Promise<Fb>;
+  configured?: boolean;
+  /** Penyimpanan perangkat (bawaan: LocalStorage). */
+  storage?: StorageLike;
+}
 
 /** Pernah login di perangkat ini → muat Firebase saat start supaya sesi langsung pulih. */
 const FLAG = 'juragan-angkringan:akun';
@@ -83,38 +92,58 @@ export class CloudSync {
   private hold = false;
   private dialogOpen = false;
   private readonly listeners = new Set<() => void>();
+  /** Kunci "satu perangkat aktif" (lihat src/cloud/sessionLock.ts). */
+  lock: LockState = 'unknown';
+  /** Nama perangkat lain yang memegang akun (untuk pesan). */
+  lockLabel = '';
+  private offLock: (() => void) | null = null;
+  /** Game dibuka dengan login yang diingat → login pertama adalah pemulihan sesi, bukan login baru. */
+  private restoring: boolean;
+  private readonly configured: boolean;
+  private readonly backend: () => Promise<Fb>;
+  private readonly ls: StorageLike;
 
   constructor(
     private readonly ctx: GameContext,
     private ui: UIManager | null = null,
+    options: CloudSyncOptions = {},
   ) {
-    this.meta = parseMeta(safeGet(SYNC_META_KEY));
-    if (!cloudConfigured()) return;
-    if (localStorage.getItem(FLAG) === '1') void this.load();
+    this.ls = options.storage ?? browserStorage();
+    this.meta = parseMeta(safeGet(this.ls, SYNC_META_KEY));
+    this.configured = options.configured ?? cloudConfigured();
+    this.backend = options.backend ?? (() => import('./firebase'));
+    this.restoring = safeGet(this.ls, FLAG) === '1';
+    if (!this.configured) return;
+    if (this.restoring) void this.load();
     ctx.bus.on('save:completed', () => this.onLocalSave());
     ctx.bus.on('game:return-to-menu', () => void this.upload());
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') void this.upload();
-    });
-    window.addEventListener('online', () => {
-      if (this.user && this.meta.dirty) void this.upload();
-    });
-    window.addEventListener('offline', () => {
-      if (this.user && this.status !== 'conflict') this.setStatus('waiting');
-    });
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') void this.upload();
+      });
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', () => {
+        if (this.user && this.meta.dirty) void this.upload();
+      });
+      window.addEventListener('offline', () => {
+        if (this.user && this.status !== 'conflict' && this.status !== 'taken') this.setStatus('waiting');
+      });
+    }
   }
 
   get available(): boolean {
-    return cloudConfigured();
+    return this.configured;
   }
 
   /** Perangkat ini masih login dari sesi sebelumnya (status akun dimuat sesaat setelah game dibuka). */
   get rememberedLogin(): boolean {
-    try {
-      return cloudConfigured() && localStorage.getItem(FLAG) === '1';
-    } catch {
-      return false;
-    }
+    return this.configured && safeGet(this.ls, FLAG) === '1';
+  }
+
+  /** ID acak perangkat ini. */
+  get device(): string {
+    return deviceId(this.ls);
   }
 
   /** Waktu sinkron terakhir yang berhasil (ISO). */
@@ -153,7 +182,7 @@ export class CloudSync {
   private saveMeta(patch: Partial<SyncMeta>): void {
     this.meta = { ...this.meta, ...patch };
     try {
-      localStorage.setItem(SYNC_META_KEY, JSON.stringify(this.meta));
+      this.ls.setItem(SYNC_META_KEY, JSON.stringify(this.meta));
     } catch {
       /* penyimpanan penuh: meta tetap di memori sampai berhasil */
     }
@@ -174,20 +203,26 @@ export class CloudSync {
   /** Muat modul Firebase (sekali). */
   load(): Promise<Fb> {
     if (this.fb) return Promise.resolve(this.fb);
-    this.loading ??= import('./firebase').then((fb) => {
+    this.loading ??= this.backend().then((fb) => {
       this.fb = fb;
       fb.watchUser((u) => {
         const was = this.user?.uid;
         this.user = u;
-        if (u) localStorage.setItem(FLAG, '1');
-        else localStorage.removeItem(FLAG);
+        if (u) safeSet(this.ls, FLAG, '1');
+        else safeRemove(this.ls, FLAG);
         this.status = u ? 'syncing' : 'off';
         this.emit();
         if (u && u.uid !== was) {
-          void this.reconcile();
+          // Login yang dipulihkan saat game dibuka tidak merebut akun dari perangkat lain.
+          const fresh = !this.restoring;
+          this.restoring = false;
+          this.watchLock(u.uid);
+          void this.reconcile(fresh);
           void this.loadProfile();
         }
         if (!u) {
+          this.restoring = false;
+          this.stopLock();
           this.profile = null;
           this.bestScore = undefined;
         }
@@ -279,6 +314,8 @@ export class CloudSync {
 
   private async doUpload(force: boolean): Promise<boolean> {
     if (!this.user || !this.fb || this.hold || !this.linked || this.status === 'conflict') return false;
+    // Hanya pemegang akun yang mengunggah (aturan Firestore juga menolak perangkat lain).
+    if (this.lock !== 'mine') return false;
     const text = this.ctx.saves.exportText();
     if (!text) return true;
     if (!force && !this.meta.dirty) return true;
@@ -303,7 +340,7 @@ export class CloudSync {
           savedAt: sum?.savedAt ?? new Date().toISOString(),
           version: GAME_CONFIG.version,
           sig: await cloudSeal(text),
-          device: deviceId(),
+          device: deviceId(this.ls),
         },
         this.meta.baseRev,
       );
@@ -316,8 +353,15 @@ export class CloudSync {
       void this.submitScore(text);
       return true;
     } catch (e) {
-      if (e instanceof RevisionConflict) {
-        void this.reconcile();
+      // Revisi bentrok / ditolak aturan = kemungkinan akun diambil perangkat lain → cek kuncinya.
+      if (e instanceof RevisionConflict || (e as { code?: string }).code === 'permission-denied') {
+        if (await this.checkLock()) {
+          if (e instanceof RevisionConflict) void this.reconcile();
+          else {
+            this.lastError = this.fb.authErrorMessage(e);
+            this.setStatus('error');
+          }
+        }
         return false;
       }
       this.lastError = this.fb.authErrorMessage(e);
@@ -334,7 +378,8 @@ export class CloudSync {
    * atau save pernah diubah di luar game. Nilai yang dikirim = maksimum dengan rekor sebelumnya.
    */
   private async submitScore(text: string): Promise<void> {
-    if (!this.user || !this.fb || !this.profile?.username) return;
+    // Rekor hanya dikirim oleh pemegang akun (perangkat aktif).
+    if (!this.user || !this.fb || !this.profile?.username || this.lock !== 'mine') return;
     const m = scoreFromSave(text);
     if (!m) return;
     try {
@@ -380,7 +425,7 @@ export class CloudSync {
    * Samakan save perangkat & akun (setelah login, saat game dibuka dengan akun yang masih masuk, dan saat
    * unggahan ditolak karena revisi). Langkahnya ditentukan `planLogin` (src/cloud/syncState.ts).
    */
-  async reconcile(): Promise<void> {
+  async reconcile(fresh = false): Promise<void> {
     if (!this.user || !this.fb || this.dialogOpen) return;
     const uid = this.user.uid;
     if (!this.online()) {
@@ -388,6 +433,23 @@ export class CloudSync {
       return;
     }
     this.setStatus('syncing');
+    // Kunci sesi: login baru selalu mengambil akun; pemulihan sesi saat game dibuka hanya mengambil kunci yang
+    // bebas — bila dipegang perangkat lain, tunggu pemain menekan Lanjutkan / "Main di perangkat ini".
+    try {
+      const holder = lockStateOf(await this.fb.readSession(uid), deviceId(this.ls));
+      if (this.user?.uid !== uid) return;
+      if (holder === 'taken' && !fresh) {
+        this.setLock('taken');
+        this.setStatus('taken');
+        return;
+      }
+      if (holder !== 'mine' && this.meta.uid === uid) await this.takeLock(uid);
+      else if (holder === 'mine') this.setLock('mine');
+    } catch (e) {
+      this.lastError = this.fb.authErrorMessage(e);
+      this.setStatus(statusWhenBlocked(this.online()));
+      return;
+    }
     let doc: CloudSaveDoc | null;
     try {
       doc = await this.fb.downloadSave(uid);
@@ -411,16 +473,19 @@ export class CloudSync {
     const plan = planLogin({ uid, meta: this.meta, localText, cloud });
     switch (plan.kind) {
       case 'link-empty':
+        if (!(await this.ensureLock(uid))) return;
         this.saveMeta({ uid, baseRev: 0, dirty: false, lastSync: new Date().toISOString() });
         this.setStatus('synced');
         return;
       case 'link-upload':
         // Kondisi A: akun belum punya save → progres perangkat disimpan ke akun.
+        if (!(await this.ensureLock(uid))) return;
         this.saveMeta({ uid, baseRev: cloud?.rev ?? 0, dirty: true });
         this.ctx.notify(tr('Akun belum punya data permainan. Progres di perangkat ini disimpan ke akun.'), 'info', 6000);
         if (await this.upload(true)) this.ctx.notify(tr('Progres berhasil disimpan ke akun.'), 'success');
         return;
       case 'link-use-cloud':
+        if (!(await this.ensureLock(uid))) return;
         if (localText !== cloud!.text) this.useCloud(uid, cloud!);
         else this.saveMeta({ uid, baseRev: cloud!.rev, dirty: false, lastSync: new Date().toISOString() });
         this.setStatus('synced');
@@ -505,7 +570,12 @@ export class CloudSync {
           variant: 'primary',
           onClick: () => {
             this.dialogOpen = false;
-            this.useCloud(uid, cloud);
+            // Ambil akun dulu, lalu muat save terbaru dari server.
+            void this.ensureLock(uid).then(async (ok) => {
+              if (!ok || !this.fb) return;
+              const latest = await this.fb.downloadSave(uid).catch(() => null);
+              this.useCloud(uid, latest ? { text: latest.text, rev: revOf(latest) } : cloud);
+            });
           },
         },
       ],
@@ -576,7 +646,7 @@ export class CloudSync {
           label: tr('Pakai perangkat ini'),
           onClick: () => {
             resolve();
-            safeSet(CLOUD_BACKUP_KEY, cloud.text);
+            safeSet(this.ls, CLOUD_BACKUP_KEY, cloud.text);
             this.saveMeta({ baseRev: cloud.rev, dirty: true });
             void this.upload(true);
           },
@@ -600,6 +670,103 @@ export class CloudSync {
     });
   }
 
+  // ---------- Kunci sesi (satu perangkat aktif) ----------
+
+  private setLock(next: LockState, label = this.lockLabel): void {
+    this.lock = next;
+    this.lockLabel = label;
+    this.emit();
+  }
+
+  private watchLock(uid: string): void {
+    this.stopLock();
+    if (!this.fb) return;
+    this.offLock = this.fb.watchSession(uid, (s) => {
+      if (this.user?.uid !== uid) return;
+      this.onLock(lockStateOf(s, deviceId(this.ls)), s?.label ?? '');
+    });
+  }
+
+  private stopLock(): void {
+    this.offLock?.();
+    this.offLock = null;
+    this.lock = 'unknown';
+    this.lockLabel = '';
+  }
+
+  /** Dokumen sesi berubah (listener) atau dicek ulang setelah unggahan ditolak. */
+  private onLock(next: LockState, label: string): void {
+    const prev = this.lock;
+    if (next === 'unknown') return;
+    const kick = shouldKick(prev, next, this.ctx.autosaveRunning);
+    this.setLock(next, label);
+    if (next === 'taken') {
+      if (this.timer) {
+        clearTimeout(this.timer);
+        this.timer = null;
+      }
+      this.setStatus('taken');
+      if (kick) this.kicked(label);
+    } else if (next === 'free' && this.status === 'taken') {
+      // Pemegang lain sudah keluar akun; perangkat ini mengambil akun saat pemain menekan Lanjutkan.
+      this.setStatus('off');
+    }
+  }
+
+  /** Cek kunci langsung ke server. true = perangkat ini masih pemegang akun. */
+  private async checkLock(): Promise<boolean> {
+    if (!this.user || !this.fb) return false;
+    try {
+      const s = await this.fb.readSession(this.user.uid);
+      this.onLock(lockStateOf(s, deviceId(this.ls)), s?.label ?? '');
+    } catch {
+      /* tidak bisa dicek sekarang: biarkan status apa adanya */
+    }
+    return this.lock === 'mine';
+  }
+
+  /** Jadikan perangkat ini pemegang akun. */
+  private async takeLock(uid: string): Promise<void> {
+    await this.fb!.claimSession(uid, deviceId(this.ls), deviceLabel(typeof navigator === 'undefined' ? '' : navigator.userAgent ?? ''));
+    this.setLock('mine', '');
+  }
+
+  /** Ambil akun bila belum dipegang perangkat ini. false = gagal (status error sudah diatur). */
+  private async ensureLock(uid: string): Promise<boolean> {
+    if (this.lock === 'mine') return true;
+    try {
+      await this.takeLock(uid);
+      return true;
+    } catch (e) {
+      this.lastError = this.fb?.authErrorMessage(e) ?? (e as Error).message;
+      this.setStatus(statusWhenBlocked(this.online()));
+      return false;
+    }
+  }
+
+  /**
+   * Akun diambil perangkat lain: unggahan sudah berhenti. Progres yang belum terunggah disimpan sebagai cadangan
+   * lokal (tidak diam-diam hilang), permainan kembali ke menu utama, lalu pemain diberi tahu.
+   */
+  private kicked(label: string): void {
+    const text = this.ctx.saves.exportText();
+    const unsent = this.meta.dirty && Boolean(text);
+    if (unsent) safeSet(this.ls, CLOUD_BACKUP_KEY, text!);
+    if (this.ctx.autosaveRunning) {
+      this.hold = true;
+      try {
+        this.ctx.bus.emit('game:return-to-menu');
+      } finally {
+        this.hold = false;
+      }
+    }
+    const message =
+      tr('Akunmu sedang dipakai di perangkat lain ({label}). Progres di perangkat ini tidak disimpan ke akun.', { label: label || tr('perangkat lain') }) +
+      (unsent ? tr('\n\nProgres yang belum terunggah disimpan sebagai cadangan di perangkat ini.') : '');
+    if (this.ui) this.ui.openModal({ title: tr('Akun dipakai di perangkat lain'), body: message, actions: [{ label: tr('Mengerti'), variant: 'primary' }] });
+    else this.ctx.notify(message, 'warning', 8000);
+  }
+
   /**
    * Hapus akun: data akun di server pembayaran (dompet, item, kepemilikan), save akun, rekor leaderboard,
    * username, lalu akun login. Catatan transaksi pembayaran TIDAK dihapus (wajib disimpan). Save di perangkat
@@ -617,27 +784,45 @@ export class CloudSync {
   }
 }
 
-function safeGet(key: string): string | null {
+/** LocalStorage bila ada (browser), selain itu memori. */
+function browserStorage(): StorageLike {
   try {
-    return localStorage.getItem(key);
+    if (globalThis.localStorage) return globalThis.localStorage;
+  } catch {
+    /* diblokir browser */
+  }
+  return new MemoryStorage();
+}
+
+function safeGet(ls: StorageLike, key: string): string | null {
+  try {
+    return ls.getItem(key);
   } catch {
     return null;
   }
 }
 
-function safeSet(key: string, value: string): void {
+function safeRemove(ls: StorageLike, key: string): void {
   try {
-    localStorage.setItem(key, value);
+    ls.removeItem(key);
+  } catch {
+    /* abaikan */
+  }
+}
+
+function safeSet(ls: StorageLike, key: string, value: string): void {
+  try {
+    ls.setItem(key, value);
   } catch {
     /* penuh: cadangan dilewati */
   }
 }
 
-function deviceId(): string {
-  let id = safeGet(DEVICE_KEY);
+function deviceId(ls: StorageLike): string {
+  let id = safeGet(ls, DEVICE_KEY);
   if (!id || !/^[A-Za-z0-9_-]{6,40}$/.test(id)) {
     id = newRunId();
-    safeSet(DEVICE_KEY, id);
+    safeSet(ls, DEVICE_KEY, id);
   }
   return id;
 }

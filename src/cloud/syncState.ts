@@ -104,7 +104,8 @@ export function planLogin({ uid, meta, localText, cloud }: LoginInput): LoginPla
 }
 
 /** Status sinkron yang ditampilkan ke pemain. */
-export type SyncStatus = 'off' | 'synced' | 'syncing' | 'waiting' | 'error' | 'conflict';
+/** `taken` (0.29.0): akun sedang dipegang perangkat lain → perangkat ini tidak mengunggah. */
+export type SyncStatus = 'off' | 'synced' | 'syncing' | 'waiting' | 'error' | 'conflict' | 'taken';
 
 /** Status ketika unggahan tidak bisa dilakukan sekarang. */
 export function statusWhenBlocked(online: boolean): SyncStatus {

@@ -19,7 +19,7 @@ import {
   deleteUser,
   type User,
 } from 'firebase/auth';
-import { collection, doc, getCountFromServer, getDoc, getDocFromServer, getDocsFromServer, getFirestore, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getCountFromServer, getDoc, getDocFromServer, getDocsFromServer, getFirestore, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';
 import { RevisionConflict, revOf } from './syncState';
 import { FIREBASE_CONFIG } from './config';
 import { tr } from '../i18n/i18n';
@@ -101,7 +101,7 @@ export interface CloudSaveDoc {
    * perangkat tidak bisa saling menimpa. Dokumen lama tanpa revisi dibaca sebagai revisi 0.
    */
   rev?: number;
-  /** Perangkat yang terakhir menulis (ID acak perangkat, untuk informasi konflik). */
+  /** Perangkat yang menulis (ID acak). Aturan Firestore mewajibkan sama dengan pemegang `sessions/{uid}`. */
   device?: string;
 }
 
@@ -125,6 +125,50 @@ export async function commitSave(uid: string, data: Omit<CloudSaveDoc, 'rev'>, b
     tx.set(ref, { ...data, rev, updatedAt: serverTimestamp() });
     return rev;
   });
+}
+
+// ---------- Kunci sesi: sessions/{uid} (0.29.0) ----------
+/**
+ * Satu akun = satu perangkat aktif. Dokumen `sessions/{uid}` mencatat perangkat yang sedang memegang akun.
+ * Aturan Firestore hanya menerima tulisan save dari perangkat yang tercatat di sini.
+ */
+export interface SessionDoc {
+  /** ID acak perangkat pemegang akun (sama dengan `device` di dokumen save). */
+  deviceId: string;
+  /** Nama perangkat ringkas, mis. "Chrome · Windows" (hanya untuk pesan ke pemain). */
+  label: string;
+}
+
+function toSession(data: unknown): SessionDoc | null {
+  const d = data as Partial<SessionDoc> | undefined;
+  return d && typeof d.deviceId === 'string' ? { deviceId: d.deviceId, label: typeof d.label === 'string' ? d.label : '' } : null;
+}
+
+/** Jadikan perangkat ini pemegang akun (perangkat lain otomatis "ditendang" lewat listener-nya). */
+export async function claimSession(uid: string, deviceId: string, label: string): Promise<void> {
+  await setDoc(doc(db, 'sessions', uid), { deviceId, label, claimedAt: serverTimestamp() });
+}
+
+/** Baca pemegang akun langsung dari server. null = belum ada pemegang. */
+export async function readSession(uid: string): Promise<SessionDoc | null> {
+  const snap = await getDocFromServer(doc(db, 'sessions', uid));
+  return snap.exists() ? toSession(snap.data()) : null;
+}
+
+/** Pantau pemegang akun. Hanya membaca saat dokumen berubah (tanpa heartbeat). */
+export function watchSession(uid: string, cb: (s: SessionDoc | null) => void): () => void {
+  return onSnapshot(
+    doc(db, 'sessions', uid),
+    (snap) => cb(snap.exists() ? toSession(snap.data()) : null),
+    () => undefined,
+  );
+}
+
+/** Lepas kunci (saat keluar akun) — hanya bila perangkat ini memang pemegangnya. */
+export async function releaseSession(uid: string, deviceId: string): Promise<void> {
+  const ref = doc(db, 'sessions', uid);
+  const current = await getDocFromServer(ref);
+  if (current.exists() && toSession(current.data())?.deviceId === deviceId) await deleteDoc(ref);
 }
 
 // ---------- Leaderboard: scores/{uid} ----------
@@ -199,6 +243,7 @@ export async function deleteUserData(uid: string, username: string | null): Prom
   const batch = writeBatch(db);
   batch.delete(doc(db, 'saves', uid));
   batch.delete(doc(db, 'scores', uid));
+  batch.delete(doc(db, 'sessions', uid));
   batch.delete(doc(db, 'users', uid));
   if (username) batch.delete(doc(db, 'usernames', username.toLowerCase()));
   await batch.commit();

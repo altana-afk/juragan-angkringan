@@ -20,6 +20,8 @@ export function syncStatusLabel(cloud: CloudSync): string {
       return tr('Sinkronisasi gagal');
     case 'conflict':
       return tr('Perlu memilih progres');
+    case 'taken':
+      return tr('Dipakai di perangkat lain');
     case 'off':
       return tr('Belum tersambung');
   }

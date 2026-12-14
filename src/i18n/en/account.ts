@@ -54,4 +54,10 @@ export const ACCOUNT_EN: Record<string, string> = {
   // src/ui/PauseMenu.ts
   'Akun · {0}': 'Account · {0}',
   'Akun & simpan di awan': 'Account & cloud save',
+  // 0.29.0 — satu perangkat aktif (src/cloud/CloudSync.ts, src/ui/AccountPanel.ts)
+  'Akunmu sedang dipakai di perangkat lain ({label}). Progres di perangkat ini tidak disimpan ke akun.': 'Your account is being used on another device ({label}). Progress on this device is not saved to the account.',
+  'perangkat lain': 'another device',
+  '\n\nProgres yang belum terunggah disimpan sebagai cadangan di perangkat ini.': '\n\nProgress that was not uploaded yet is kept as a backup on this device.',
+  'Akun dipakai di perangkat lain': 'Account in use on another device',
+  'Dipakai di perangkat lain': 'In use on another device',
 };
