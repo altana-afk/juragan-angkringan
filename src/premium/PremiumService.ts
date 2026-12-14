@@ -811,8 +811,13 @@ export function mpRewardLabel(r: MpReward): string {
       return tr('{n} diamond', { n: r.amount });
     case 'item':
       return r.qty > 1 ? tr('{name} ×{n}', { name: itemName(r.item), n: r.qty }) : itemName(r.item);
-    case 'theme':
-      return tr('Tema {name}', { name: themeById(r.themeId)?.name ?? r.themeId });
+    case 'theme': {
+      const t = themeById(r.themeId);
+      const name = t?.name ?? r.themeId;
+      if (t?.category === 'lingkungan') return tr('Lingkungan {name}', { name });
+      if (t?.category === 'event') return tr('Event {name}', { name });
+      return tr('Tema {name}', { name });
+    }
     case 'badge':
       return tr('Lencana Juragan Bulanan');
   }

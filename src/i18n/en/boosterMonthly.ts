@@ -129,4 +129,6 @@ export const BOOSTER_MONTHLY_EN: Readonly<Record<string, string>> = {
   "Pembayaran QRIS segera hadir. Sementara ini diamond bisa didapat dari Hadiah Harian, Lucky Box, dan Monthly Pass.": "QRIS payments are coming soon. Until then, diamonds can be earned from Daily Rewards, Lucky Boxes and the Monthly Pass.",
   "Segera hadir": "Coming soon",
   "Season {id} · {title}": "Season {id} · {title}",
+  "Lingkungan {name}": "{name} environment",
+  "Event {name}": "{name} event",
 };

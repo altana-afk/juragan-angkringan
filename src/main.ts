@@ -52,6 +52,8 @@ function bootstrap(): Phaser.Game {
     const t = p.entitlements.activeTheme;
     ctx.bus.emit('theme:changed', { theme: applyTheme(ctx.premium.ownsTheme(t) ? t : 'classic_night').id });
   });
+  // Studio Tema Season (npm run editor): pratinjau draf tema langsung di game. Tidak ikut build rilis.
+  if (import.meta.env.DEV) void import('./premium/studioPreview').then((m) => m.initStudioPreview(ctx));
   // Pembayaran QRIS (opsional): waktu server, dompet diamond AKUN (sama di semua perangkat), pesanan & pemulihan.
   if (paymentsConfigured()) {
     const cloud = ctx.cloud;

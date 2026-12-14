@@ -1,4 +1,5 @@
 import { DEFAULT_THEME, themeById, type ThemeDef, type ThemeId } from '../config/premiumConfig';
+import { assetUrl, setWorldSkin } from '../world/seasonSkin';
 
 /**
  * Menerapkan tema tampilan ke sistem tampilan yang sudah ada:
@@ -15,8 +16,13 @@ export function currentTheme(): ThemeDef {
 }
 
 export function applyTheme(id: ThemeId): ThemeDef {
-  const theme = themeById(id) ?? themeById(DEFAULT_THEME)!;
+  return applyThemeDef(themeById(id) ?? themeById(DEFAULT_THEME)!);
+}
+
+/** Terapkan definisi tema langsung (dipakai juga pratinjau Studio Tema Season saat pengembangan). */
+export function applyThemeDef(theme: ThemeDef): ThemeDef {
   current = theme;
+  setWorldSkin(theme.world);
   if (typeof document === 'undefined') return theme;
   const root = document.documentElement;
   for (const key of applied) root.style.removeProperty(key);
@@ -26,5 +32,13 @@ export function applyTheme(id: ThemeId): ThemeDef {
     applied.add(key);
   }
   root.dataset.theme = theme.id;
+  // Tekstur panel tema season: gambar di bawah lapisan warna panel agar teks tetap terbaca.
+  if (theme.panelImage) {
+    root.style.setProperty('--theme-panel-image', `url("${assetUrl(theme.panelImage)}")`);
+    root.style.setProperty('--theme-panel-veil', String(theme.panelVeil ?? 0.75));
+    applied.add('--theme-panel-image');
+    applied.add('--theme-panel-veil');
+    root.classList.add('has-theme-panel');
+  } else root.classList.remove('has-theme-panel');
   return theme;
 }

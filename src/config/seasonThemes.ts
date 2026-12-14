@@ -12,7 +12,39 @@
  *   - `id` huruf kecil, angka, dan garis bawah saja, unik, dan JANGAN diganti setelah dirilis
  *     (pemain yang sudah memilikinya menyimpan id ini).
  *   - Warna dalam format #rrggbb atau rgba(...). `lightTint` = warna cahaya lampu di dunia game (0xrrggbb).
+ *   - Gambar disimpan di public/season/<id>/ dan ditulis sebagai 'season/<id>/nama.png'.
+ *
+ * Cara paling mudah: pakai Studio Tema Season (`npm run editor`, lalu buka /tools/season-studio/).
+ * Studio menulis file ini & menyimpan gambarnya untukmu.
  */
+/** Jenis hadiah tema (menentukan labelnya di Monthly Pass): tampilan panel, lingkungan dunia, atau event khusus. */
+export type SeasonThemeCategory = 'tampilan' | 'lingkungan' | 'event';
+
+/** Partikel layar yang tersedia (digambar game, tanpa gambar tambahan). */
+export const SEASON_PARTICLES = ['none', 'fog', 'fireflies', 'embers', 'snow', 'petals', 'wisps', 'rain'] as const;
+export type SeasonParticles = (typeof SEASON_PARTICLES)[number];
+
+/** Lembar sprite yang boleh diganti (gambar ulang dari lembar asli, ukuran harus sama). */
+export const SEASON_SHEETS = ['characters', 'buildings', 'props'] as const;
+export type SeasonSheet = (typeof SEASON_SHEETS)[number];
+
+/** Efek pada dunia game (opsional). Semua angka boleh dihilangkan = tidak berubah. */
+export interface SeasonWorldInput {
+  /** Gambar latar di belakang peta (langit, siluet kota, hutan…), path di folder public/. */
+  readonly backdrop?: string;
+  /** Warna dunia: kecerahan −1..1, saturasi −1..1, kontras −1..1, geser warna −180..180 derajat. */
+  readonly grade?: { readonly brightness?: number; readonly saturation?: number; readonly contrast?: number; readonly hue?: number };
+  /** Lapisan warna tipis di atas dunia. alpha 0..0.6. */
+  readonly overlay?: { readonly color: string; readonly alpha: number };
+  readonly particles?: SeasonParticles;
+  /** Kekuatan kedip lampu 0..1 (0.6+ terasa horor). */
+  readonly flicker?: number;
+  /** Tampilan pelanggan: normal, atau "hantu" (tembus pandang, melayang, warna pucat). */
+  readonly customers?: { readonly style: 'normal' | 'ghost'; readonly tint?: string; readonly alpha?: number };
+  /** Ganti lembar sprite dengan gambar buatanmu (path di public/). */
+  readonly sprites?: Partial<Record<SeasonSheet, string>>;
+}
+
 export interface SeasonThemeInput {
   readonly id: string;
   readonly name: { readonly id: string; readonly en: string };
@@ -31,6 +63,12 @@ export interface SeasonThemeInput {
     readonly '--c-muted': string;
   };
   readonly lightTint: number;
+  /** Jenis hadiah (default 'tampilan'). */
+  readonly category?: SeasonThemeCategory;
+  /** Tekstur panel (path di public/), ditutup warna panel setipis `panelVeil` (0..1, default 0.75) agar teks tetap terbaca. */
+  readonly panelImage?: string;
+  readonly panelVeil?: number;
+  readonly world?: SeasonWorldInput;
 }
 
 export const SEASON_THEMES = [

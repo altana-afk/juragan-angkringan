@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Studio Tema Season · Juragan Angkringan</title>
+  <link rel="stylesheet" href="./studio.css" />
+</head>
+<body>
+  <header class="top">
+    <h1>Studio Tema Season</h1>
+    <nav class="top-links">
+      <a href="/tools/map-editor/">Editor peta</a>
+      <a href="/" target="_blank" rel="noopener">Buka game</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <div class="tabs" role="tablist" aria-label="Bagian studio">
+        <button type="button" role="tab" id="tab-theme" aria-selected="true" aria-controls="pane-theme">Tema</button>
+        <button type="button" role="tab" id="tab-plan" aria-selected="false" aria-controls="pane-plan" tabindex="-1">Hadiah season</button>
+      </div>
+      <section id="pane-theme" role="tabpanel" aria-labelledby="tab-theme" class="pane"></section>
+      <section id="pane-plan" role="tabpanel" aria-labelledby="tab-plan" class="pane" hidden></section>
+      <footer class="side-foot">
+        <p id="status" class="status" role="status" aria-live="polite">Memuat…</p>
+        <button type="button" id="save" class="btn primary">Simpan ke proyek</button>
+      </footer>
+    </aside>
+
+    <main class="preview">
+      <div class="tabs" role="tablist" aria-label="Pratinjau">
+        <button type="button" role="tab" id="tab-game" aria-selected="true" aria-controls="view-game">Game</button>
+        <button type="button" role="tab" id="tab-ui" aria-selected="false" aria-controls="view-ui" tabindex="-1">Panel</button>
+      </div>
+      <div id="view-game" class="view" role="tabpanel" aria-labelledby="tab-game">
+        <p class="hint">Pratinjau langsung di game asli. Masuk ke permainan (Lanjutkan / Main) untuk melihat dunia, pelanggan, dan efeknya. Tidak ada yang disimpan sampai kamu menekan <b>Simpan ke proyek</b>.</p>
+        <iframe id="game" title="Pratinjau game" src="/?studio=1"></iframe>
+      </div>
+      <div id="view-ui" class="view" role="tabpanel" aria-labelledby="tab-ui" hidden>
+        <div id="mock" class="mock"></div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./studio.ts"></script>
+</body>
+</html>

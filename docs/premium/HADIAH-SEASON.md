@@ -3,7 +3,28 @@
 Setiap season berlangsung 30 hari. Hadiahnya = **hadiah dasar** (58–60 level yang sama setiap season) + **hadiah khusus**
 yang kamu tulis per season (biasanya tema baru). Kamu hanya perlu menyunting dua file.
 
-## Langkah untuk season berikutnya
+## Cara termudah: Studio Tema Season
+
+1. Di folder proyek jalankan `npm run editor`, lalu buka **http://localhost:5180/tools/season-studio/**.
+2. Tab **Tema**: pilih tema yang ada atau mulai dari template (Tampilan, Lingkungan Pasar Malam, Event Malam Hantu,
+   Musim Salju, Festival Bunga), lalu atur:
+   - **Identitas**: ID, jenis hadiah (Tema / Lingkungan / Event), nama & deskripsi 2 bahasa;
+   - **Warna antarmuka**: 3 warna dasar → tombol *Buat*, lalu atur tiap warna bila perlu;
+   - **Tekstur panel**: gambar (kayu, batik, kertas…) di balik panel, dengan ketebalan warna penutup;
+   - **Dunia & lingkungan**: gambar latar di belakang peta, kecerahan/saturasi/kontras/geser warna, lapisan warna,
+     partikel (kabut, kunang-kunang, bara, salju, kelopak, cahaya arwah, hujan), kedip lampu;
+   - **Pelanggan**: normal atau *hantu* (tembus pandang, pucat, melayang);
+   - **Sprite buatanmu**: unduh lembar asli (pelanggan & tokoh, bangunan, properti), gambar ulang tanpa mengubah
+     ukuran/letak, unggah kembali (mis. pelanggan jadi pocong & kuntilanak);
+   - **Pasang sebagai hadiah**: season, jalur (Free/Paid), level.
+3. Pratinjau tab **Game** memakai game asli: masuk ke permainan untuk melihat dunia & pelanggan. Tab **Panel** menampilkan
+   contoh panel tanpa perlu masuk game.
+4. **Simpan ke proyek**: Studio menulis `src/config/seasonThemes.ts`, `src/config/monthlySeasons.ts`, dan gambar ke
+   `public/season/<id>/`. File lama dicadangkan ke `tools/season-studio/backups/`.
+5. Tab **Hadiah season**: judul season dan hadiah khusus lain di level mana saja (diamond, uang kas, item, tema).
+6. Jalankan `npm test`, lalu rilis (langkah 5 di bawah).
+
+## Langkah manual untuk season berikutnya
 
 1. **Cek tanggal.** Buka halaman admin → tab **Hadiah season**. Season yang belum diatur bertanda *belum diatur*.
 2. **Buat tema baru** (kalau ada) di `src/config/seasonThemes.ts`: salin satu blok tema, ganti `id`, nama &
@@ -32,6 +53,15 @@ yang kamu tulis per season (biasanya tema baru). Kamu hanya perlu menyunting dua
 6. Cek lagi tab **Hadiah season** di halaman admin: season itu sekarang menampilkan judul & hadiah khususnya.
 
 Lakukan **sebelum** season itu dimulai. Pemain baru melihat hadiah baru setelah game & server diperbarui.
+
+## Batasan efek dunia
+
+- Warna dunia (kecerahan, saturasi, kontras, geser warna) butuh WebGL; di perangkat lama yang memakai Canvas, efek lain
+  tetap jalan tetapi warna dunia tidak berubah.
+- Partikel ikut pengaturan "Kurangi gerak" & mode hemat daya pemain (lebih sedikit atau berhenti).
+- Lembar sprite pengganti harus PNG dengan ukuran sama persis dengan lembar asli. Kalau suatu saat lembar asli berubah
+  (aset baru ditambahkan), lembar tema perlu digambar ulang; `npm test` akan memberi tahu.
+- Satu tema aktif sekaligus: tema lingkungan/event juga mengatur warna panel.
 
 ## Aturan penting
 

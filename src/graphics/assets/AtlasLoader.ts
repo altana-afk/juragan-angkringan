@@ -13,6 +13,8 @@ const DOCS = import.meta.glob<unknown>('../../assets/atlas/*.json', { eager: tru
 const URLS = import.meta.glob<string>('../../assets/atlas/*.png', { eager: true, query: '?url', import: 'default' });
 
 const textureKey = (group: string): string => `atlas_${group}`;
+/** Kunci tekstur Phaser untuk satu lembar atlas (dipakai penukar lembar tema season). */
+export const atlasTextureKey = textureKey;
 /** Kunci animasi Phaser untuk nama animasi atlas (mis. "customers/ojol_0/walk_se"). */
 export const animKey = (name: string): string => `a:${name}`;
 

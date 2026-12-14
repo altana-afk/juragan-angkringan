@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { MONTHLY_SEASON, PAID_TRACK, type MpReward } from '../src/config/monthlyPassConfig';
 import { SEASON_PLANS } from '../src/config/monthlySeasons';
 import { ITEM_IDS, PRODUCTS, THEMES } from '../src/config/premiumConfig';
-import { SEASON_THEMES } from '../src/config/seasonThemes';
+import { SEASON_PARTICLES, SEASON_SHEETS, SEASON_THEMES } from '../src/config/seasonThemes';
+import { existsSync, readFileSync } from 'node:fs';
+import { STUDIO_PARTICLES, STUDIO_SHEETS } from '../tools/season-studio/constants';
+import { pngSize } from '../tools/season-studio/server';
+import { plansFile, themesFile } from '../tools/season-studio/serialize';
 import { rewardAt, seasonTracks } from '../src/premium/monthly';
 import { SERVER_PRODUCTS } from '../server/payments/src/catalog';
 
@@ -80,5 +84,67 @@ describe('konfigurasi hadiah season', () => {
     expect(rewardAt(30, 'paid', 1)).toEqual({ kind: 'theme', themeId: 'senja_kopi' });
     expect(rewardAt(60, 'paid', 1)).toEqual({ kind: 'theme', themeId: 'malam_hujan' });
     expect(rewardAt(61, 'paid', 1)).toBeNull();
+  });
+
+  it('gambar tema ada di public/, lembar sprite berukuran sama dengan aslinya, efek dunia dalam batas', () => {
+    const problems: string[] = [];
+    const exists = (path: string, what: string, id: string): boolean => {
+      if (!/^season\/[a-z0-9_]+\/[a-z0-9_-]+\.(png|jpg|webp)$/.test(path)) {
+        problems.push(`tema "${id}": ${what} "${path}" harus berbentuk season/<id>/nama.png`);
+        return false;
+      }
+      if (!existsSync(`public/${path}`)) {
+        problems.push(`tema "${id}": ${what} public/${path} tidak ada`);
+        return false;
+      }
+      return true;
+    };
+    for (const t of SEASON_THEMES as readonly import('../src/config/seasonThemes').SeasonThemeInput[]) {
+      if (t.panelImage) exists(t.panelImage, 'tekstur panel', t.id);
+      const w = t.world;
+      if (!w) continue;
+      if (w.backdrop) exists(w.backdrop, 'latar', t.id);
+      for (const [sheet, path] of Object.entries(w.sprites ?? {})) {
+        if (!SEASON_SHEETS.includes(sheet as never)) problems.push(`tema "${t.id}": lembar "${sheet}" tidak dikenal`);
+        else if (path && exists(path, `lembar ${sheet}`, t.id)) {
+          const want = pngSize(readFileSync(`src/assets/atlas/${sheet}.png`));
+          const got = pngSize(readFileSync(`public/${path}`));
+          if (!got || got.width !== want!.width || got.height !== want!.height) problems.push(`tema "${t.id}": lembar ${sheet} harus ${want!.width}×${want!.height} px`);
+        }
+      }
+      if (w.particles && !SEASON_PARTICLES.includes(w.particles)) problems.push(`tema "${t.id}": partikel "${w.particles}" tidak dikenal`);
+      if (w.flicker !== undefined && (w.flicker < 0 || w.flicker > 1)) problems.push(`tema "${t.id}": flicker harus 0..1`);
+      if (w.overlay && (w.overlay.alpha < 0 || w.overlay.alpha > 0.6)) problems.push(`tema "${t.id}": overlay.alpha harus 0..0.6`);
+    }
+    expect(problems, problems.join('\n')).toEqual([]);
+  });
+
+  it('Studio: daftar partikel & lembar sama dengan game; file yang ditulis Studio tetap utuh', () => {
+    expect([...STUDIO_PARTICLES]).toEqual([...SEASON_PARTICLES]);
+    expect([...STUDIO_SHEETS]).toEqual([...SEASON_SHEETS]);
+    const themesSrc = readFileSync('src/config/seasonThemes.ts', 'utf8');
+    const out = themesFile(themesSrc, [{ id: 'x_y', name: { id: "Ka'b", en: 'B' }, css: { '--c-bg': '#000000' }, lightTint: 0xff00aa, world: { grade: { hue: -10 } } }]);
+    expect(out).toContain("name: { id: 'Ka\\'b', en: 'B' }");
+    expect(out).toContain('lightTint: 0xff00aa');
+    expect(out).toContain("'--c-bg': '#000000'");
+    expect(out.split('export const SEASON_THEMES')[0]).toBe(themesSrc.split('export const SEASON_THEMES')[0]);
+    expect(out).toContain('] as const satisfies readonly SeasonThemeInput[];');
+    const plansSrc = readFileSync('src/config/monthlySeasons.ts', 'utf8');
+    const p = plansFile(plansSrc, { 3: { title: { id: 'C', en: 'C' } }, 1: { title: { id: 'A', en: 'A' }, paid: { 30: { kind: 'diamonds', amount: 5 } } } });
+    expect(p.indexOf('  1: ')).toBeLessThan(p.indexOf('  3: '));
+    expect(p.trimEnd().endsWith('};')).toBe(true);
+  });
+
+  it('efek dunia: pelanggan hantu & kedip lampu mengikuti tema aktif', async () => {
+    const { customerSkin, setWorldSkin, skinFlicker } = await import('../src/world/seasonSkin');
+    const { flickerFactor } = await import('../src/world/flicker');
+    setWorldSkin({ customers: { style: 'ghost', tint: '#aabbcc', alpha: 0.5 }, flicker: 0.8 });
+    expect(customerSkin()).toEqual({ ghost: true, tint: 0xaabbcc, alpha: 0.5 });
+    expect(skinFlicker()).toBe(0.8);
+    const dims = [0, 500, 1000, 1500].map((t) => flickerFactor({ flicker: 0, seed: 3 }, t));
+    expect(Math.min(...dims)).toBeLessThan(0.9);
+    setWorldSkin(null);
+    expect(customerSkin().ghost).toBe(false);
+    expect(flickerFactor({ flicker: 0, seed: 3 }, 500)).toBe(1);
   });
 });

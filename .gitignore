@@ -8,6 +8,7 @@ coverage/
 runing.md
 .env
 tools/map-editor/backups/
+tools/season-studio/backups/
 .env.local
 .env.*.local
 .env.example

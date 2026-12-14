@@ -2869,3 +2869,13 @@ html.reduce-motion *::after {
 .ui-layer ::-webkit-scrollbar-thumb:hover { background: #9a6a45; background-clip: padding-box; }
 .ui-layer ::-webkit-scrollbar-corner { background: transparent; }
 .ui-layer input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+/* ---------- tema season: tekstur panel (0.27.1) ---------- */
+html.has-theme-panel .panel,
+html.has-theme-panel .modal,
+html.has-theme-panel .hud-pill {
+  --theme-veil: color-mix(in srgb, var(--c-panel-solid) calc(var(--theme-panel-veil, 0.75) * 100%), transparent);
+  background-image: linear-gradient(var(--theme-veil), var(--theme-veil)), var(--theme-panel-image);
+  background-size: auto, cover;
+  background-position: center;
+}

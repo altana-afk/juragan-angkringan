@@ -1,4 +1,5 @@
 import { MOTION } from '../config/motionSettings';
+import { customerSkin, worldSkinVersion } from './seasonSkin';
 import { popIn } from './popIn';
 import * as Phaser from 'phaser';
 import { BUBBLE_KEY, customerTextureKey, emoteKey, productIconKey } from '../graphics/art/customers';
@@ -26,6 +27,10 @@ interface MemberView {
   animator: CharacterAnimator | null;
   lastX: number;
   lastY: number;
+  /** Versi tema season terakhir yang diterapkan ke sprite ini. */
+  skin: number;
+  /** Sudah selesai muncul (tween masuk). */
+  shown: boolean;
 }
 
 interface BubbleView {
@@ -231,11 +236,12 @@ export class CustomerLayer {
       const sprite = addArtSprite(this.scene, 0, 0, key);
       const prefix = characterPrefix(this.scene.anims, group.plan.typeId, group.plan.paletteIndex);
       const animator = prefix ? new CharacterAnimator(sprite, prefix, m.index + group.id) : null;
-      view = { sprite, typeId: group.plan.typeId, palette: group.plan.paletteIndex, frame: -1, animator, lastX: m.x, lastY: m.y };
+      view = { sprite, typeId: group.plan.typeId, palette: group.plan.paletteIndex, frame: -1, animator, lastX: m.x, lastY: m.y, skin: -1, shown: false };
       this.members.set(m.id, view);
       // Muncul perlahan agar tidak "meletup" di ujung jalan.
       sprite.setAlpha(0);
-      this.scene.tweens.add({ targets: sprite, alpha: 1, duration: 350, ease: 'Sine.easeOut' });
+      const v = view;
+      this.scene.tweens.add({ targets: sprite, alpha: customerSkin().alpha, duration: 350, ease: 'Sine.easeOut', onComplete: () => (v.shown = true) });
     }
     const support = m.sitting && m.seat ? this.seatSupport(m.seat) : null;
     let stepLift = 0;
@@ -258,7 +264,21 @@ export class CustomerLayer {
     view.lastX = m.x;
     view.lastY = m.y;
     const p = this.worldPos(m.x, m.y);
-    view.sprite.setPosition(p.x, p.y - stepLift - (support?.lift ?? 0));
+    // Tema season: pelanggan "hantu" (tembus pandang, pucat, melayang pelan).
+    const skin = customerSkin();
+    if (view.skin !== worldSkinVersion()) {
+      view.skin = worldSkinVersion();
+      if (skin.tint !== null) view.sprite.setTint(skin.tint);
+      else view.sprite.clearTint();
+      if (view.shown) view.sprite.setAlpha(skin.alpha);
+    }
+    let float = 0;
+    if (skin.ghost) {
+      const t = this.elapsed * 0.003 + m.index * 1.7 + group.id;
+      float = MOTION.profile.bob ? 2 + Math.sin(t) * 1.5 : 2;
+      if (view.shown) view.sprite.setAlpha(skin.alpha * (0.85 + 0.15 * Math.sin(t * 1.3)));
+    }
+    view.sprite.setPosition(p.x, p.y - stepLift - (support?.lift ?? 0) - float);
     // Duduk di bangku: selalu digambar tepat di atas bangkunya (bukan terpotong oleh dudukan).
     const depth = support ? support.depth : m.sitting ? entityDepth(m.x, m.y + 0.5) : entityDepth(m.x, m.y);
     if (view.sprite.depth !== depth) view.sprite.setDepth(depth);

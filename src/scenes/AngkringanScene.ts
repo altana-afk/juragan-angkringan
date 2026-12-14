@@ -36,6 +36,9 @@ import { showDaySummary } from '../ui/DaySummary';
 import { PromoPanel } from '../ui/PromoPanel';
 import { UpgradePanel } from '../ui/UpgradePanel';
 import { showBankrupt } from '../ui/Bankrupt';
+import { SeasonFx } from '../world/SeasonFx';
+import { skinSheets } from '../world/seasonSkin';
+import { applySheets } from '../graphics/assets/sheetSwap';
 import { WeatherFx } from '../world/WeatherFx';
 import { showStats } from '../ui/StatsPanel';
 import { SalesController } from '../world/SalesController';
@@ -73,6 +76,7 @@ export class AngkringanScene extends Phaser.Scene {
   private hoveredTile: { x: number; y: number } | null = null;
   private sales: SalesController | null = null;
   private weather: WeatherFx | null = null;
+  private seasonFx: SeasonFx | null = null;
   private bankruptShown = false;
   private weatherDim = 1;
 
@@ -116,6 +120,8 @@ export class AngkringanScene extends Phaser.Scene {
       this.weatherDim = f;
       this.lighting.setWeatherDim(f);
     });
+    this.seasonFx = new SeasonFx(this);
+    void applySheets(this.game, skinSheets());
     const audio = getAudio(this);
     audio?.setAmbience('night', state.phase === 'berjualan');
     audio?.setAmbience('rain', state.weather === 'hujan');
@@ -129,7 +135,11 @@ export class AngkringanScene extends Phaser.Scene {
       }),
       bus.on('game:return-to-menu', () => this.returnToMenu()),
       bus.on('story:notice', (notice) => this.onStoryNotice(notice)),
-      bus.on('theme:changed', () => this.lighting.setThemeTint(currentTheme().lightTint)),
+      bus.on('theme:changed', () => {
+        this.lighting.setThemeTint(currentTheme().lightTint);
+        this.seasonFx?.refresh();
+        void applySheets(this.game, skinSheets());
+      }),
       bus.on('ui:open-panel', ({ panel, tab }) => {
         const phase = this.ctx.store.get().phase;
         // Kabar Kampung boleh dibuka di atas menu jeda / ringkasan hari.
@@ -275,6 +285,7 @@ export class AngkringanScene extends Phaser.Scene {
 
   override update(time: number, delta: number): void {
     this.weather?.update(delta, this.cameras.main);
+    this.seasonFx?.update(delta, this.cameras.main);
     this.cameraController.update(delta);
     this.sales?.update(delta);
     this.lighting.update(time);
@@ -479,6 +490,8 @@ export class AngkringanScene extends Phaser.Scene {
     getAudio(this)?.setAmbience('night', false);
     this.weather?.destroy();
     this.weather = null;
+    this.seasonFx?.destroy();
+    this.seasonFx = null;
     this.lighting.destroy();
     this.world.destroy();
   }

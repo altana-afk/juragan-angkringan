@@ -13,7 +13,7 @@
  * harganya sendiri (server/payments/src/catalog.ts) dan harus disamakan bila diubah.
  */
 import { isEnglish, tr } from '../i18n/i18n';
-import { SEASON_THEMES, type SeasonThemeId } from './seasonThemes';
+import { SEASON_THEMES, type SeasonThemeCategory, type SeasonThemeId, type SeasonThemeInput, type SeasonWorldInput } from './seasonThemes';
 
 /** Teks dua bahasa dari file konfigurasi season. */
 export const pickLang = (t: { readonly id: string; readonly en: string }): string => (isEnglish() ? t.en : t.id);
@@ -399,6 +399,28 @@ export interface ThemeDef {
   readonly lightTint: number | null;
   /** Warna contoh untuk kartu pratinjau: [panel, tepi, aksen, teks]. */
   readonly swatch: readonly [string, string, string, string];
+  /** Tema season (0.27.1): jenis hadiah, tekstur panel, dan efek dunia. */
+  readonly category?: SeasonThemeCategory;
+  readonly panelImage?: string;
+  readonly panelVeil?: number;
+  readonly world?: SeasonWorldInput;
+  readonly description?: string;
+}
+
+/** Ubah masukan seasonThemes.ts (atau draf dari Studio) menjadi tema game. */
+export function seasonThemeDef(t: SeasonThemeInput): ThemeDef {
+  return {
+    id: t.id as ThemeId,
+    name: pickLang(t.name),
+    free: false,
+    css: t.css,
+    lightTint: t.lightTint,
+    swatch: [t.css['--c-panel-solid'], t.css['--c-border'], t.css['--c-accent'], t.css['--c-text']],
+    category: t.category ?? 'tampilan',
+    ...(t.panelImage ? { panelImage: t.panelImage, panelVeil: t.panelVeil ?? 0.75 } : {}),
+    ...(t.world ? { world: t.world } : {}),
+    description: pickLang(t.description),
+  };
 }
 
 export const THEMES: readonly ThemeDef[] = [
@@ -490,16 +512,7 @@ export const THEMES: readonly ThemeDef[] = [
     lightTint: 0xffd36b,
     swatch: ['#14110c', '#d4af37', '#e8c25a', '#fff7e0'],
   },
-  ...SEASON_THEMES.map(
-    (t): ThemeDef => ({
-      id: t.id,
-      name: pickLang(t.name),
-      free: false,
-      css: t.css,
-      lightTint: t.lightTint,
-      swatch: [t.css['--c-panel-solid'], t.css['--c-border'], t.css['--c-accent'], t.css['--c-text']],
-    }),
-  ),
+  ...SEASON_THEMES.map((t) => seasonThemeDef(t)),
 ];
 
 export function themeById(id: string): ThemeDef | undefined {
