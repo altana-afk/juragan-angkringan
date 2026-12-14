@@ -119,6 +119,9 @@ async function handleAdmin(req: Request, env: Env, path: string, url: URL, m: Pa
     if (path === '/v1/admin/account') return json(await admin.account(url.searchParams.get('uid')), 200, H);
     if (path === '/v1/admin/logs') return json({ logs: await admin.logs(100) }, 200, H);
     if (path === '/v1/admin/seasons') return json(admin.seasons(), 200, H);
+    if (path === '/v1/admin/offers') return json(await admin.offers(), 200, H);
+    const buyers = /^\/v1\/admin\/offers\/([^/]+)\/buyers$/.exec(path);
+    if (buyers) return json(await admin.offerBuyers(decodeURIComponent(buyers[1]!)), 200, H);
   }
   if (req.method === 'POST') {
     const b = await body(req);
@@ -130,6 +133,12 @@ async function handleAdmin(req: Request, env: Env, path: string, url: URL, m: Pa
     if (path === '/v1/admin/monthly/reset-claims') return json(await admin.monthlyResetClaims(b), 200, H);
     if (path === '/v1/admin/account/delete') return json(await admin.deleteAccount(b), 200, H);
     if (path === '/v1/admin/sql') return json(await admin.sql(b), 200, H);
+    if (path === '/v1/admin/offers') return json(await admin.saveOffer(b), 200, H);
+    const offerAct = /^\/v1\/admin\/offers\/([^/]+)\/(active|delete)$/.exec(path);
+    if (offerAct) {
+      const id = decodeURIComponent(offerAct[1]!);
+      return json(offerAct[2] === 'active' ? await admin.setOfferActive(id, b) : await admin.deleteOffer(id), 200, H);
+    }
   }
   return json({ error: 'not_found' }, 404, H);
 }

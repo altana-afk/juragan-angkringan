@@ -54,6 +54,9 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
   .hidden { display:none !important; }
   .danger-zone { border-color:var(--bad); }
   .boost-btns { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:6px; }
+  .offer-row { padding:8px; border:1px solid var(--line); border-radius:8px; }
+  .offer-row > button { flex:0 0 auto; }
+  .offer-preview { max-width:380px; padding:12px; border:1px solid var(--accent); border-radius:var(--radius); background:#120f0c; }
   @media (max-width:640px) { main { padding:10px; } section.card { padding:12px; } th, td { padding:5px 6px; } }
 </style>
 </head>
@@ -79,6 +82,7 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
   <nav aria-label="Menu admin">
     <button class="tab active" data-tab="overview" type="button">Ringkasan</button>
     <button class="tab" data-tab="player" type="button">Pemain</button>
+    <button class="tab" data-tab="offers" type="button">Penawaran</button>
     <button class="tab" data-tab="seasons" type="button">Hadiah season</button>
     <button class="tab" data-tab="sql" type="button">Konsol SQL</button>
     <button class="tab" data-tab="logs" type="button">Log admin</button>
@@ -110,6 +114,7 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
         <div id="sqlOut"></div>
       </section>
     </div>
+    <div id="tab-offers" class="hidden"></div>
     <div id="tab-logs" class="hidden"></div>
     <div id="tab-seasons" class="hidden"></div>
   </main>
@@ -135,7 +140,7 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401 || res.status === 404 && data.error === 'admin_disabled') { logout(); throw new Error(data.message || 'Token salah atau admin belum aktif.'); }
-    if (!res.ok) throw new Error(data.message || data.error || ('HTTP ' + res.status));
+    if (!res.ok) { const err = new Error(data.message || data.error || ('HTTP ' + res.status)); err.details = data.details; throw err; }
     return data;
   }
   async function act(fn, okMsg) {
@@ -166,7 +171,8 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
   document.querySelectorAll('nav .tab').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
   function showTab(id) {
     document.querySelectorAll('nav .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === id));
-    ['overview', 'player', 'seasons', 'sql', 'logs'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== id));
+    ['overview', 'player', 'offers', 'seasons', 'sql', 'logs'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== id));
+    if (id === 'offers') act(loadOffers);
     if (id === 'overview') act(loadOverview);
     if (id === 'logs') act(loadLogs);
     if (id === 'seasons') act(loadSeasons);
@@ -299,6 +305,211 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
     $('#fMp').onsubmit = async (e) => { e.preventDefault(); const f = e.target; if (await act(() => api('/v1/admin/monthly/points', { uid, season: Number(f.season.value), points: Number(f.points.value) }), 'Poin disimpan.')) reload(); };
     $('#mpReset').onclick = async () => { const season = Number($('#fMp').season.value); if (!confirm('Hapus semua catatan klaim Season ' + season + '? Hadiah bisa diklaim lagi.')) return; if (await act(() => api('/v1/admin/monthly/reset-claims', { uid, season }), 'Klaim direset.')) reload(); };
     $('#fDel').onsubmit = async (e) => { e.preventDefault(); const c = e.target.confirm.value; if (c !== 'HAPUS') return toast('Ketik HAPUS dulu.', true); if (!confirm('Yakin? Ini tidak bisa dibatalkan.')) return; if (await act(() => api('/v1/admin/account/delete', { uid, confirm: c }), 'Data akun dihapus.')) reload(); };
+  }
+
+  // ---------------- penawaran (Toko Dinamis, 0.28.0)
+  let offerCat = { items: [], boosters: [], themes: [], arts: [], limits: {} };
+  let offerList = [];
+  let offerRows = [];
+  const WIB = 7 * 3600000;
+  const BOOST = { income: 'Booster Income Pass', customers: 'Booster Customers Pass', storage: 'Booster Storage Pass' };
+  const KINDS = [['diamonds', 'Diamond'], ['cash', 'Uang kas'], ['booster', 'Booster Pass'], ['item', 'Item'], ['theme', 'Tema']];
+  const toWibInput = (ms) => (ms === null || ms === undefined ? '' : new Date(Number(ms) + WIB).toISOString().slice(0, 16));
+  const fromWibInput = (v) => { if (!v) return null; const p = v.split(/[-T:]/).map(Number); return Date.UTC(p[0], p[1] - 1, p[2], p[3] - 7, p[4]); };
+  const themeName = (id) => { const t = offerCat.themes.find((x) => x.id === id); return t ? t.name : id; };
+  function contentText(c) {
+    if (c.kind === 'diamonds') return c.amount + ' diamond';
+    if (c.kind === 'cash') return 'Uang kas ' + rupiah(c.amount);
+    if (c.kind === 'booster') return (BOOST[c.booster] || c.booster) + ' ' + c.days + ' hari';
+    if (c.kind === 'item') return c.item + (Number(c.qty) > 1 ? ' ×' + c.qty : '');
+    if (c.kind === 'theme') return 'Tema ' + themeName(c.themeId);
+    return '?';
+  }
+  const priceText = (kind, price) => (kind === 'idr' ? rupiah(price) : Number(price || 0).toLocaleString('id-ID') + ' 💎');
+  function offerStatus(o, now) {
+    if (o.broken) return '<span class="pill bad">rusak</span>';
+    if (!o.active) return '<span class="pill">nonaktif</span>';
+    if (o.def.startsAt !== null && o.def.startsAt > now) return '<span class="pill">terjadwal</span>';
+    if (o.def.endsAt !== null && o.def.endsAt <= now) return '<span class="pill">berakhir</span>';
+    return '<span class="pill good">tayang</span>';
+  }
+  const airtime = (d) => (d.startsAt === null ? 'langsung' : fmtTime(d.startsAt)) + ' → ' + (d.endsAt === null ? 'tanpa akhir' : fmtTime(d.endsAt));
+
+  async function loadOffers() {
+    const d = await api('/v1/admin/offers');
+    offerCat = d.catalog;
+    offerList = d.offers;
+    const now = d.now;
+    const rows = offerList.map((o) => {
+      const def = o.def;
+      const name = def ? def.name.id : o.id;
+      return '<tr><td><b>' + esc(name) + '</b><div class="mono muted">' + esc(o.id) + ' · v' + esc(o.version) + '</div></td>' +
+        '<td>' + offerStatus(o, now) + '</td>' +
+        '<td>' + (def ? esc(priceText(def.priceKind, def.price)) + (def.priceKind === 'idr' ? ' <span class="muted">QRIS</span>' : '') : '–') + '</td>' +
+        '<td>' + (def ? (def.limitPerAccount === null ? 'tanpa batas' : esc(def.limitPerAccount) + '× / akun') : '–') + '</td>' +
+        '<td class="muted">' + (def ? esc(airtime(def)) : '–') + '</td>' +
+        '<td>' + esc(o.sold) + ' <span class="muted">(' + esc(o.buyers) + ' akun)</span></td>' +
+        '<td>' + (def ? esc(priceText(def.priceKind, o.revenue)) : esc(o.revenue)) + '</td>' +
+        '<td><div class="row" style="gap:6px">' +
+        (def ? '<button type="button" data-oedit="' + esc(o.id) + '">Ubah</button>' : '') +
+        (o.active ? '<button type="button" class="danger" data-oact="' + esc(o.id) + '" data-on="0">Matikan</button>' : (def ? '<button type="button" class="primary" data-oact="' + esc(o.id) + '" data-on="1">Nyalakan</button>' : '')) +
+        '<button type="button" data-obuy="' + esc(o.id) + '">Pembeli</button>' +
+        (o.sold === 0 ? '<button type="button" class="danger" data-odel="' + esc(o.id) + '">Hapus</button>' : '') +
+        '</div></td></tr>';
+    }).join('');
+    $('#tab-offers').innerHTML =
+      '<section class="card"><h2>Penawaran toko</h2>' +
+      '<p class="muted">Penawaran tampil di Toko Premium game tanpa deploy. Harga, isi, batas, dan masa tayang dibaca server setiap kali pemain membeli; pesanan yang sudah dibuat tetap memakai isi saat dibuat. Penawaran Rupiah dibayar QRIS dan tampil "Segera hadir" selama pembayaran QRIS ditutup; penawaran diamond bisa dibeli kapan saja oleh pemain yang login. Uang kas masuk ke permainan yang sedang dimainkan pemain di perangkatnya. Penawaran yang sudah pernah dipesan tidak bisa dihapus, nonaktifkan saja. Panduan: <span class="mono">docs/premium/TOKO-DINAMIS.md</span>.</p>' +
+      '<div class="row"><button class="primary" type="button" id="offerNew">+ Penawaran baru</button></div></section>' +
+      '<section class="card"><h2>Daftar penawaran</h2>' + (offerList.length ? '<div class="table-wrap"><table><thead><tr><th>Penawaran</th><th>Status</th><th>Harga</th><th>Batas</th><th>Masa tayang (WIB)</th><th>Terjual</th><th>Pendapatan</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">Belum ada penawaran.</p>') + '</section>' +
+      '<div id="offerEditor"></div><div id="offerBuyers"></div>';
+    const box = $('#tab-offers');
+    $('#offerNew').onclick = () => openOfferEditor(null);
+    box.querySelectorAll('[data-oedit]').forEach((b) => (b.onclick = () => openOfferEditor(offerList.find((o) => o.id === b.dataset.oedit).def)));
+    box.querySelectorAll('[data-oact]').forEach((b) => (b.onclick = async () => {
+      const on = b.dataset.on === '1';
+      if (!confirm((on ? 'Nyalakan' : 'Matikan') + ' penawaran ' + b.dataset.oact + '?' + (on ? ' Penawaran langsung tampil di toko semua pemain (bila dalam masa tayang).' : ''))) return;
+      if (await act(() => api('/v1/admin/offers/' + encodeURIComponent(b.dataset.oact) + '/active', { active: on }), on ? 'Penawaran dinyalakan.' : 'Penawaran dimatikan.')) act(loadOffers);
+    }));
+    box.querySelectorAll('[data-obuy]').forEach((b) => (b.onclick = () => act(() => loadBuyers(b.dataset.obuy))));
+    box.querySelectorAll('[data-odel]').forEach((b) => (b.onclick = async () => {
+      if (!confirm('Hapus penawaran ' + b.dataset.odel + '? Tidak bisa dibatalkan.')) return;
+      if (await act(() => api('/v1/admin/offers/' + encodeURIComponent(b.dataset.odel) + '/delete', {}), 'Penawaran dihapus.')) act(loadOffers);
+    }));
+    return d;
+  }
+
+  function defaultContent(kind) {
+    if (kind === 'diamonds') return { kind, amount: 100 };
+    if (kind === 'cash') return { kind, amount: 500000 };
+    if (kind === 'booster') return { kind, booster: offerCat.boosters[0], days: 1 };
+    if (kind === 'item') return { kind, item: offerCat.items[0], qty: 1 };
+    return { kind: 'theme', themeId: offerCat.themes.length ? offerCat.themes[0].id : '' };
+  }
+  function selectField(i, f, label, value, options) {
+    return '<label>' + esc(label) + '<select data-ci="' + i + '" data-f="' + f + '">' + options.map((o) => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(value) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
+  }
+  function numField(i, f, label, value) {
+    return '<label>' + esc(label) + '<input type="number" min="1" step="1" data-ci="' + i + '" data-f="' + f + '" value="' + esc(value) + '"></label>';
+  }
+  function renderOfferRows() {
+    const L = offerCat.limits;
+    $('#offerRows').innerHTML = offerRows.map((c, i) => {
+      let fields = '';
+      if (c.kind === 'diamonds') fields = numField(i, 'amount', 'Jumlah diamond (maks ' + Number(L.maxDiamonds).toLocaleString('id-ID') + ')', c.amount);
+      if (c.kind === 'cash') fields = numField(i, 'amount', 'Uang kas Rp (maks ' + Number(L.maxCash).toLocaleString('id-ID') + ')', c.amount);
+      if (c.kind === 'booster') fields = selectField(i, 'booster', 'Booster', c.booster, offerCat.boosters.map((b) => [b, BOOST[b] || b])) + numField(i, 'days', 'Hari (1–' + L.maxDays + ')', c.days);
+      if (c.kind === 'item') fields = selectField(i, 'item', 'Item', c.item, offerCat.items.map((x) => [x, x])) + numField(i, 'qty', 'Jumlah (1–' + L.maxQty + ')', c.qty);
+      if (c.kind === 'theme') fields = selectField(i, 'themeId', 'Tema yang sudah ada di game', c.themeId, offerCat.themes.map((t) => [t.id, t.name + ' (' + t.category + ')']));
+      return '<div class="row offer-row">' + selectField(i, 'kind', 'Jenis', c.kind, KINDS) + fields + '<button type="button" class="danger" data-rm="' + i + '">Hapus</button></div>';
+    }).join('') || '<p class="muted">Belum ada isi. Tambahkan minimal 1.</p>';
+    renderOfferPreview();
+  }
+  function readOfferForm(mode) {
+    const f = $('#offerForm');
+    return {
+      mode,
+      id: f.oid.value.trim(),
+      name: { id: f.nameId.value, en: f.nameEn.value },
+      description: { id: f.descId.value, en: f.descEn.value },
+      priceKind: f.priceKind.value,
+      price: f.price.value,
+      limitPerAccount: f.limit.value,
+      startsAt: fromWibInput(f.startsAt.value),
+      endsAt: fromWibInput(f.endsAt.value),
+      badge: { id: f.badgeId.value, en: f.badgeEn.value },
+      art: f.art.value,
+      sort: f.sort.value,
+      contents: offerRows,
+    };
+  }
+  function renderOfferPreview() {
+    const f = $('#offerForm');
+    if (!f) return;
+    const v = readOfferForm('');
+    const limit = v.limitPerAccount === '' ? 'tanpa batas pembelian' : 'maks ' + v.limitPerAccount + '× per akun';
+    $('#offerPreview').innerHTML =
+      '<div class="offer-preview">' + (v.badge.id ? '<span class="pill good">' + esc(v.badge.id) + '</span>' : '') +
+      '<h3 style="margin:6px 0 2px">' + esc(v.name.id || '(nama)') + '</h3><p class="muted" style="margin:0 0 8px">' + esc(v.description.id || '(deskripsi)') + '</p>' +
+      '<ul style="margin:0 0 8px;padding-left:18px">' + offerRows.map((c) => '<li>' + esc(contentText(c)) + '</li>').join('') + '</ul>' +
+      '<b>' + esc(priceText(v.priceKind, v.price)) + '</b> <span class="muted">· ' + esc(limit) + (v.endsAt ? ' · berakhir ' + esc(fmtTime(v.endsAt)) : '') + '</span>' +
+      (v.priceKind === 'idr' ? '<p class="muted" style="margin:6px 0 0">Dibayar QRIS. Selama QRIS ditutup, tampil "Segera hadir".</p>' : '') + '</div>';
+  }
+  function openOfferEditor(def) {
+    const mode = def ? 'update' : 'create';
+    const d = def || { id: '', name: { id: '', en: '' }, description: { id: '', en: '' }, priceKind: 'idr', price: '', limitPerAccount: 1, startsAt: null, endsAt: null, badge: null, art: 'gift', sort: 0, contents: [defaultContent('diamonds')] };
+    offerRows = d.contents.map((c) => ({ ...c }));
+    const L = offerCat.limits;
+    $('#offerEditor').innerHTML =
+      '<section class="card"><h2>' + (def ? 'Ubah penawaran <span class="mono">' + esc(d.id) + '</span> (v' + esc(d.version) + ' → v' + esc(d.version + 1) + ')' : 'Penawaran baru') + '</h2>' +
+      (def ? '<p class="muted">Perubahan hanya berlaku untuk pesanan BARU. Pesanan & pembelian yang sudah ada tetap memakai isi lama.</p>' : '<p class="muted">Penawaran baru dibuat NONAKTIF. Nyalakan dari daftar setelah dicek.</p>') +
+      '<form id="offerForm" style="display:flex;flex-direction:column;gap:12px">' +
+      '<div class="row"><label>ID (huruf kecil, angka, _)<input name="oid" value="' + esc(d.id) + '"' + (def ? ' readonly' : '') + ' required maxlength="40" placeholder="starter_pack"></label>' +
+      '<label>Ikon<select name="art">' + offerCat.arts.map((a) => '<option value="' + esc(a) + '"' + (a === d.art ? ' selected' : '') + '>' + esc(a) + '</option>').join('') + '</select></label>' +
+      '<label style="flex:0 1 120px">Urutan<input name="sort" type="number" step="1" value="' + esc(d.sort) + '"></label></div>' +
+      '<div class="row"><label>Nama (Indonesia)<input name="nameId" maxlength="' + L.maxName + '" value="' + esc(d.name.id) + '" required></label><label>Nama (Inggris, boleh kosong)<input name="nameEn" maxlength="' + L.maxName + '" value="' + esc(d.name.en) + '"></label></div>' +
+      '<div class="row"><label>Deskripsi (Indonesia)<textarea name="descId" maxlength="' + L.maxDescription + '" style="font-family:inherit;min-height:70px">' + esc(d.description.id) + '</textarea></label><label>Deskripsi (Inggris)<textarea name="descEn" maxlength="' + L.maxDescription + '" style="font-family:inherit;min-height:70px">' + esc(d.description.en) + '</textarea></label></div>' +
+      '<div class="row"><label>Jenis harga<select name="priceKind"><option value="idr"' + (d.priceKind === 'idr' ? ' selected' : '') + '>Rupiah (QRIS)</option><option value="diamonds"' + (d.priceKind === 'diamonds' ? ' selected' : '') + '>Diamond</option></select></label>' +
+      '<label>Harga<input name="price" type="number" min="1" step="1" value="' + esc(d.price) + '" required></label>' +
+      '<label>Batas per akun (kosong = tanpa batas)<input name="limit" type="number" min="1" step="1" value="' + esc(d.limitPerAccount === null ? '' : d.limitPerAccount) + '"></label></div>' +
+      '<div class="row"><label>Mulai (WIB, kosong = langsung)<input name="startsAt" type="datetime-local" value="' + esc(toWibInput(d.startsAt)) + '"></label><label>Berakhir (WIB, kosong = tanpa akhir)<input name="endsAt" type="datetime-local" value="' + esc(toWibInput(d.endsAt)) + '"></label></div>' +
+      '<div class="row"><label>Badge (Indonesia, maks ' + L.maxBadge + ')<input name="badgeId" maxlength="' + L.maxBadge + '" value="' + esc(d.badge ? d.badge.id : '') + '" placeholder="Hemat 70%"></label><label>Badge (Inggris)<input name="badgeEn" maxlength="' + L.maxBadge + '" value="' + esc(d.badge ? d.badge.en : '') + '"></label></div>' +
+      '<div><b>Isi paket</b> <span class="muted">(1–' + L.maxContents + ' isi. Tema hanya yang sudah ada di game.)</span><div id="offerRows" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>' +
+      '<button type="button" id="offerAdd" style="margin-top:8px">+ Tambah isi</button></div>' +
+      '<div><b>Pratinjau kartu</b><div id="offerPreview" style="margin-top:8px"></div></div>' +
+      '<div id="offerProblems"></div>' +
+      '<div class="row"><button class="primary" type="submit">Simpan</button><button type="button" id="offerCancel">Batal</button></div>' +
+      '</form></section>';
+    const f = $('#offerForm');
+    renderOfferRows();
+    f.oninput = (e) => {
+      const t = e.target;
+      if (t.dataset && t.dataset.ci !== undefined && t.dataset.f !== 'kind') {
+        const c = offerRows[Number(t.dataset.ci)];
+        c[t.dataset.f] = ['amount', 'days', 'qty'].includes(t.dataset.f) ? (t.value === '' ? '' : Number(t.value)) : t.value;
+      }
+      renderOfferPreview();
+    };
+    f.onchange = (e) => {
+      const t = e.target;
+      if (t.dataset && t.dataset.f === 'kind') { offerRows[Number(t.dataset.ci)] = defaultContent(t.value); renderOfferRows(); }
+    };
+    f.onclick = (e) => {
+      const t = e.target;
+      if (t.dataset && t.dataset.rm !== undefined) { offerRows.splice(Number(t.dataset.rm), 1); renderOfferRows(); }
+    };
+    $('#offerAdd').onclick = () => { if (offerRows.length >= L.maxContents) return toast('Isi paket maksimal ' + L.maxContents + '.', true); offerRows.push(defaultContent('diamonds')); renderOfferRows(); };
+    $('#offerCancel').onclick = () => { $('#offerEditor').innerHTML = ''; };
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      $('#offerProblems').innerHTML = '';
+      try {
+        const r = await api('/v1/admin/offers', readOfferForm(mode));
+        toast((r.created ? 'Penawaran dibuat (nonaktif).' : 'Penawaran disimpan (v' + r.version + ').'));
+        $('#offerEditor').innerHTML = '';
+        act(loadOffers);
+      } catch (err) {
+        const list = err.details && err.details.problems ? err.details.problems : [err.message];
+        $('#offerProblems').innerHTML = '<div class="card danger-zone" style="padding:10px"><b>Belum bisa disimpan:</b><ul style="margin:6px 0 0;padding-left:18px">' + list.map((p) => '<li>' + esc(p) + '</li>').join('') + '</ul></div>';
+      }
+    };
+    $('#offerEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function loadBuyers(id) {
+    const d = await api('/v1/admin/offers/' + encodeURIComponent(id) + '/buyers');
+    const over = d.buyers.filter((b) => b.overLimit).length;
+    $('#offerBuyers').innerHTML =
+      '<section class="card"><h2>Pembeli <span class="mono">' + esc(id) + '</span></h2>' +
+      (over ? '<p><span class="pill bad">' + over + ' pembelian melewati batas</span> <span class="muted">Terjadi bila dua perangkat membayar bersamaan. Pembayaran tetap dicatat; putuskan refund di dasbor Midtrans bila perlu.</span></p>' : '') +
+      (d.buyers.length ? '<div class="table-wrap"><table><thead><tr><th>Waktu</th><th>UID</th><th>Harga</th><th>Versi</th><th>Isi masuk dompet</th><th>ID pembelian</th></tr></thead><tbody>' +
+        d.buyers.map((b) => '<tr><td>' + fmtTime(b.purchased_at) + '</td><td class="mono"><button class="link" data-uid="' + esc(b.uid) + '">' + esc(b.uid) + '</button>' + (b.overLimit ? ' <span class="pill bad">lewat batas</span>' : '') + '</td><td>' + esc(priceText(b.price_kind, b.price)) + '</td><td>v' + esc(b.offer_version) + '</td><td>' + (b.credited_at ? fmtTime(b.credited_at) : '<span class="pill">menunggu klaim</span>') + '</td><td class="mono">' + esc(b.purchase_id) + '</td></tr>').join('') +
+        '</tbody></table></div>' : '<p class="muted">Belum ada pembeli.</p>') +
+      (d.overLimitEvents.length ? '<details style="margin-top:8px"><summary class="muted">Catatan lewat batas (' + d.overLimitEvents.length + ')</summary>' + table(d.overLimitEvents.map((e) => ({ pesanan: e.order_id, waktu: fmtTime(e.received_at), catatan: e.note }))) + '</details>' : '') +
+      '</section>';
+    bindUidLinks($('#offerBuyers'));
+    $('#offerBuyers').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return d;
   }
 
   // ---------------- SQL

@@ -65,6 +65,26 @@
         "VITE_MP_DEV_AUTH": "1"
       },
       "port": 5182
+    },
+    {
+      "name": "payments-local",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "server/payments/node_modules/wrangler/bin/wrangler.js",
+        "dev",
+        "--local",
+        "--config",
+        "server/payments/wrangler.toml",
+        "--port",
+        "8790",
+        "--var",
+        "ADMIN_TOKEN:dev-admin-token-lokal-0123456789abcdef",
+        "--var",
+        "PURCHASES_ENABLED:false",
+        "--var",
+        "ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173"
+      ],
+      "port": 8790
     }
   ]
 }

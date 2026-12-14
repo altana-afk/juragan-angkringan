@@ -1,4 +1,6 @@
-import { BOOSTER_PASS_KINDS, ITEM_IDS, REAL_DAY_MS, type BoosterPassKind, type ItemId } from '../../../src/config/premiumConfig';
+import { BOOSTER_PASS_KINDS, ITEM_IDS, REAL_DAY_MS, THEMES, type BoosterPassKind, type ItemId } from '../../../src/config/premiumConfig';
+import { OFFER_ARTS, OFFER_ID_RE, OFFER_LIMITS, themeProductId, validateOfferInput } from '../../../src/premium/offers';
+import { offerFromRow, offerWrite } from './offers';
 import { SEASON_PLANS } from '../../../src/config/monthlySeasons';
 import type { MpReward } from '../../../src/config/monthlyPassConfig';
 import { seasonAt, seasonInfo, seasonTracks } from '../../../src/premium/monthly';
@@ -286,6 +288,106 @@ export class AdminService {
     const r = await this.db.prepare('DELETE FROM mp_claims WHERE uid = ? AND season = ?').bind(uid, season).run();
     await this.log('monthly_reset_claims', uid, { season, removed: r.meta.changes });
     return { removed: r.meta.changes };
+  }
+
+  // ------------------------------------------------------------ Toko Dinamis (0.28.0)
+
+  /** Semua penawaran (juga yang nonaktif/rusak) + penjualan, dan daftar pilihan untuk formulir. */
+  async offers(): Promise<Record<string, unknown>> {
+    const [rows, stats] = await Promise.all([this.repo.listOffers(), this.repo.offerStats()]);
+    const by = new Map(stats.map((s) => [s.offer_id, s]));
+    return {
+      now: this.now(),
+      offers: rows.map((r) => {
+        const def = offerFromRow(r);
+        const st = by.get(r.id);
+        return {
+          id: r.id,
+          broken: def === null,
+          def,
+          raw: def ? null : r,
+          active: r.active === 1,
+          version: r.version,
+          updatedAt: r.updated_at,
+          sold: st?.sold ?? 0,
+          buyers: st?.buyers ?? 0,
+          revenue: st?.revenue ?? 0,
+        };
+      }),
+      catalog: {
+        items: ITEM_IDS,
+        boosters: BOOSTER_PASS_KINDS,
+        themes: THEMES.filter((t) => !t.free && themeProductId(t.id)).map((t) => ({ id: t.id, name: t.name, category: t.category ?? 'tampilan' })),
+        arts: OFFER_ARTS,
+        limits: OFFER_LIMITS,
+      },
+    };
+  }
+
+  private needOfferId(v: unknown): string {
+    const id = typeof v === 'string' ? v.trim() : '';
+    if (!OFFER_ID_RE.test(id)) throw new PaymentError('bad_offer_id', 400, 'ID penawaran tidak valid.');
+    return id;
+  }
+
+  /**
+   * Buat (`mode: 'create'`) atau ubah (`mode: 'update'`) penawaran. Isi & harga diperiksa validateOfferInput;
+   * semua masalah dikembalikan dalam satu pesan. Mengubah penawaran menaikkan versinya; pesanan & pembelian lama
+   * tetap memakai isi saat dibeli.
+   */
+  async saveOffer(b: Record<string, unknown>): Promise<{ id: string; version: number; created: boolean }> {
+    const { value, problems } = validateOfferInput(b);
+    if (!value) throw new PaymentError('bad_offer', 400, problems.join(' '), { problems });
+    const exists = (await this.repo.getOffer(value.id)) !== null;
+    if (b.mode === 'create' && exists) throw new PaymentError('offer_exists', 409, `ID "${value.id}" sudah dipakai penawaran lain.`);
+    if (b.mode === 'update' && !exists) throw new PaymentError('offer_missing', 404, 'Penawaran tidak ditemukan.');
+    const res = await this.repo.saveOffer(offerWrite(value), this.now());
+    await this.log('offer_save', null, { id: value.id, version: res.version, created: res.created, priceKind: value.priceKind, price: value.price, contents: value.contents, limit: value.limitPerAccount });
+    return { id: value.id, ...res };
+  }
+
+  async setOfferActive(idRaw: unknown, b: Record<string, unknown>): Promise<{ id: string; active: boolean }> {
+    const id = this.needOfferId(idRaw);
+    if (typeof b.active !== 'boolean') throw new PaymentError('bad_active', 400, 'Status aktif harus true/false.');
+    const row = await this.repo.getOffer(id);
+    if (!row) throw new PaymentError('offer_missing', 404, 'Penawaran tidak ditemukan.');
+    if (b.active && !offerFromRow(row)) throw new PaymentError('offer_broken', 409, 'Data penawaran rusak. Simpan ulang lewat formulir sebelum menyalakannya.');
+    await this.repo.setOfferActive(id, b.active, this.now());
+    await this.log(b.active ? 'offer_on' : 'offer_off', null, { id, version: row.version });
+    return { id, active: b.active };
+  }
+
+  /** Pembeli penawaran (200 terbaru), dengan tanda pembelian yang melewati batas per akun. */
+  async offerBuyers(idRaw: unknown): Promise<Record<string, unknown>> {
+    const id = this.needOfferId(idRaw);
+    const row = await this.repo.getOffer(id);
+    if (!row) throw new PaymentError('offer_missing', 404, 'Penawaran tidak ditemukan.');
+    const [list, over] = await Promise.all([
+      this.repo.offerPurchases(id, 200),
+      this.db
+        .prepare("SELECT e.order_id, e.received_at, e.note FROM payment_events e JOIN payment_orders o ON o.order_id = e.order_id WHERE e.status = 'offer_over_limit' AND o.product_id = ? ORDER BY e.id DESC LIMIT 50")
+        .bind(`offer:${id}`)
+        .all(),
+    ]);
+    const perUid = new Map<string, number>();
+    for (const p of list) perUid.set(p.uid, (perUid.get(p.uid) ?? 0) + 1);
+    const limit = row.limit_per_account;
+    return {
+      id,
+      limit,
+      buyers: list.map((p) => ({ ...p, overLimit: limit !== null && (perUid.get(p.uid) ?? 0) > limit })),
+      overLimitEvents: over.results,
+    };
+  }
+
+  /** Hapus penawaran yang belum pernah dibeli/dipesan. Yang sudah pernah dibeli cukup dinonaktifkan. */
+  async deleteOffer(idRaw: unknown): Promise<{ deleted: true }> {
+    const id = this.needOfferId(idRaw);
+    const r = await this.repo.deleteOffer(id);
+    if (r === 'missing') throw new PaymentError('offer_missing', 404, 'Penawaran tidak ditemukan.');
+    if (r === 'has_purchases') throw new PaymentError('offer_has_purchases', 409, 'Penawaran ini sudah pernah dipesan/dibeli, jadi tidak bisa dihapus. Nonaktifkan saja.');
+    await this.log('offer_delete', null, { id });
+    return { deleted: true };
   }
 
   async deleteAccount(b: Record<string, unknown>): Promise<{ deleted: true }> {
