@@ -175,7 +175,7 @@ export const ADMIN_PAGE = `<!DOCTYPE html>
   document.querySelectorAll('nav .tab').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
   function showTab(id) {
     document.querySelectorAll('nav .tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === id));
-    ['overview', 'player', 'offers', 'mail', 'seasons', 'sql', 'logs'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== id));
+    ['overview', 'player', 'offers', 'mail', 'redeem', 'seasons', 'sql', 'logs'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== id));
     if (id === 'offers') act(loadOffers);
     if (id === 'mail') act(loadMail);
     if (id === 'redeem') act(loadRedeem);

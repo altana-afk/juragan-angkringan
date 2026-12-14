@@ -185,4 +185,10 @@ describe.skipIf(!DatabaseSync)('kode redeem: halaman admin (D1)', () => {
     const script = ADMIN_PAGE.slice(ADMIN_PAGE.indexOf('<script>') + 8, ADMIN_PAGE.lastIndexOf('</script>'));
     expect(() => new Function(script)).not.toThrow();
   });
+
+  it('every admin tab is shown by showTab (otherwise its content stays hidden)', () => {
+    const tabs = [...ADMIN_PAGE.matchAll(/data-tab="([a-z]+)"/g)].map((m) => m[1]);
+    const list = /\[([^\]]+)\]\.forEach\(\(t\) => \$\('#tab-' \+ t\)/.exec(ADMIN_PAGE)?.[1] ?? '';
+    for (const t of tabs) expect(list).toContain("'" + t + "'");
+  });
 });
