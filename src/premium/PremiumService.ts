@@ -1,4 +1,4 @@
-import { BOOSTER_PASS_KINDS, CASH_PACKS, productById, themeById, TUTORIAL_REWARD, VOUCHERS, type BoosterPassDays, type BoosterPassKind, type ItemId, type ProductDef, type ThemeId } from '../config/premiumConfig';
+import { BOOSTER_PASS_KINDS, CASH_PACKS, productById, themeById, TUTORIAL_REWARD, type BoosterPassDays, type BoosterPassKind, type ItemId, type ProductDef, type ThemeId } from '../config/premiumConfig';
 import type { MpReward, MpTrack } from '../config/monthlyPassConfig';
 import { APPLIED_OPS_LIMIT, type GameState } from '../core/GameState';
 import type { GameStore } from '../core/GameStore';
@@ -30,6 +30,9 @@ import {
 } from './profile';
 import { ProfileStore } from './ProfileStore';
 import { tr } from '../i18n/i18n';
+import { boosterPassName, itemName, themeLabel } from './names';
+
+export { boosterPassName, itemName };
 
 export type PremiumResult<T> = { ok: true; value: T; message: string } | { ok: false; code: string; message: string };
 
@@ -787,17 +790,6 @@ export class PremiumService {
   }
 }
 
-export function boosterPassName(kind: BoosterPassKind): string {
-  switch (kind) {
-    case 'income':
-      return tr('Booster Income Pass');
-    case 'customers':
-      return tr('Booster Customers Pass');
-    case 'storage':
-      return tr('Booster Storage Pass');
-  }
-}
-
 function boosterPassMessage(kind: BoosterPassKind, until: number): string {
   return tr('{name} aktif sampai {until}.', { name: boosterPassName(kind), until: new Date(until).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) });
 }
@@ -811,13 +803,8 @@ export function mpRewardLabel(r: MpReward): string {
       return tr('{n} diamond', { n: r.amount });
     case 'item':
       return r.qty > 1 ? tr('{name} ×{n}', { name: itemName(r.item), n: r.qty }) : itemName(r.item);
-    case 'theme': {
-      const t = themeById(r.themeId);
-      const name = t?.name ?? r.themeId;
-      if (t?.category === 'lingkungan') return tr('Lingkungan {name}', { name });
-      if (t?.category === 'event') return tr('Event {name}', { name });
-      return tr('Tema {name}', { name });
-    }
+    case 'theme':
+      return themeLabel(r.themeId);
     case 'badge':
       return tr('Lencana Juragan Bulanan');
   }
@@ -827,29 +814,4 @@ export function luckyMessage(r: LuckyResult): string {
   if (r.kind === 'cash') return tr('Lucky Box: {cash} masuk kas!', { cash: formatRupiah(r.amount) });
   if (r.kind === 'diamonds') return tr('Lucky Box: {amount} diamond!', { amount: r.amount });
   return tr('Lucky Box: {qty}× {item}!', { qty: r.qty, item: itemName(r.item) });
-}
-
-export function itemName(id: ItemId): string {
-  switch (id) {
-    case 'booster_customer':
-      return tr('Booster Customers Pass (1 hari)');
-    case 'booster_revenue':
-      return tr('Booster Income Pass (1 hari)');
-    case 'booster_storage':
-      return tr('Booster Storage Pass (1 hari)');
-    case 'lucky_box':
-      return tr('Lucky Box');
-    case 'lucky_box_special':
-      return tr('Lucky Box Spesial');
-    case 'lucky_box_premium':
-      return tr('Lucky Box Premium');
-    case 'ingredient_pack':
-      return tr('Paket Bahan Baku');
-    case 'ingredient_pack_premium':
-      return tr('Paket Bahan Eksklusif');
-    case 'voucher_upgrade':
-      return tr('Voucher Upgrade −{pct}%', { pct: Math.round(VOUCHERS.upgrade.discount * 100) });
-    case 'voucher_branch':
-      return tr('Voucher Ekspansi Cabang −{pct}%', { pct: Math.round(VOUCHERS.branch.discount * 100) });
-  }
 }

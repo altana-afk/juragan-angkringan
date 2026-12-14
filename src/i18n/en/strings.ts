@@ -10,6 +10,7 @@
 import { PREMIUM_EN } from './premium';
 import { ACCOUNT_EN } from './account';
 import { BOOSTER_MONTHLY_EN } from './boosterMonthly';
+import { OFFERS_EN } from './offers';
 
 export interface PluralEntry {
   one: string;
@@ -2439,4 +2440,5 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   // 0.27.0: akun, cloud save berrevisi, hapus akun (src/i18n/en/account.ts)
   ...ACCOUNT_EN,
   ...BOOSTER_MONTHLY_EN,
+  ...OFFERS_EN,
 };
