@@ -1,11 +1,12 @@
 import type { GameContext } from '../core/GameContext';
-import { TUTORIAL_DONE, TUTORIAL_STEPS } from '../systems/TutorialSystem';
+import { TUTORIAL_DONE } from '../systems/TutorialSystem';
 import { el, setText, type UIComponent } from './dom';
 import { tr } from '../i18n/i18n';
 
 /**
- * Tutorial singkat berupa kartu petunjuk di atas bilah aksi.
- * Maju otomatis saat pemain melakukan langkahnya; tombol disorot berdenyut. Bisa dilewati.
+ * Petunjuk sekali (cerita, pesanan online, tombol Usaha, cabang) berupa kartu kecil di atas bilah aksi.
+ * Tutorial langkah demi langkah ada di TutorialGuide (0.26.0); selama tutorial berjalan petunjuk ini
+ * menunggu supaya pemain tidak melihat dua kartu sekaligus (petunjuknya tidak hilang, tampil nanti).
  */
 type HintKind = 'bubble' | 'order' | 'bar' | 'branch';
 
@@ -30,11 +31,7 @@ export class TutorialCoach implements UIComponent {
   private readonly text = el('p', { className: 'coach-text' });
   private readonly counter = el('span', { className: 'coach-counter' });
   private readonly off: () => void;
-  private hinted: HTMLElement | null = null;
-  /** Petunjuk sekali "ketuk gelembung" (cerita), tampil di atas tutorial biasa. */
   private storyHint: HintKind | null = null;
-  private readonly skip: HTMLElement;
-  private readonly ok: HTMLElement;
   private readonly offHint: () => void;
 
   constructor(private readonly ctx: GameContext, parent: HTMLElement) {
@@ -44,18 +41,12 @@ export class TutorialCoach implements UIComponent {
       children: [
         el('div', { className: 'coach-head', children: [this.counter, this.title] }),
         this.text,
-        (this.skip = el('button', {
-          className: 'link-btn coach-skip',
-          text: tr('Lewati tutorial'),
-          attrs: { type: 'button' },
-          onClick: () => this.ctx.actions.updateTutorial(true),
-        })),
-        (this.ok = el('button', {
+        el('button', {
           className: 'link-btn coach-skip',
           text: tr('Mengerti'),
           attrs: { type: 'button' },
           onClick: () => this.hideStoryHint(),
-        })),
+        }),
       ],
     });
     this.offHint = ctx.bus.on('story:hint', ({ show, kind = 'bubble' }) => {
@@ -67,14 +58,8 @@ export class TutorialCoach implements UIComponent {
       } else if (!show && this.storyHint === kind) this.hideStoryHint();
     });
     parent.append(this.root);
-    this.off = ctx.bus.on('state:changed', ({ reason }) => {
-      if (reason !== 'tutorial') queueMicrotask(() => this.ctx.actions.updateTutorial());
-      queueMicrotask(() => this.render());
-    });
-    queueMicrotask(() => {
-      this.ctx.actions.updateTutorial();
-      this.render();
-    });
+    this.off = ctx.bus.on('state:changed', () => queueMicrotask(() => this.render()));
+    queueMicrotask(() => this.render());
   }
 
   private hideStoryHint(): void {
@@ -89,45 +74,21 @@ export class TutorialCoach implements UIComponent {
 
   private render(): void {
     const s = this.ctx.store.get();
-    this.ok.hidden = !this.storyHint;
-    this.skip.hidden = this.storyHint !== null;
-    if (this.storyHint) {
-      const h = HINTS[this.storyHint];
-      this.root.classList.add('is-visible', 'is-story');
-      this.setHint(null);
-      setText(this.counter, h.icon);
-      setText(this.title, h.title);
-      setText(this.text, h.text);
+    const tutorialRunning = s.tutorial < TUTORIAL_DONE && !s.bankrupt;
+    if (!this.storyHint || tutorialRunning) {
+      this.root.classList.remove('is-visible', 'is-story');
       return;
     }
-    this.root.classList.remove('is-story');
-    const step = TUTORIAL_STEPS[s.tutorial];
-    const active = s.tutorial < TUTORIAL_DONE && step !== undefined && !s.bankrupt;
-    this.root.classList.toggle('is-visible', active);
-    this.setHint(active && step?.highlight ? step.highlight : null);
-    if (!active || !step) return;
-    setText(this.counter, tr('{0}/{length}', { 0: s.tutorial + 1, length: TUTORIAL_STEPS.length }));
-    setText(this.title, step.title);
-    setText(this.text, step.text);
-  }
-
-  private setHint(label: string | null): void {
-    this.hinted?.classList.remove('is-hint');
-    this.hinted = null;
-    if (!label) return;
-    const btn = [...document.querySelectorAll<HTMLElement>('.action-bar .action-btn')].find(
-      (b) => b.getAttribute('aria-label') === label || b.textContent?.trim().startsWith(label),
-    );
-    if (btn) {
-      btn.classList.add('is-hint');
-      this.hinted = btn;
-    }
+    const h = HINTS[this.storyHint];
+    this.root.classList.add('is-visible', 'is-story');
+    setText(this.counter, h.icon);
+    setText(this.title, h.title);
+    setText(this.text, h.text);
   }
 
   destroy(): void {
     this.off();
     this.offHint();
-    this.setHint(null);
     this.root.remove();
   }
 }

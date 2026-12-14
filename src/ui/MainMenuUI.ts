@@ -24,6 +24,8 @@ export interface MainMenuActions {
   onAudioSettings: () => void;
   /** Akun & simpan di awan (null jika belum diatur). */
   cloud: CloudSync | null;
+  /** Buka Toko Premium (tema, diamond, Angkringan Pass). */
+  onStore?: () => void;
   /** Ringkasan simpanan yang ada, atau null. */
   getSave: () => SaveSummary | null;
   /** False jika browser tidak bisa menyimpan progres. */
@@ -136,7 +138,15 @@ export class MainMenuUI implements UIComponent {
           onClick: () => openLeaderboard(this.ui, cloud),
         })
       : null;
-    this.minorActions.append(guide, ...(leaderboard ? [leaderboard] : []), fullscreen, sound, about);
+    const store = this.actions.onStore
+      ? el('button', {
+          className: 'btn btn-secondary btn-guide',
+          attrs: { type: 'button', title: tr('Tema, diamond, dan Angkringan Pass') },
+          children: [el('span', { text: '💎', attrs: { 'aria-hidden': 'true' } }), el('span', { text: tr('Toko Premium') })],
+          onClick: () => this.actions.onStore?.(),
+        })
+      : null;
+    this.minorActions.append(guide, ...(store ? [store] : []), ...(leaderboard ? [leaderboard] : []), fullscreen, sound, about);
     ui.layers.screen.append(this.root);
     this.renderSaveButtons();
     this.renderInstallButton();

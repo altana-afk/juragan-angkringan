@@ -79,8 +79,8 @@ export function renderReport(ctx: GameContext, r: DayReport, ui?: UIManager): HT
   const name = (id: string, kind: 'produk' | 'bahan' = 'produk'): string => (kind === 'bahan' ? catalog.ingredient(id).name : catalog.recipe(id).name);
   const icon = (id: string, kind: 'produk' | 'bahan' = 'produk'): HTMLImageElement =>
     itemIcon(kind === 'bahan' ? catalog.ingredient(id).icon : catalog.recipe(id).icon, 'chip-icon');
-  const row = (label: string, value: string, cls = ''): HTMLElement =>
-    el('div', { className: `report-row ${cls}`, children: [el('span', { text: label }), el('strong', { text: value })] });
+  const row = (label: string, value: string, cls = '', tut = ''): HTMLElement =>
+    el('div', { className: `report-row ${cls}`, ...(tut ? { dataset: { tut } } : {}), children: [el('span', { text: label }), el('strong', { text: value })] });
   const money = (v: number, sign: '+' | '−' | '' = ''): string => `${sign}${formatRupiah(Math.abs(v))}`;
   const chips = (items: HTMLElement[]): HTMLElement =>
     items.length ? el('div', { className: 'product-stock', children: items }) : el('p', { className: 'panel-note muted', text: '—' });
@@ -111,8 +111,9 @@ export function renderReport(ctx: GameContext, r: DayReport, ui?: UIManager): HT
       el('div', {
         className: 'report-grid',
         children: [
-          row(tr('Total penjualan'), money(r.revenue, '+'), 'is-good'),
-          row(tr('Biaya bahan baku'), money(r.ingredientCost, '−')),
+          row(tr('Total penjualan'), money(r.revenue, '+'), 'is-good', 'rep-revenue'),
+          r.premiumBonus ? row(tr('Bonus Angkringan Pass & booster'), money(r.premiumBonus, '+'), 'is-good') : null,
+          row(tr('Biaya bahan baku'), money(r.ingredientCost, '−'), '', 'rep-costs'),
           row(tr('Biaya promosi{0}', { 0: r.ads.length ? ` (${r.ads.map((a) => adById(a).name).join(', ')})` : '' }), money(r.promotionCost, '−')),
           row(tr('Biaya operasional / sewa'), money(r.operationalCost, '−')),
           r.online?.commission ? row(tr('Komisi ojol'), money(r.online.commission, '−')) : null,
@@ -121,7 +122,8 @@ export function renderReport(ctx: GameContext, r: DayReport, ui?: UIManager): HT
           r.bankIncome ? row(tr('Bunga & bonus deposito'), money(r.bankIncome, '+'), 'is-good') : null,
           r.loanCost ? row(tr('Bunga pinjaman'), money(r.loanCost, '−'), 'is-bad') : null,
           r.challenges?.cost ? row(tr('Uang keamanan ormas'), money(r.challenges.cost, '−'), 'is-bad') : null,
-          row(tr('Keuntungan bersih'), money(r.netProfit, r.netProfit >= 0 ? '+' : '−'), r.netProfit >= 0 ? 'is-good' : 'is-bad'),
+          row(tr('Keuntungan bersih'), money(r.netProfit, r.netProfit >= 0 ? '+' : '−'), r.netProfit >= 0 ? 'is-good' : 'is-bad', 'rep-net'),
+          r.premiumCash ? row(tr('Uang dari diamond & hadiah (di luar laba)'), money(r.premiumCash, '+')) : null,
           r.bankMatured ? row(tr('Deposito jatuh tempo cair ke kas'), money(r.bankMatured, '+'), 'is-good') : null,
           r.loanAutoPaid ? row(tr('Pinjaman jatuh tempo dipotong dari kas'), money(r.loanAutoPaid, '−'), 'is-bad') : null,
           r.depositsUsed ? row(tr('Deposito dicairkan untuk menutup kas minus'), money(r.depositsUsed, '+')) : null,
@@ -156,7 +158,7 @@ export function renderReport(ctx: GameContext, r: DayReport, ui?: UIManager): HT
       el('div', {
         className: 'report-grid',
         children: [
-          row(tr('Total pelanggan'), tr('{customers} rombongan', { customers: r.customers })),
+          row(tr('Total pelanggan'), tr('{customers} rombongan', { customers: r.customers }), '', 'rep-customers'),
           row(tr('Berhasil dilayani'), String(r.served + r.partial)),
           row(tr('Pelanggan kecewa'), String(r.leftEmpty + r.leftWaiting), r.leftEmpty + r.leftWaiting ? 'is-bad' : ''),
           row(tr('Rata-rata kepuasan'), tr('{avgSatisfaction}/100', { avgSatisfaction: r.avgSatisfaction })),
@@ -164,6 +166,7 @@ export function renderReport(ctx: GameContext, r: DayReport, ui?: UIManager): HT
             tr('Popularitas'),
             tr('{popularityBefore} → {popularityAfter} ({2}{delta})', { popularityBefore: Math.round(r.popularityBefore), popularityAfter: Math.round(r.popularityAfter), 2: delta >= 0 ? '+' : '', delta }),
             delta > 0 ? 'is-good' : delta < 0 ? 'is-bad' : '',
+            'rep-popularity',
           ),
           row(tr('Status'), tierBefore.id === tierAfter.id ? tierAfter.label : tr('{label} → {label2}', { label: tierBefore.label, label2: tierAfter.label })),
           row(tr('Loyalitas pelanggan'), tr('{loyaltyAfter}/100', { loyaltyAfter: Math.round(r.loyaltyAfter) })),
@@ -199,7 +202,7 @@ function branchSection(ctx: GameContext, r: DayReport, ui?: UIManager): HTMLElem
           el('div', {
             className: `report-row ${b.net >= 0 ? 'is-good' : 'is-bad'}`,
             children: [
-              el('span', { text: tr('{name} · {name2} — {2}', { name: b.name, name2: locationById(b.mapId).name, 2: b.status === 'tutup' ? tr('tutup') : tr('{portions} porsi, pendapatan {revenue}', { portions: b.portions, revenue: formatRupiah(b.revenue) }) }) }),
+              el('span', { text: tr('{name} · {name2} — {2}', { name: b.name, name2: locationById(b.mapId).name, 2: b.status === 'tutup' ? tr('tutup') : tr('{portions} porsi, pendapatan {revenue}', { portions: b.portions, revenue: formatRupiah(b.revenue) }) + (b.premiumBonus ? tr(' + bonus Pass {bonus}', { bonus: formatRupiah(b.premiumBonus) }) : '') }) }),
               el('strong', { text: money(b.net) }),
             ],
           }),

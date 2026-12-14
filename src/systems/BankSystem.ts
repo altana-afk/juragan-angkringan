@@ -162,3 +162,18 @@ export function processBankAtClose(draft: GameState): BankCloseResult {
   draft.ledger.loanCost += res.loanCost;
   return res;
 }
+
+/**
+ * Debt Eraser (Diamond Shop): hapus seluruh kewajiban pinjaman aktif (pokok + bunga terutang) tanpa memotong kas.
+ * Deposito tidak disentuh. Mengikuti aturan bank (hanya saat persiapan). Mengembalikan jumlah utang yang dihapus.
+ * Tidak menambah `loansRepaid` supaya pencapaian "Bebas Utang" tetap harus didapat dengan melunasi sendiri.
+ */
+export function eraseLoan(draft: GameState): number {
+  requirePrep(draft);
+  const loan = draft.bank.loan;
+  if (!loan) throw new GameRuleError('no-loan', tr('Tidak ada pinjaman aktif.'));
+  const total = loanOutstanding(loan);
+  draft.bank.loan = null;
+  draft.bank.loansErased = (draft.bank.loansErased ?? 0) + 1;
+  return total;
+}

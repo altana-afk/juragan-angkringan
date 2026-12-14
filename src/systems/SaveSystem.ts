@@ -1,5 +1,6 @@
 import { quickSeal } from './saveSeal';
-import { createEmptyBank, createEmptyLedger, createInitialState, createOnlineState, createChallengeState, createNpcSocialState, createGardiState, sanitizeGardiState, createBranchesState, createStoryState, validateState, type GameState } from '../core/GameState';
+import { createEmptyBank, createEmptyLedger, createInitialState, createOnlineState, createChallengeState, createNpcSocialState, createGardiState, sanitizeGardiState, createBranchesState, createStoryState, createPremiumSaveState, sanitizePremiumSave, sanitizeRunId, newRunId, validateState, type GameState } from '../core/GameState';
+import { migrateTutorialStep } from './TutorialSystem';
 import { CATALOG, type Catalog } from '../data/catalog';
 import { tr } from '../i18n/i18n';
 
@@ -9,7 +10,7 @@ import { tr } from '../i18n/i18n';
  * sehingga save lama tetap bisa dimuat setelah game diperbarui.
  */
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 17;
 export const SAVE_KEY = 'juragan-angkringan:save';
 
 export interface StorageLike {
@@ -124,6 +125,15 @@ const MIGRATIONS: Record<number, Migration> = {
   // v14 → v15 (0.25.0): side story Gardi. Progres cerita Dapur Kardi tidak disentuh; jika sudah selesai,
   // cerita Gardi terbuka sendiri lewat refreshGardi saat aksi pertama setelah dimuat.
   14: (s) => ({ ...s, gardi: createGardiState() }),
+  // v15 → v16 (0.26.0): bagian premium (Pass, bonus stok harian, booster) + tutorial interaktif baru.
+  // Saldo diamond & kepemilikan tidak ada di save (profil perangkat), jadi save lama tidak kehilangan apa pun.
+  // Tutorial lama (5 langkah) yang belum selesai dipetakan ke tahap yang sesuai di tutorial baru.
+  15: (s) => {
+    const calendar = (s.calendar ?? { day: 1 }) as GameState['calendar'];
+    return { ...s, premium: createPremiumSaveState(), tutorial: migrateTutorialStep(typeof s.tutorial === 'number' ? s.tutorial : 99, calendar.day) };
+  },
+  // v16 → v17 (0.27.0): ID permainan (runId) untuk penutupan hari Monthly Pass. Tidak ada data yang dihapus.
+  16: (s) => ({ ...s, runId: newRunId() }),
   // v8 → v9 (0.12.0): cerita kampung. Save lama memulai cerita dari hari saat ini (tanpa banjir kabar lama).
   8: (s) => {
     const calendar = (s.calendar ?? { day: 1 }) as GameState['calendar'];
@@ -165,6 +175,9 @@ export function migrateSave(raw: unknown): GameState {
   }
   // Cerita Gardi (v15+) dirapikan setiap kali dimuat, supaya data setengah jadi tidak membuat save gagal dimuat.
   state.gardi = sanitizeGardiState(state.gardi);
+  // Bagian premium (v16+) juga dirapikan setiap dimuat. Status Pass selalu ditimpa dari profil oleh PremiumService.
+  state.premium = sanitizePremiumSave(state.premium);
+  state.runId = sanitizeRunId(state.runId);
   return state as unknown as GameState;
 }
 
@@ -265,7 +278,13 @@ export class SaveSystem {
     }
   }
 
-  /** Ganti save di perangkat dengan teks lain (divalidasi dulu; save lama dicadangkan). */
+  /**
+   * Ganti save di perangkat dengan teks lain secara aman:
+   * 1. teks baru divalidasi penuh (migrasi + validasi) SEBELUM apa pun diubah;
+   * 2. save lama disalin ke `…:cadangan`;
+   * 3. save baru ditulis lalu dibaca ulang & dimuat untuk memastikan benar-benar bisa dipakai;
+   * 4. jika langkah 3 gagal, save lama dikembalikan dan galat dilempar (progres lama tidak hilang).
+   */
   importText(text: string): void {
     let raw: unknown;
     try {
@@ -277,7 +296,28 @@ export class SaveSystem {
     validateState(state, this.catalog);
     const old = this.exportText();
     if (old !== null) this.storage.setItem(`${SAVE_KEY}:cadangan`, old);
-    this.storage.setItem(SAVE_KEY, text);
+    try {
+      this.storage.setItem(SAVE_KEY, text);
+      if (this.storage.getItem(SAVE_KEY) !== text) throw new SaveError(tr('Penyimpanan perangkat menolak data akun.'));
+      this.load();
+    } catch (error) {
+      try {
+        if (old !== null) this.storage.setItem(SAVE_KEY, old);
+        else this.storage.removeItem(SAVE_KEY);
+      } catch {
+        /* cadangan tetap ada di …:cadangan */
+      }
+      throw error instanceof SaveError ? error : new SaveError(tr('Data akun tidak bisa dimuat: {message}', { message: (error as Error).message }));
+    }
+  }
+
+  /** Teks cadangan terakhir (save sebelum ditimpa), atau null. */
+  backupText(): string | null {
+    try {
+      return this.storage.getItem(`${SAVE_KEY}:cadangan`);
+    } catch {
+      return null;
+    }
   }
 
   /** Simpan salinan data rusak lalu hapus, agar pemain bisa mulai lagi tanpa kehilangan bukti. */

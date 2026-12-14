@@ -1,11 +1,14 @@
 import { recordTalk } from './NpcSocialSystem';
+import { grantPassDailyStock, portionsTotal, type PassStockResult } from '../premium/freeStock';
+import { setDayBoosters } from '../premium/effects';
+import type { BoosterPassKind } from '../config/premiumConfig';
 import { moveLocation } from './LocationSystem';
 import type { LocationDef } from '../data/locations';
 import { openDeposit, repayLoan, takeLoan, withdrawDeposit } from './BankSystem';
 import { deliverBulkOrder, rollEvent, type BulkResult } from './EventSystem';
 import { eventById } from '../data/events';
 import { discardIngredient, type DiscardResult } from './StorageSystem';
-import { advanceTutorial, TUTORIAL_DONE } from './TutorialSystem';
+import { TUTORIAL_DONE, TUTORIAL_STEPS } from './TutorialSystem';
 import { buyUpgrade, type UpgradeDef } from './UpgradeSystem';
 import { buyBranchUpgrade, moveBranch, openBranch, setBranchOpen } from './BranchSystem';
 import { changeWagePlan, dismissStaff, hireStaff } from './BranchStaffSystem';
@@ -88,12 +91,16 @@ export class GameActions {
     private readonly catalog: Catalog,
     private readonly onUnlock: (recipes: RecipeDef[]) => void = () => undefined,
     private readonly onStory: (notice: StoryNotice) => void = () => undefined,
+    private readonly onPassStock: (result: PassStockResult) => void = () => undefined,
+    /** Booster Pass sementara yang aktif SEKARANG (waktu nyata, dari dompet). Dipakai saat hari game baru dimulai. */
+    private readonly activeBoosterPasses: () => BoosterPassKind[] = () => [],
   ) {}
 
   private run<T>(reason: string, apply: (draft: GameState) => T, message: (v: T) => string): ActionResult<T> {
     let value!: T;
     let opened: RecipeDef[] = [];
     let story: StoryUpdate | null = null;
+    let passStock: PassStockResult | null = null;
     try {
       this.store.update(reason, (draft) => {
         if (draft.bankrupt) throw new GameRuleError('bankrupt', tr('Usaha sudah bangkrut. Mulai permainan baru.'));
@@ -101,12 +108,16 @@ export class GameActions {
         story = refreshStory(draft);
         refreshGardi(draft);
         opened = refreshUnlocks(draft, this.catalog);
+        // Bonus stok harian Pass & Booster Pass (idempoten per hari game, per sumber & per tujuan).
+        passStock = grantPassDailyStock(draft, this.catalog);
       });
     } catch (error) {
       if (error instanceof GameRuleError) return { ok: false, code: error.code, message: error.message, details: error.details };
       throw error;
     }
     if (opened.length) this.onUnlock(opened);
+    const ps = passStock as PassStockResult | null;
+    if (ps && portionsTotal(ps) > 0) this.onPassStock(ps);
     const st = story as StoryUpdate | null;
     if (st && (st.chapters.length || st.ending || st.summarized.length)) this.onStory({ update: st });
     return { ok: true, value, message: message(value) };
@@ -243,6 +254,8 @@ export class GameActions {
         draft.calendar.day = nextDay;
         draft.calendar.clockMinutes = GAME_CONFIG.dayCycle.openMinutes;
         draft.phase = 'persiapan';
+        // Booster Pass sementara untuk hari game baru = yang aktif saat ini menurut waktu nyata.
+        setDayBoosters(draft, this.activeBoosterPasses());
         draft.ledger = createEmptyLedger(nextDay);
         draft.event = rollEvent(nextDay, draft.mapId, draft.unlockedRecipes, this.catalog);
         resetOnlineDay(draft);
@@ -300,8 +313,8 @@ export class GameActions {
   }
 
   // ---------- Cabang (0.14.0) ----------
-  openBranch(mapId: string): ActionResult<Branch> {
-    return this.run('cabang-buka', (draft) => openBranch(draft, mapId), (b) => tr('{name} dibuka di {name2}! Rekrut karyawan dan kirim stok supaya bisa berjualan.', { name: b.name, name2: locationById(b.mapId).name }));
+  openBranch(mapId: string, useVoucher = false): ActionResult<Branch> {
+    return this.run('cabang-buka', (draft) => openBranch(draft, mapId, useVoucher), (b) => tr('{name} dibuka di {name2}! Rekrut karyawan dan kirim stok supaya bisa berjualan.', { name: b.name, name2: locationById(b.mapId).name }));
   }
 
   setBranchOpen(slot: number, open: boolean): ActionResult<Branch> {
@@ -489,14 +502,26 @@ export class GameActions {
     });
   }
 
-  /** Majukan tutorial sesuai state; `skip` melewatinya. */
+  /** Lewati tutorial (tanpa hadiah). */
   updateTutorial(skip = false): void {
-    const s = this.store.get();
-    if (s.tutorial >= TUTORIAL_DONE) return;
-    const next = skip ? TUTORIAL_DONE : advanceTutorial(s);
-    if (next !== s.tutorial) this.store.update('tutorial', (d) => {
+    if (!skip || this.store.get().tutorial >= TUTORIAL_DONE) return;
+    this.store.update('tutorial', (d) => {
+      d.tutorial = TUTORIAL_DONE;
+    });
+  }
+
+  /** Pindahkan tutorial ke langkah tertentu (dipakai TutorialGuide setelah memeriksa kondisi langkah). */
+  setTutorialStep(step: number): void {
+    const next = step >= TUTORIAL_STEPS.length ? TUTORIAL_DONE : Math.max(0, Math.floor(step));
+    if (next === this.store.get().tutorial) return;
+    this.store.update('tutorial', (d) => {
       d.tutorial = next;
     });
+  }
+
+  /** Ulangi tutorial dari awal (menu bantuan). Hadiah tutorial tetap hanya sekali (dicatat di profil). */
+  restartTutorial(): void {
+    this.setTutorialStep(0);
   }
 
   discardIngredient(ingredientId: string, qty: number): ActionResult<DiscardResult> {
@@ -507,8 +532,9 @@ export class GameActions {
     );
   }
 
-  buyUpgrade(id: string): ActionResult<UpgradeDef> {
-    return this.run('beli-upgrade', (draft) => buyUpgrade(draft, id), (u) => tr('{name} terpasang! ({cost})', { name: u.name, cost: formatRupiah(u.cost) }));
+  buyUpgrade(id: string, useVoucher = false): ActionResult<UpgradeDef> {
+    const before = this.store.get().player.money;
+    return this.run('beli-upgrade', (draft) => buyUpgrade(draft, id, useVoucher), (u) => tr('{name} terpasang! ({cost})', { name: u.name, cost: formatRupiah(before - this.store.get().player.money) }));
   }
 
   setPrice(recipeId: string, price: number): ActionResult<number> {
@@ -528,6 +554,11 @@ export class GameActions {
       if (!enabled) for (const o of draft.online.orders) if (o.status === 'menunggu') o.status = 'ditolak';
       return enabled;
     }, (on) => (on ? tr('Pesanan online dibuka.') : tr('Pesanan online ditutup sementara. Pesanan yang sudah diterima tetap diantar.')));
+  }
+
+  /** Jalankan pemeriksaan rutin (bonus stok Pass, resep, cerita) tanpa aksi lain — dipanggil setelah transaksi premium. */
+  refreshPremium(): void {
+    this.run('premium-cek', () => undefined, () => '');
   }
 
   /** Periksa resep yang terbuka (dipanggil setelah memuat save). */

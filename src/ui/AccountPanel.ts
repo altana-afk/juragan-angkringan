@@ -1,7 +1,29 @@
 import type { CloudSync } from '../cloud/CloudSync';
+import type { SyncStatus } from '../cloud/syncState';
 import { el } from './dom';
 import type { UIManager } from './UIManager';
 import { locale, tr } from '../i18n/i18n';
+
+/** Label status sinkron (dipakai panel Akun & Menu Jeda). */
+export function syncStatusLabel(cloud: CloudSync): string {
+  const s: SyncStatus = cloud.status;
+  switch (s) {
+    case 'synced':
+      return cloud.lastSync
+        ? tr('Tersinkronisasi · {0}', { 0: new Date(cloud.lastSync).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })
+        : tr('Tersinkronisasi');
+    case 'syncing':
+      return tr('Sedang menyinkronkan…');
+    case 'waiting':
+      return tr('Menunggu koneksi');
+    case 'error':
+      return tr('Sinkronisasi gagal');
+    case 'conflict':
+      return tr('Perlu memilih progres');
+    case 'off':
+      return tr('Belum tersambung');
+  }
+}
 
 /**
  * Panel Akun: login Google / email agar progres tersimpan di akun dan bisa dilanjutkan di perangkat lain.
@@ -149,16 +171,87 @@ export function openAccountPanel(ui: UIManager, cloud: CloudSync): void {
     return el('div', { className: `account-name-edit${need ? ' is-required' : ''}`, children: [form] });
   };
 
+  const statusBlock = (): HTMLElement => {
+    const s = cloud.status;
+    const detail =
+      s === 'waiting'
+        ? tr('Perubahan disimpan dulu di perangkat ini dan dikirim otomatis saat internet tersambung lagi.')
+        : s === 'error'
+          ? cloud.lastError ?? ''
+          : s === 'conflict'
+            ? tr('Save di akun dan di perangkat ini sama-sama berubah. Pilih progres yang dipakai.')
+            : cloud.pending && s === 'synced'
+              ? tr('Ada perubahan baru yang segera dikirim.')
+              : '';
+    const action =
+      s === 'error' || s === 'conflict' || s === 'waiting'
+        ? el('button', {
+            className: 'btn btn-secondary btn-sm',
+            text: s === 'conflict' ? tr('Pilih progres') : tr('Coba lagi'),
+            attrs: { type: 'button', ...(busy ? { disabled: '' } : {}) },
+            onClick: () => void run(() => cloud.retry()),
+          })
+        : null;
+    return el('div', {
+      className: `account-sync is-${s}`,
+      attrs: { role: 'status' },
+      children: [
+        el('div', {
+          className: 'account-sync-row',
+          children: [el('span', { className: 'account-sync-dot', attrs: { 'aria-hidden': 'true' } }), el('strong', { text: syncStatusLabel(cloud) }), ...(action ? [action] : [])],
+        }),
+        ...(detail ? [el('span', { className: 'muted account-small', text: detail })] : []),
+      ],
+    });
+  };
+
+  const confirmDelete = (): void => {
+    const input = el('input', { className: 'account-input', attrs: { type: 'text', autocomplete: 'off', placeholder: 'HAPUS', 'aria-label': tr('Ketik HAPUS untuk konfirmasi'), autocapitalize: 'characters', spellcheck: 'false' } }) as HTMLInputElement;
+    const err = el('p', { className: 'account-msg is-bad', attrs: { role: 'alert', hidden: '' } });
+    const content = el('div', {
+      className: 'account-delete',
+      children: [
+        el('p', { className: 'guide-text', text: tr('Yang dihapus permanen dari akun:') }),
+        el('ul', {
+          className: 'account-list',
+          children: [
+            tr('save progress di akun dan rekor leaderboard'),
+            tr('username'),
+            tr('diamond, item, dan hadiah harian di akun'),
+            tr('kepemilikan produk berbayar (Angkringan Pass, tema, booster permanen)'),
+          ].map((t) => el('li', { text: t })),
+        }),
+        el('p', { className: 'guide-text', text: tr('Catatan transaksi pembayaran tetap disimpan server sesuai ketentuan layanan pembayaran. Save di perangkat ini tidak dihapus, jadi kamu tetap bisa bermain tanpa akun.') }),
+        el('label', { className: 'account-label', text: tr('Ketik HAPUS untuk konfirmasi') }),
+        input,
+        err,
+      ],
+    });
+    ui.openModal({
+      title: tr('Hapus akun?'),
+      className: 'sheet sheet-account',
+      body: content,
+      actions: [
+        { label: tr('Batal') },
+        {
+          label: tr('Hapus akun permanen'),
+          variant: 'danger',
+          onClick: () => {
+            if (input.value.trim().toUpperCase() !== 'HAPUS') {
+              err.textContent = tr('Ketik HAPUS (huruf besar) untuk melanjutkan.');
+              err.hidden = false;
+              return false;
+            }
+            void run(() => cloud.deleteAccount(), tr('Akun dihapus. Progres di perangkat ini tetap ada.'));
+            return undefined;
+          },
+        },
+      ],
+    });
+  };
+
   const loggedIn = (): HTMLElement[] => {
     const u = cloud.user!;
-    const status =
-      cloud.status === 'syncing'
-        ? tr('Menyinkronkan…')
-        : cloud.status === 'error'
-          ? tr('Gagal sinkron: {0}', { 0: cloud.lastError ?? '' })
-          : cloud.lastSync
-            ? tr('Tersimpan di akun {0}', { 0: new Date(cloud.lastSync).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })
-            : tr('Siap menyimpan ke akun');
     return [
       el('div', {
         className: 'account-card',
@@ -170,16 +263,17 @@ export function openAccountPanel(ui: UIManager, cloud: CloudSync): void {
           }),
         ],
       }),
+      statusBlock(),
       usernameBlock(),
-      el('p', { className: `account-msg${cloud.status === 'error' ? ' is-bad' : ''}`, text: status, attrs: { role: 'status' } }),
       el('p', { className: 'guide-text', text: tr('Progres otomatis disimpan ke akun selama bermain dan saat kembali ke menu. Di perangkat lain, cukup masuk dengan akun yang sama.') }),
       el('div', {
         className: 'account-actions',
         children: [
-          el('button', { className: 'btn btn-secondary', text: tr('Simpan ke akun sekarang'), attrs: { type: 'button', ...(busy ? { disabled: '' } : {}) }, onClick: () => void run(async () => void (await cloud.upload(true)), tr('Progres disimpan ke akun.')) }),
+          el('button', { className: 'btn btn-secondary', text: tr('Simpan ke akun sekarang'), attrs: { type: 'button', ...(busy || !cloud.linked ? { disabled: '' } : {}) }, onClick: () => void run(async () => void (await cloud.upload(true)), tr('Progres disimpan ke akun.')) }),
           el('button', { className: 'btn btn-secondary', text: tr('Keluar akun'), attrs: { type: 'button', ...(busy ? { disabled: '' } : {}) }, onClick: () => void run(() => cloud.signOut(), tr('Sudah keluar. Progres tetap ada di perangkat ini.')) }),
         ],
       }),
+      el('button', { className: 'link-btn account-delete-link', text: tr('Hapus akun…'), attrs: { type: 'button', ...(busy ? { disabled: '' } : {}) }, onClick: confirmDelete }),
     ];
   };
 

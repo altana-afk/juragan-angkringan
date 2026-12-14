@@ -1,0 +1,182 @@
+import { AuthError, FirebaseVerifier } from '../../multiplayer/src/auth/identity';
+import { AccountService } from './account';
+import { MonthlyService } from './monthly';
+import { SERVER_PRODUCTS } from './catalog';
+import { MidtransClient } from './midtrans';
+import { D1Repo, type D1Like } from './repo';
+import { PaymentError, PaymentService } from './service';
+import type { PaymentMode } from './types';
+
+/**
+ * Cloudflare Worker server pembayaran QRIS. Rute:
+ *   GET  /v1/time                         waktu server (dipakai hadiah harian)
+ *   GET  /v1/catalog                      katalog harga server + mode (sandbox/production)
+ *   POST /v1/orders           (login)     { productId, idempotencyKey } → pesanan + QR
+ *   GET  /v1/orders           (login)     riwayat pesanan
+ *   GET  /v1/orders/:id       (login)     status pesanan (dicek ulang ke Midtrans jika pending)
+ *   GET  /v1/entitlements     (login)     produk dimiliki + hibah diamond (riwayat)
+ *   GET  /v1/account          (login)     dompet akun: diamond, item, hadiah harian, Pass/tema (0.26.1)
+ *   POST /v1/account/ops      (login)     { idempotencyKey, op } pakai diamond/item, klaim hadiah harian/tutorial
+ *   GET  /v1/account/ops/:key (login)     hasil operasi dengan kunci itu (pemulihan setelah koneksi putus)
+ *   POST /v1/account/ops/:key/refund      kembalikan operasi yang efeknya gagal diterapkan di game
+ *   POST /v1/account/import   (login)     { deviceId, diamonds, items } pindahkan dompet tamu (sekali, dibatasi)
+ *   POST /v1/grants/:id/claim (login)     410: diganti dompet akun (game lama)
+ *   DELETE /v1/account        (login)     { confirm: "HAPUS" } hapus data akun (catatan pembayaran tetap disimpan)
+ *   GET  /v1/monthly          (login)     status Monthly Pass (season berjalan + season lalu selama masa klaim)
+ *   POST /v1/monthly/settle   (login)     { id, day, revenue, netProfit, satisfaction, tampered } penutupan hari game
+ *   POST /v1/notify/midtrans              webhook Midtrans (tanpa login; diverifikasi tanda tangan)
+ * Login = token ID Firebase akun game (Authorization: Bearer …), diverifikasi dengan kunci publik Google.
+ * Semua rute login dibatasi RATE_LIMITS per akun per menit (0.27.0); lewat batas → 429 rate_limited.
+ */
+
+/** Batas permintaan per akun per menit. Ubah di sini bila perlu. */
+export const RATE_LIMITS = {
+  /** Semua rute yang butuh login. */
+  perAccountPerMinute: 60,
+  /** Membuat pesanan QRIS baru. */
+  ordersPerMinute: 6,
+  /** Menghapus akun. */
+  deletesPerMinute: 3,
+} as const;
+
+export interface Env {
+  DB: D1Like;
+  /** Rahasia: `wrangler secret put MIDTRANS_SERVER_KEY`. Tidak pernah ada di kode game. */
+  MIDTRANS_SERVER_KEY: string;
+  PAYMENT_MODE: string;
+  FIREBASE_PROJECT_ID: string;
+  ALLOWED_ORIGINS: string;
+  NOTIFY_URL?: string;
+  /** "false" = pembelian QRIS ditutup sementara; Worker berjalan tanpa MIDTRANS_SERVER_KEY. */
+  PURCHASES_ENABLED?: string;
+}
+
+/** Gateway pengganti saat pembelian ditutup: tidak pernah menghubungi Midtrans. */
+function closedGateway(m: PaymentMode): Pick<MidtransClient, 'chargeQris' | 'status' | 'mode'> {
+  const fail = (): never => {
+    throw new PaymentError('purchases_closed', 503);
+  };
+  return { mode: m, chargeQris: fail, status: fail };
+}
+
+let verifier: FirebaseVerifier | null = null;
+
+function cors(env: Env, req: Request): Record<string, string> {
+  const origin = req.headers.get('Origin') ?? '';
+  const allowed = env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
+  if (!origin || !allowed.includes(origin)) return {};
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Access-Control-Max-Age': '600',
+    Vary: 'Origin',
+  };
+}
+
+function json(data: unknown, status: number, headers: Record<string, string>): Response {
+  return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
+}
+
+function mode(env: Env): PaymentMode {
+  if (env.PAYMENT_MODE === 'production') return 'production';
+  if (env.PAYMENT_MODE === 'sandbox') return 'sandbox';
+  throw new Error('PAYMENT_MODE harus "sandbox" atau "production"');
+}
+
+async function userOf(env: Env, req: Request): Promise<string> {
+  const auth = req.headers.get('Authorization') ?? '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!token) throw new PaymentError('login_required', 401);
+  verifier ??= new FirebaseVerifier(env.FIREBASE_PROJECT_ID);
+  try {
+    return (await verifier.verify(token)).uid;
+  } catch (e) {
+    throw new PaymentError(e instanceof AuthError ? `auth_${e.reason}` : 'auth_failed', 401);
+  }
+}
+
+async function body(req: Request): Promise<Record<string, unknown>> {
+  const text = await req.text();
+  if (text.length > 16_384) throw new PaymentError('body_too_large', 413);
+  try {
+    const v = JSON.parse(text) as unknown;
+    if (typeof v !== 'object' || v === null) throw new Error();
+    return v as Record<string, unknown>;
+  } catch {
+    throw new PaymentError('bad_json', 400);
+  }
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const headers = cors(env, req);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    const url = new URL(req.url);
+    const path = url.pathname.replace(/\/+$/, '');
+    try {
+      const m = mode(env);
+      const purchasesOpen = (env.PURCHASES_ENABLED ?? 'true').trim().toLowerCase() !== 'false';
+      const service = new PaymentService({
+        repo: new D1Repo(env.DB),
+        gateway: purchasesOpen ? new MidtransClient(env.MIDTRANS_SERVER_KEY, m) : closedGateway(m),
+        serverKey: purchasesOpen ? env.MIDTRANS_SERVER_KEY : '',
+        notifyUrl: env.NOTIFY_URL || undefined,
+        purchasesOpen,
+      });
+
+      if (req.method === 'GET' && path === '/v1/time') return json({ now: Date.now(), purchasesOpen }, 200, headers);
+      if (req.method === 'GET' && path === '/v1/catalog') return json({ mode: m, purchasesOpen, products: SERVER_PRODUCTS }, 200, headers);
+
+      if (req.method === 'POST' && path === '/v1/notify/midtrans') {
+        const result = await service.handleNotification(await body(req));
+        // 200 untuk notifikasi yang terbaca; tanda tangan salah dibalas 403 dan tidak memberi apa pun.
+        return json(result, result.reason === 'invalid_signature' ? 403 : 200, {});
+      }
+
+      const uid = await userOf(env, req);
+      const repo = new D1Repo(env.DB);
+      const win = Math.floor(Date.now() / 60_000);
+      if ((await repo.hitRateLimit(`uid:${uid}`, win)) > RATE_LIMITS.perAccountPerMinute) throw new PaymentError('rate_limited', 429);
+      if (req.method === 'POST' && path === '/v1/orders' && (await repo.hitRateLimit(`order:${uid}`, win)) > RATE_LIMITS.ordersPerMinute) throw new PaymentError('rate_limited', 429);
+      if (req.method === 'POST' && path === '/v1/orders') {
+        const b = await body(req);
+        return json(await service.createOrder(uid, String(b.productId ?? ''), String(b.idempotencyKey ?? '')), 200, headers);
+      }
+      if (req.method === 'GET' && path === '/v1/orders') return json({ orders: await service.listOrders(uid) }, 200, headers);
+      const orderMatch = /^\/v1\/orders\/([^/]+)$/.exec(path);
+      if (req.method === 'GET' && orderMatch) return json(await service.getOrder(uid, decodeURIComponent(orderMatch[1]!)), 200, headers);
+      if (req.method === 'GET' && path === '/v1/entitlements') return json(await service.entitlements(uid), 200, headers);
+      if (req.method === 'POST' && /^\/v1\/grants\/[^/]+\/claim$/.test(path)) return json(await service.claimGrant(), 200, headers);
+
+      if (req.method === 'DELETE' && path === '/v1/account') {
+        if ((await repo.hitRateLimit(`delete:${uid}`, win)) > RATE_LIMITS.deletesPerMinute) throw new PaymentError('rate_limited', 429);
+        const b = await body(req);
+        if (b.confirm !== 'HAPUS') throw new PaymentError('confirm_required', 400);
+        await repo.deleteAccountData(uid, Date.now());
+        return json({ deleted: true }, 200, headers);
+      }
+      if (req.method === 'GET' && path === '/v1/monthly') return json(await new MonthlyService(repo).view(uid), 200, headers);
+      if (req.method === 'POST' && path === '/v1/monthly/settle') return json(await new MonthlyService(repo).settle(uid, await body(req)), 200, headers);
+      const account = new AccountService(repo);
+      if (req.method === 'GET' && path === '/v1/account') return json(await account.snapshot(uid), 200, headers);
+      if (req.method === 'POST' && path === '/v1/account/ops') {
+        const b = await body(req);
+        return json(await account.run(uid, String(b.idempotencyKey ?? ''), b.op), 200, headers);
+      }
+      const opMatch = /^\/v1\/account\/ops\/([^/]+)$/.exec(path);
+      if (req.method === 'GET' && opMatch) return json(await account.opStatus(uid, decodeURIComponent(opMatch[1]!)), 200, headers);
+      const refundMatch = /^\/v1\/account\/ops\/([^/]+)\/refund$/.exec(path);
+      if (req.method === 'POST' && refundMatch) return json({ account: await account.refund(uid, decodeURIComponent(refundMatch[1]!)) }, 200, headers);
+      if (req.method === 'POST' && path === '/v1/account/import') {
+        const b = await body(req);
+        return json(await account.importGuest(uid, String(b.deviceId ?? ''), b.diamonds, b.items), 200, headers);
+      }
+      return json({ error: 'not_found' }, 404, headers);
+    } catch (e) {
+      if (e instanceof PaymentError) return json({ error: e.code, ...(e.detailMessage ? { message: e.detailMessage } : {}), ...(e.details !== undefined ? { details: e.details } : {}) }, e.httpStatus, headers);
+      console.error(e);
+      return json({ error: 'server_error' }, 500, headers);
+    }
+  },
+};

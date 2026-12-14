@@ -8,6 +8,7 @@ import { overpricePenalty, salePriceOf } from './PricingSystem';
 import { effectsOf } from './UpgradeSystem';
 import { consumeStock, totalQty } from './InventorySystem';
 import { GameRuleError } from './rules';
+import { revenueBonus, weatherSatisfactionBonus } from '../premium/modifiers';
 import { tr } from '../i18n/i18n';
 
 export type OrderOutcomeKind = 'served' | 'partial' | 'left-empty';
@@ -99,7 +100,7 @@ export function resolveOrder(
   const total = sold.reduce((sum, l) => sum + l.qty * l.price, 0);
   const fulfilled = picked.length - substitutions.length;
   const satisfaction = clamp(
-    s.base + fulfilled * s.perFulfilled + substitutions.length * s.perSubstituted + missed.length * s.perMissing + waitPenalty + fx.satisfaction + pricePenalty + (state.weather === 'panas' ? fx.heatComfort : 0) + (state.weather === 'hujan' ? fx.rainComfort : 0),
+    s.base + fulfilled * s.perFulfilled + substitutions.length * s.perSubstituted + missed.length * s.perMissing + waitPenalty + fx.satisfaction + pricePenalty + (state.weather === 'panas' ? fx.heatComfort : 0) + (state.weather === 'hujan' ? fx.rainComfort : 0) + weatherSatisfactionBonus(state),
     0,
     100,
   );
@@ -124,6 +125,12 @@ export function applySale(draft: GameState, outcome: OrderOutcome): void {
   for (const id of outcome.missed) draft.ledger.missed[id] = (draft.ledger.missed[id] ?? 0) + 1;
   draft.player.money += outcome.total;
   draft.ledger.revenue += outcome.total;
+  // Bonus Pass/booster: dicatat terpisah dari omzet (lihat premium/modifiers.ts).
+  const bonus = revenueBonus(draft, outcome.total);
+  if (bonus) {
+    draft.player.money += bonus;
+    draft.ledger.premiumBonus = (draft.ledger.premiumBonus ?? 0) + bonus;
+  }
   draft.ledger.costOfSales += cost;
   draft.stats.totalRevenue += outcome.total;
   draft.ledger.customers += 1;

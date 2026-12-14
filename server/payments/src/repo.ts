@@ -1,0 +1,461 @@
+import type { AccountCommit, AccountOpRow, AccountRow, EntitlementRow, GrantRow, OrderRow, OrderStatus, SettlementRow } from './types';
+
+/**
+ * Penyimpanan data pembayaran. Dua implementasi: D1 (Cloudflare, produksi/sandbox) dan memori (pengujian).
+ * Aturan idempotensi dijaga di sini dengan kunci unik:
+ * - order_id unik; (uid, idem_key) unik → klik ganda / kirim ulang membuat pesanan yang sama;
+ * - entitlement (uid, product_id) unik & order_id unik → produk sekali-beli tidak bisa dimiliki dua kali;
+ * - grant diamond order_id unik → satu pembayaran = satu hibah diamond;
+ * - klaim hibah hanya jika claimed_at masih kosong (sekali di seluruh perangkat).
+ */
+export interface PaymentRepo {
+  insertOrder(o: OrderRow): Promise<void>;
+  getOrder(orderId: string): Promise<OrderRow | null>;
+  findByIdem(uid: string, idemKey: string): Promise<OrderRow | null>;
+  listOrders(uid: string, limit: number): Promise<OrderRow[]>;
+  /** Ubah status pesanan yang BELUM lunas. Mengembalikan true jika ada perubahan. */
+  setStatus(orderId: string, status: Exclude<OrderStatus, 'paid'>, at: number, gatewayTxId?: string | null): Promise<boolean>;
+  /**
+   * Tandai lunas & berikan produk dalam satu transaksi. Mengembalikan true hanya pada pemanggilan pertama
+   * (pemanggilan ulang dari webhook duplikat tidak memberi produk lagi).
+   */
+  /** `entitlementId` = product_id kepemilikan bila berbeda dari produk pesanan (Monthly Pass: 'monthly_pass:<season>'). */
+  markPaidAndGrant(order: OrderRow, at: number, grant: { entitlement?: boolean; entitlementId?: string; diamonds?: number; grantId?: string }, gatewayTxId: string | null): Promise<boolean>;
+  ownsProduct(uid: string, productId: string): Promise<boolean>;
+  entitlements(uid: string): Promise<EntitlementRow[]>;
+  grants(uid: string): Promise<GrantRow[]>;
+  claimGrant(grantId: string, uid: string, device: string, at: number): Promise<'ok' | 'claimed' | 'missing'>;
+  logEvent(e: { orderId: string; status: string; valid: boolean; at: number; note: string }): Promise<void>;
+  /** Pesanan pending yang belum kedaluwarsa untuk produk ini (mencegah bayar dua kali untuk produk sekali-beli). */
+  findOpenOrder(uid: string, productId: string, now: number): Promise<OrderRow | null>;
+
+  // ---- dompet akun (0.26.1)
+  loadAccount(uid: string): Promise<AccountRow | null>;
+  /** Hibah diamond yang sudah dibayar tetapi belum masuk dompet akun. */
+  uncreditedGrants(uid: string): Promise<GrantRow[]>;
+  getAccountOp(uid: string, idemKey: string): Promise<AccountOpRow | null>;
+  /** Akun tujuan pemindahan diamond tamu dari perangkat ini (null = belum pernah). */
+  guestImportOf(deviceId: string): Promise<string | null>;
+  /** Tulis dompet secara atomik. false = versi sudah berubah (tulis bersamaan) → baca ulang & ulangi. */
+  commitAccount(c: AccountCommit): Promise<boolean>;
+
+  // ---- keamanan akun (0.27.0)
+  /** Hitung satu permintaan untuk `key` di jendela `window`. Mengembalikan jumlah permintaan di jendela itu. */
+  hitRateLimit(key: string, window: number): Promise<number>;
+  /**
+   * Hapus data permainan akun: dompet, operasi dompet, kepemilikan produk. Catatan pembayaran
+   * (pesanan, hibah diamond, log notifikasi) dan catatan impor tamu per perangkat (supaya diamond tamu tidak bisa
+   * dipindah dua kali) tetap disimpan. Mencatat penghapusan di account_deletions.
+   */
+  deleteAccountData(uid: string, at: number): Promise<void>;
+
+  // ---- Monthly Pass (0.27.0)
+  /** Catat season (sekali) dengan versi konfigurasi yang dipakai. */
+  ensureSeason(row: { season: number; starts_at: number; ends_at: number; claim_until: number; config_version: string; created_at: number }): Promise<void>;
+  mpPoints(uid: string, season: number): Promise<number>;
+  mpClaims(uid: string, season: number): Promise<{ level: number; track: string }[]>;
+  /** Season yang hadiah level `level` jalur `track`-nya sudah diklaim (untuk lencana). */
+  mpClaimSeasons(uid: string, level: number, track: string): Promise<number[]>;
+  /** Jumlah penutupan hari yang memberi poin pada hari WIB ini & waktu penutupan berpoin terakhir. */
+  mpDayStats(uid: string, wibDay: number): Promise<{ counted: number; lastCountedAt: number | null }>;
+  getSettlement(uid: string, settlementId: string): Promise<SettlementRow | null>;
+  /** Simpan penutupan hari + tambah poin season secara atomik. false = ID sudah ada (dikirim dua kali). */
+  insertSettlement(row: SettlementRow): Promise<boolean>;
+}
+
+export class MemoryRepo implements PaymentRepo {
+  readonly orders = new Map<string, OrderRow>();
+  readonly ents: EntitlementRow[] = [];
+  readonly grantRows: GrantRow[] = [];
+  readonly events: { orderId: string; status: string; valid: boolean; at: number; note: string }[] = [];
+  readonly accounts = new Map<string, AccountRow>();
+  readonly accountOps: AccountOpRow[] = [];
+  readonly imports = new Map<string, { uid: string; diamonds: number; at: number }>();
+  /** Penulisan dompet yang ditolak karena versi berubah (untuk pengujian). */
+  conflicts = 0;
+  /** Jalankan sekali sebelum commit berikutnya (meniru perangkat lain menulis bersamaan). */
+  beforeCommit: (() => void) | null = null;
+
+  async insertOrder(o: OrderRow): Promise<void> {
+    if (this.orders.has(o.order_id)) throw new Error('duplicate order_id');
+    if ([...this.orders.values()].some((x) => x.uid === o.uid && x.idem_key === o.idem_key)) throw new Error('duplicate idem_key');
+    this.orders.set(o.order_id, { ...o });
+  }
+  async getOrder(orderId: string): Promise<OrderRow | null> {
+    const o = this.orders.get(orderId);
+    return o ? { ...o } : null;
+  }
+  async findByIdem(uid: string, idemKey: string): Promise<OrderRow | null> {
+    const o = [...this.orders.values()].find((x) => x.uid === uid && x.idem_key === idemKey);
+    return o ? { ...o } : null;
+  }
+  async listOrders(uid: string, limit: number): Promise<OrderRow[]> {
+    return [...this.orders.values()].filter((o) => o.uid === uid).sort((a, b) => b.created_at - a.created_at).slice(0, limit).map((o) => ({ ...o }));
+  }
+  async setStatus(orderId: string, status: Exclude<OrderStatus, 'paid'>, at: number, gatewayTxId?: string | null): Promise<boolean> {
+    const o = this.orders.get(orderId);
+    if (!o || o.status === 'paid' || o.status === status) return false;
+    o.status = status;
+    o.updated_at = at;
+    if (gatewayTxId) o.gateway_tx_id = gatewayTxId;
+    return true;
+  }
+  async markPaidAndGrant(order: OrderRow, at: number, grant: { entitlement?: boolean; entitlementId?: string; diamonds?: number; grantId?: string }, gatewayTxId: string | null): Promise<boolean> {
+    const o = this.orders.get(order.order_id);
+    if (!o || o.status === 'paid') return false;
+    o.status = 'paid';
+    o.paid_at = at;
+    o.updated_at = at;
+    if (gatewayTxId) o.gateway_tx_id = gatewayTxId;
+    const pid = grant.entitlementId ?? o.product_id;
+    if (grant.entitlement && !this.ents.some((e) => e.uid === o.uid && e.product_id === pid)) {
+      this.ents.push({ uid: o.uid, product_id: pid, order_id: o.order_id, granted_at: at });
+    }
+    if (grant.diamonds && grant.grantId && !this.grantRows.some((g) => g.order_id === o.order_id)) {
+      this.grantRows.push({ grant_id: grant.grantId, uid: o.uid, product_id: o.product_id, order_id: o.order_id, diamonds: grant.diamonds, granted_at: at, claimed_at: null, claim_device: null });
+    }
+    return true;
+  }
+  async ownsProduct(uid: string, productId: string): Promise<boolean> {
+    return this.ents.some((e) => e.uid === uid && e.product_id === productId);
+  }
+  async entitlements(uid: string): Promise<EntitlementRow[]> {
+    return this.ents.filter((e) => e.uid === uid).map((e) => ({ ...e }));
+  }
+  async grants(uid: string): Promise<GrantRow[]> {
+    return this.grantRows.filter((g) => g.uid === uid).map((g) => ({ ...g }));
+  }
+  async claimGrant(grantId: string, uid: string, device: string, at: number): Promise<'ok' | 'claimed' | 'missing'> {
+    const g = this.grantRows.find((x) => x.grant_id === grantId && x.uid === uid);
+    if (!g) return 'missing';
+    if (g.claimed_at !== null) return 'claimed';
+    g.claimed_at = at;
+    g.claim_device = device;
+    return 'ok';
+  }
+  async logEvent(e: { orderId: string; status: string; valid: boolean; at: number; note: string }): Promise<void> {
+    this.events.push(e);
+  }
+  async findOpenOrder(uid: string, productId: string, now: number): Promise<OrderRow | null> {
+    const o = [...this.orders.values()].filter((x) => x.uid === uid && x.product_id === productId && x.status === 'pending' && x.expires_at > now).sort((a, b) => b.created_at - a.created_at)[0];
+    return o ? { ...o } : null;
+  }
+  async loadAccount(uid: string): Promise<AccountRow | null> {
+    const a = this.accounts.get(uid);
+    return a ? { ...a } : null;
+  }
+  async uncreditedGrants(uid: string): Promise<GrantRow[]> {
+    return this.grantRows.filter((g) => g.uid === uid && !g.account_credited_at).map((g) => ({ ...g }));
+  }
+  async getAccountOp(uid: string, idemKey: string): Promise<AccountOpRow | null> {
+    const o = this.accountOps.find((x) => x.uid === uid && x.idem_key === idemKey);
+    return o ? { ...o } : null;
+  }
+  async guestImportOf(deviceId: string): Promise<string | null> {
+    return this.imports.get(deviceId)?.uid ?? null;
+  }
+  async commitAccount(c: AccountCommit): Promise<boolean> {
+    const hook = this.beforeCommit;
+    this.beforeCommit = null;
+    hook?.();
+    const cur = this.accounts.get(c.uid);
+    if ((c.prevVersion === null && cur) || (c.prevVersion !== null && cur?.version !== c.prevVersion)) {
+      this.conflicts++;
+      return false;
+    }
+    if (c.op && this.accountOps.some((x) => x.uid === c.uid && x.idem_key === c.op!.idem_key)) {
+      this.conflicts++;
+      return false;
+    }
+    if (c.guestImport && this.imports.has(c.guestImport.deviceId)) {
+      this.conflicts++;
+      return false;
+    }
+    if (c.mpClaim && this.claims.some((x) => x.uid === c.uid && x.season === c.mpClaim!.season && x.level === c.mpClaim!.level && x.track === c.mpClaim!.track)) {
+      this.conflicts++;
+      return false;
+    }
+    if (c.mpClaim) this.claims.push({ uid: c.uid, season: c.mpClaim.season, level: c.mpClaim.level, track: c.mpClaim.track, at: c.at });
+    if (c.rewardEntitlement && !this.ents.some((e) => e.uid === c.uid && e.product_id === c.rewardEntitlement!.productId)) {
+      this.ents.push({ uid: c.uid, product_id: c.rewardEntitlement.productId, order_id: c.rewardEntitlement.ref, granted_at: c.at });
+    }
+    this.accounts.set(c.uid, { uid: c.uid, state: c.state, version: (cur?.version ?? 0) + 1, updated_at: c.at });
+    if (c.op) this.accountOps.push({ ...c.op });
+    for (const id of c.creditedGrants) {
+      const g = this.grantRows.find((x) => x.grant_id === id && x.uid === c.uid && !x.account_credited_at);
+      if (g) g.account_credited_at = c.at;
+    }
+    if (c.refundKey) {
+      const o = this.accountOps.find((x) => x.uid === c.uid && x.idem_key === c.refundKey && x.refunded_at === null);
+      if (o) o.refunded_at = c.at;
+    }
+    if (c.guestImport) this.imports.set(c.guestImport.deviceId, { uid: c.uid, diamonds: c.guestImport.diamonds, at: c.at });
+    return true;
+  }
+  readonly rate = new Map<string, number>();
+  readonly deletions = new Map<string, number>();
+  readonly seasons = new Map<number, { config_version: string }>();
+  readonly progress = new Map<string, number>();
+  readonly settlements: SettlementRow[] = [];
+  readonly claims: { uid: string; season: number; level: number; track: string; at: number }[] = [];
+  async ensureSeason(row: { season: number; config_version: string }): Promise<void> {
+    if (!this.seasons.has(row.season)) this.seasons.set(row.season, { config_version: row.config_version });
+  }
+  async mpPoints(uid: string, season: number): Promise<number> {
+    return this.progress.get(`${uid}@${season}`) ?? 0;
+  }
+  async mpClaims(uid: string, season: number): Promise<{ level: number; track: string }[]> {
+    return this.claims.filter((c) => c.uid === uid && c.season === season).map((c) => ({ level: c.level, track: c.track }));
+  }
+  async mpClaimSeasons(uid: string, level: number, track: string): Promise<number[]> {
+    return this.claims.filter((c) => c.uid === uid && c.level === level && c.track === track).map((c) => c.season);
+  }
+  async mpDayStats(uid: string, wibDay: number): Promise<{ counted: number; lastCountedAt: number | null }> {
+    const rows = this.settlements.filter((r) => r.uid === uid && r.points > 0);
+    return { counted: rows.filter((r) => r.wib_day === wibDay).length, lastCountedAt: rows.length ? Math.max(...rows.map((r) => r.at)) : null };
+  }
+  async getSettlement(uid: string, settlementId: string): Promise<SettlementRow | null> {
+    const r = this.settlements.find((x) => x.uid === uid && x.settlement_id === settlementId);
+    return r ? { ...r } : null;
+  }
+  async insertSettlement(row: SettlementRow): Promise<boolean> {
+    if (this.settlements.some((x) => x.uid === row.uid && x.settlement_id === row.settlement_id)) return false;
+    this.settlements.push({ ...row });
+    const k = `${row.uid}@${row.season}`;
+    if (row.points > 0) this.progress.set(k, (this.progress.get(k) ?? 0) + row.points);
+    return true;
+  }
+  async hitRateLimit(key: string, window: number): Promise<number> {
+    const k = `${key}@${window}`;
+    const n = (this.rate.get(k) ?? 0) + 1;
+    this.rate.set(k, n);
+    return n;
+  }
+  async deleteAccountData(uid: string, at: number): Promise<void> {
+    this.accounts.delete(uid);
+    for (let i = this.accountOps.length - 1; i >= 0; i--) if (this.accountOps[i]!.uid === uid) this.accountOps.splice(i, 1);
+    for (let i = this.ents.length - 1; i >= 0; i--) if (this.ents[i]!.uid === uid) this.ents.splice(i, 1);
+    for (const k of [...this.progress.keys()]) if (k.startsWith(`${uid}@`)) this.progress.delete(k);
+    for (let i = this.settlements.length - 1; i >= 0; i--) if (this.settlements[i]!.uid === uid) this.settlements.splice(i, 1);
+    for (let i = this.claims.length - 1; i >= 0; i--) if (this.claims[i]!.uid === uid) this.claims.splice(i, 1);
+    this.deletions.set(uid, at);
+  }
+}
+
+// ---------------------------------------------------------------- D1 (Cloudflare)
+
+/** Bagian API D1 yang dipakai (tanpa bergantung pada paket @cloudflare/workers-types). */
+export interface D1Stmt {
+  bind(...values: unknown[]): D1Stmt;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+  run(): Promise<{ meta: { changes: number } }>;
+}
+export interface D1Like {
+  prepare(sql: string): D1Stmt;
+  batch(stmts: D1Stmt[]): Promise<{ meta: { changes: number } }[]>;
+}
+
+export class D1Repo implements PaymentRepo {
+  constructor(private readonly db: D1Like) {}
+
+  async insertOrder(o: OrderRow): Promise<void> {
+    await this.db
+      .prepare(
+        `INSERT INTO payment_orders (order_id, uid, product_id, amount, status, mode, idem_key, qr_string, qr_url, gateway_tx_id, created_at, expires_at, paid_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(o.order_id, o.uid, o.product_id, o.amount, o.status, o.mode, o.idem_key, o.qr_string, o.qr_url, o.gateway_tx_id, o.created_at, o.expires_at, o.paid_at, o.updated_at)
+      .run();
+  }
+  getOrder(orderId: string): Promise<OrderRow | null> {
+    return this.db.prepare('SELECT * FROM payment_orders WHERE order_id = ?').bind(orderId).first<OrderRow>();
+  }
+  findByIdem(uid: string, idemKey: string): Promise<OrderRow | null> {
+    return this.db.prepare('SELECT * FROM payment_orders WHERE uid = ? AND idem_key = ?').bind(uid, idemKey).first<OrderRow>();
+  }
+  async listOrders(uid: string, limit: number): Promise<OrderRow[]> {
+    return (await this.db.prepare('SELECT * FROM payment_orders WHERE uid = ? ORDER BY created_at DESC LIMIT ?').bind(uid, limit).all<OrderRow>()).results;
+  }
+  async setStatus(orderId: string, status: Exclude<OrderStatus, 'paid'>, at: number, gatewayTxId?: string | null): Promise<boolean> {
+    const r = await this.db
+      .prepare("UPDATE payment_orders SET status = ?, updated_at = ?, gateway_tx_id = COALESCE(?, gateway_tx_id) WHERE order_id = ? AND status != 'paid' AND status != ?")
+      .bind(status, at, gatewayTxId ?? null, orderId, status)
+      .run();
+    return r.meta.changes > 0;
+  }
+  async markPaidAndGrant(order: OrderRow, at: number, grant: { entitlement?: boolean; entitlementId?: string; diamonds?: number; grantId?: string }, gatewayTxId: string | null): Promise<boolean> {
+    // Satu batch = satu transaksi D1. Pernyataan pemberian hanya berlaku jika pesanan baru saja berubah
+    // menjadi lunas (paid_at = at), jadi webhook duplikat tidak memberi produk lagi.
+    const stmts: D1Stmt[] = [
+      this.db
+        .prepare("UPDATE payment_orders SET status = 'paid', paid_at = ?, updated_at = ?, gateway_tx_id = COALESCE(?, gateway_tx_id) WHERE order_id = ? AND status != 'paid'")
+        .bind(at, at, gatewayTxId, order.order_id),
+    ];
+    if (grant.entitlement) {
+      stmts.push(
+        this.db
+          .prepare("INSERT OR IGNORE INTO entitlements (uid, product_id, order_id, granted_at) SELECT uid, COALESCE(?, product_id), order_id, ? FROM payment_orders WHERE order_id = ? AND status = 'paid' AND paid_at = ?")
+          .bind(grant.entitlementId ?? null, at, order.order_id, at),
+      );
+    }
+    if (grant.diamonds && grant.grantId) {
+      stmts.push(
+        this.db
+          .prepare("INSERT OR IGNORE INTO diamond_grants (grant_id, uid, product_id, order_id, diamonds, granted_at) SELECT ?, uid, product_id, order_id, ?, ? FROM payment_orders WHERE order_id = ? AND status = 'paid' AND paid_at = ?")
+          .bind(grant.grantId, grant.diamonds, at, order.order_id, at),
+      );
+    }
+    const res = await this.db.batch(stmts);
+    return (res[0]?.meta.changes ?? 0) > 0;
+  }
+  async ownsProduct(uid: string, productId: string): Promise<boolean> {
+    return (await this.db.prepare('SELECT 1 AS x FROM entitlements WHERE uid = ? AND product_id = ?').bind(uid, productId).first()) !== null;
+  }
+  async entitlements(uid: string): Promise<EntitlementRow[]> {
+    return (await this.db.prepare('SELECT * FROM entitlements WHERE uid = ?').bind(uid).all<EntitlementRow>()).results;
+  }
+  async grants(uid: string): Promise<GrantRow[]> {
+    return (await this.db.prepare('SELECT * FROM diamond_grants WHERE uid = ? ORDER BY granted_at').bind(uid).all<GrantRow>()).results;
+  }
+  async claimGrant(grantId: string, uid: string, device: string, at: number): Promise<'ok' | 'claimed' | 'missing'> {
+    const r = await this.db.prepare('UPDATE diamond_grants SET claimed_at = ?, claim_device = ? WHERE grant_id = ? AND uid = ? AND claimed_at IS NULL').bind(at, device, grantId, uid).run();
+    if (r.meta.changes > 0) return 'ok';
+    const exists = await this.db.prepare('SELECT 1 AS x FROM diamond_grants WHERE grant_id = ? AND uid = ?').bind(grantId, uid).first();
+    return exists ? 'claimed' : 'missing';
+  }
+  async logEvent(e: { orderId: string; status: string; valid: boolean; at: number; note: string }): Promise<void> {
+    await this.db.prepare('INSERT INTO payment_events (order_id, status, valid, received_at, note) VALUES (?, ?, ?, ?, ?)').bind(e.orderId, e.status, e.valid ? 1 : 0, e.at, e.note.slice(0, 500)).run();
+  }  async findOpenOrder(uid: string, productId: string, now: number): Promise<OrderRow | null> {
+    return this.db
+      .prepare("SELECT * FROM payment_orders WHERE uid = ? AND product_id = ? AND status = 'pending' AND expires_at > ? ORDER BY created_at DESC LIMIT 1")
+      .bind(uid, productId, now)
+      .first<OrderRow>();
+  }
+  loadAccount(uid: string): Promise<AccountRow | null> {
+    return this.db.prepare('SELECT uid, state, version, updated_at FROM premium_accounts WHERE uid = ?').bind(uid).first<AccountRow>();
+  }
+  async uncreditedGrants(uid: string): Promise<GrantRow[]> {
+    return (await this.db.prepare('SELECT * FROM diamond_grants WHERE uid = ? AND account_credited_at IS NULL ORDER BY granted_at').bind(uid).all<GrantRow>()).results;
+  }
+  getAccountOp(uid: string, idemKey: string): Promise<AccountOpRow | null> {
+    return this.db.prepare('SELECT * FROM account_ops WHERE uid = ? AND idem_key = ?').bind(uid, idemKey).first<AccountOpRow>();
+  }
+  async guestImportOf(deviceId: string): Promise<string | null> {
+    return (await this.db.prepare('SELECT uid FROM guest_imports WHERE device_id = ?').bind(deviceId).first<{ uid: string }>())?.uid ?? null;
+  }
+  async commitAccount(c: AccountCommit): Promise<boolean> {
+    // Satu batch = satu transaksi D1. Pernyataan pertama menulis dompet HANYA jika versinya masih sama, dan
+    // memasang `stamp` acak. Pernyataan berikutnya hanya berlaku jika stamp itu ada, jadi kalau dompet ditulis
+    // perangkat lain lebih dulu, tidak ada satu pun yang berubah dan pemanggil mengulang dari awal.
+    const stamp = crypto.randomUUID();
+    const mine = 'EXISTS (SELECT 1 FROM premium_accounts WHERE uid = ? AND stamp = ?)';
+    const stmts: D1Stmt[] = [
+      c.prevVersion === null
+        ? this.db.prepare('INSERT INTO premium_accounts (uid, state, version, stamp, updated_at) VALUES (?, ?, 1, ?, ?) ON CONFLICT(uid) DO NOTHING').bind(c.uid, c.state, stamp, c.at)
+        : this.db.prepare('UPDATE premium_accounts SET state = ?, version = version + 1, stamp = ?, updated_at = ? WHERE uid = ? AND version = ?').bind(c.state, stamp, c.at, c.uid, c.prevVersion),
+    ];
+    if (c.op) {
+      stmts.push(
+        this.db
+          .prepare(`INSERT INTO account_ops (uid, idem_key, op, outcome, at, refunded_at) SELECT ?, ?, ?, ?, ?, NULL WHERE ${mine}`)
+          .bind(c.op.uid, c.op.idem_key, c.op.op, c.op.outcome, c.op.at, c.uid, stamp),
+      );
+    }
+    for (const id of c.creditedGrants) {
+      stmts.push(this.db.prepare(`UPDATE diamond_grants SET account_credited_at = ? WHERE grant_id = ? AND uid = ? AND account_credited_at IS NULL AND ${mine}`).bind(c.at, id, c.uid, c.uid, stamp));
+    }
+    if (c.refundKey) {
+      stmts.push(this.db.prepare(`UPDATE account_ops SET refunded_at = ? WHERE uid = ? AND idem_key = ? AND refunded_at IS NULL AND ${mine}`).bind(c.at, c.uid, c.refundKey, c.uid, stamp));
+    }
+    if (c.guestImport) {
+      stmts.push(this.db.prepare(`INSERT INTO guest_imports (device_id, uid, diamonds, at) SELECT ?, ?, ?, ? WHERE ${mine}`).bind(c.guestImport.deviceId, c.uid, c.guestImport.diamonds, c.at, c.uid, stamp));
+    }
+    if (c.mpClaim) {
+      // Kunci utama (uid, season, level, track): klaim ganda membatalkan SELURUH batch (dompet tidak berubah).
+      stmts.push(
+        this.db
+          .prepare(`INSERT INTO mp_claims (uid, season, level, track, idem_key, at) SELECT ?, ?, ?, ?, ?, ? WHERE ${mine}`)
+          .bind(c.uid, c.mpClaim.season, c.mpClaim.level, c.mpClaim.track, c.mpClaim.idemKey, c.at, c.uid, stamp),
+      );
+    }
+    if (c.rewardEntitlement) {
+      stmts.push(
+        this.db
+          .prepare(`INSERT OR IGNORE INTO entitlements (uid, product_id, order_id, granted_at) SELECT ?, ?, ?, ? WHERE ${mine}`)
+          .bind(c.uid, c.rewardEntitlement.productId, c.rewardEntitlement.ref, c.at, c.uid, stamp),
+      );
+    }
+    try {
+      const res = await this.db.batch(stmts);
+      return (res[0]?.meta.changes ?? 0) > 0;
+    } catch (e) {
+      // Kunci unik bentrok (permintaan sama dikirim bersamaan): seluruh batch dibatalkan D1 → ulangi.
+      if (String(e).includes('UNIQUE') || String(e).includes('constraint')) return false;
+      throw e;
+    }
+  }
+
+  async hitRateLimit(key: string, window: number): Promise<number> {
+    const row = await this.db
+      .prepare('INSERT INTO rate_limits (key, win, count) VALUES (?, ?, 1) ON CONFLICT(key, win) DO UPDATE SET count = count + 1 RETURNING count')
+      .bind(key, window)
+      .first<{ count: number }>();
+    // Bersihkan jendela lama sesekali (±1% permintaan) supaya tabel tidak tumbuh terus.
+    if (Math.random() < 0.01) await this.db.prepare('DELETE FROM rate_limits WHERE win < ?').bind(window - 5).run();
+    return row?.count ?? 1;
+  }
+  async deleteAccountData(uid: string, at: number): Promise<void> {
+    await this.db.batch([
+      this.db.prepare('DELETE FROM premium_accounts WHERE uid = ?').bind(uid),
+      this.db.prepare('DELETE FROM account_ops WHERE uid = ?').bind(uid),
+      this.db.prepare('DELETE FROM entitlements WHERE uid = ?').bind(uid),
+      this.db.prepare('DELETE FROM mp_progress WHERE uid = ?').bind(uid),
+      this.db.prepare('DELETE FROM mp_settlements WHERE uid = ?').bind(uid),
+      this.db.prepare('DELETE FROM mp_claims WHERE uid = ?').bind(uid),
+      this.db.prepare('INSERT INTO account_deletions (uid, deleted_at) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET deleted_at = excluded.deleted_at').bind(uid, at),
+    ]);
+  }
+
+  async ensureSeason(row: { season: number; starts_at: number; ends_at: number; claim_until: number; config_version: string; created_at: number }): Promise<void> {
+    await this.db
+      .prepare('INSERT OR IGNORE INTO mp_seasons (season, starts_at, ends_at, claim_until, config_version, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(row.season, row.starts_at, row.ends_at, row.claim_until, row.config_version, row.created_at)
+      .run();
+  }
+  async mpPoints(uid: string, season: number): Promise<number> {
+    return (await this.db.prepare('SELECT points FROM mp_progress WHERE uid = ? AND season = ?').bind(uid, season).first<{ points: number }>())?.points ?? 0;
+  }
+  async mpClaims(uid: string, season: number): Promise<{ level: number; track: string }[]> {
+    return (await this.db.prepare('SELECT level, track FROM mp_claims WHERE uid = ? AND season = ?').bind(uid, season).all<{ level: number; track: string }>()).results;
+  }
+  async mpClaimSeasons(uid: string, level: number, track: string): Promise<number[]> {
+    return (await this.db.prepare('SELECT season FROM mp_claims WHERE uid = ? AND level = ? AND track = ? ORDER BY season').bind(uid, level, track).all<{ season: number }>()).results.map((r) => r.season);
+  }
+  async mpDayStats(uid: string, wibDay: number): Promise<{ counted: number; lastCountedAt: number | null }> {
+    const row = await this.db
+      .prepare('SELECT (SELECT COUNT(*) FROM mp_settlements WHERE uid = ? AND wib_day = ? AND points > 0) AS counted, (SELECT MAX(at) FROM mp_settlements WHERE uid = ? AND points > 0) AS last')
+      .bind(uid, wibDay, uid)
+      .first<{ counted: number; last: number | null }>();
+    return { counted: row?.counted ?? 0, lastCountedAt: row?.last ?? null };
+  }
+  getSettlement(uid: string, settlementId: string): Promise<SettlementRow | null> {
+    return this.db.prepare('SELECT uid, settlement_id, season, wib_day, game_day, revenue, net_profit, satisfaction, points, status, at FROM mp_settlements WHERE uid = ? AND settlement_id = ?').bind(uid, settlementId).first<SettlementRow>();
+  }
+  async insertSettlement(r: SettlementRow): Promise<boolean> {
+    // Satu batch: catat penutupan hari (kunci unik uid+settlement_id) lalu tambah poin HANYA jika baris dengan
+    // stamp ini baru saja masuk. Dikirim dua kali → INSERT diabaikan, poin tidak bertambah.
+    const stamp = crypto.randomUUID();
+    const res = await this.db.batch([
+      this.db
+        .prepare('INSERT OR IGNORE INTO mp_settlements (uid, settlement_id, season, wib_day, game_day, revenue, net_profit, satisfaction, points, status, stamp, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(r.uid, r.settlement_id, r.season, r.wib_day, r.game_day, r.revenue, r.net_profit, r.satisfaction, r.points, r.status, stamp, r.at),
+      this.db
+        .prepare(
+          'INSERT INTO mp_progress (uid, season, points, updated_at) SELECT ?, ?, ?, ? WHERE ? > 0 AND EXISTS (SELECT 1 FROM mp_settlements WHERE uid = ? AND settlement_id = ? AND stamp = ?) ON CONFLICT(uid, season) DO UPDATE SET points = points + excluded.points, updated_at = excluded.updated_at',
+        )
+        .bind(r.uid, r.season, r.points, r.at, r.points, r.uid, r.settlement_id, stamp),
+    ]);
+    return (res[0]?.meta.changes ?? 0) > 0;
+  }
+}

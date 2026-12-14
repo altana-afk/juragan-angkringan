@@ -1,3 +1,4 @@
+import { PRODUCTS } from '../config/premiumConfig';
 import type { GameContext } from '../core/GameContext';
 import { WEATHER_KINDS, type GameState, type WeatherKind } from '../core/GameState';
 import { ALLIES, allyOfKind } from '../data/challenges';
@@ -210,6 +211,19 @@ export function openDebugPanel(ui: UIManager, ctx: GameContext, hooks: DebugHook
           button(tr('Hapus pencapaian'), () => edit('capai', (d) => (d.achievements = {}))),
         ],
       }),
+    ),
+    section(
+      tr('Premium (uji)'),
+      import.meta.env.DEV
+        ? el('div', {
+            className: 'debug-actions',
+            children: [
+              button(tr('+100 diamond'), () => ctx.premium.devDiamonds(100)),
+              button(tr('Beri Angkringan Pass'), () => void ctx.premium.devGrant('angkringan_pass')),
+              button(tr('Beri semua tema'), () => PRODUCTS.filter((p) => p.kind === 'theme').forEach((p) => ctx.premium.devGrant(p.id))),
+            ],
+          })
+        : el('p', { className: 'debug-note', text: tr('Produk premium uji hanya tersedia saat npm run dev (tidak ada di build rilis).') }),
     ),
   ];
 

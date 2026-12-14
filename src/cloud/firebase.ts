@@ -16,9 +16,11 @@ import {
   signInWithRedirect,
   getRedirectResult,
   signOut,
+  deleteUser,
   type User,
 } from 'firebase/auth';
-import { collection, doc, getCountFromServer, getDoc, getDocsFromServer, getFirestore, limit, orderBy, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, doc, getCountFromServer, getDoc, getDocFromServer, getDocsFromServer, getFirestore, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';
+import { RevisionConflict, revOf } from './syncState';
 import { FIREBASE_CONFIG } from './config';
 import { tr } from '../i18n/i18n';
 
@@ -94,15 +96,35 @@ export interface CloudSaveDoc {
   version: string;
   /** SHA-256(SALT + text), dicek aturan Firestore. */
   sig: string;
+  /**
+   * Revisi (0.27.0): naik tepat 1 setiap tulisan. Aturan Firestore menolak tulisan yang tidak +1, jadi dua
+   * perangkat tidak bisa saling menimpa. Dokumen lama tanpa revisi dibaca sebagai revisi 0.
+   */
+  rev?: number;
+  /** Perangkat yang terakhir menulis (ID acak perangkat, untuk informasi konflik). */
+  device?: string;
 }
 
+/** Baca save akun langsung dari server (bukan cache), supaya revisi yang dibandingkan selalu yang terbaru. */
 export async function downloadSave(uid: string): Promise<CloudSaveDoc | null> {
-  const snap = await getDoc(doc(db, 'saves', uid));
+  const snap = await getDocFromServer(doc(db, 'saves', uid));
   return snap.exists() ? (snap.data() as CloudSaveDoc) : null;
 }
 
-export async function uploadSave(uid: string, data: CloudSaveDoc): Promise<void> {
-  await setDoc(doc(db, 'saves', uid), { ...data, updatedAt: serverTimestamp() });
+/**
+ * Tulis save akun HANYA jika revisi di akun masih `baseRev` (transaksi Firestore). Jika perangkat lain sudah
+ * menulis lebih dulu, tidak ada yang ditulis dan RevisionConflict dilempar. Mengembalikan revisi baru.
+ */
+export async function commitSave(uid: string, data: Omit<CloudSaveDoc, 'rev'>, baseRev: number): Promise<number> {
+  const ref = doc(db, 'saves', uid);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const current = snap.exists() ? revOf(snap.data() as CloudSaveDoc) : 0;
+    if (current !== baseRev) throw new RevisionConflict(current);
+    const rev = baseRev + 1;
+    tx.set(ref, { ...data, rev, updatedAt: serverTimestamp() });
+    return rev;
+  });
 }
 
 // ---------- Leaderboard: scores/{uid} ----------
@@ -169,6 +191,26 @@ export async function claimUsername(uid: string, username: string, previous: str
   await batch.commit();
 }
 
+/**
+ * Hapus data permainan akun di Firestore: save, rekor leaderboard, profil publik, dan kunci username.
+ * Aturan Firestore hanya mengizinkan pemilik akun menghapus datanya sendiri.
+ */
+export async function deleteUserData(uid: string, username: string | null): Promise<void> {
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'saves', uid));
+  batch.delete(doc(db, 'scores', uid));
+  batch.delete(doc(db, 'users', uid));
+  if (username) batch.delete(doc(db, 'usernames', username.toLowerCase()));
+  await batch.commit();
+}
+
+/** Hapus akun login (Firebase Auth). Bisa gagal `auth/requires-recent-login` bila sesi sudah lama. */
+export async function deleteAuthUser(): Promise<void> {
+  await ready;
+  if (!auth.currentUser) throw Object.assign(new Error('no user'), { code: 'auth/no-current-user' });
+  await deleteUser(auth.currentUser);
+}
+
 /** Pesan error Firebase dalam bahasa pemain. */
 export function authErrorMessage(error: unknown): string {
   const code = (error as { code?: string })?.code ?? '';
@@ -186,6 +228,8 @@ export function authErrorMessage(error: unknown): string {
     'auth/cancelled-popup-request': tr('Jendela login ditutup sebelum selesai.'),
     'auth/popup-blocked': tr('Popup login diblokir browser. Izinkan popup lalu coba lagi.'),
     'auth/network-request-failed': tr('Tidak ada koneksi internet.'),
+    'auth/requires-recent-login': tr('Demi keamanan, keluar lalu masuk lagi ke akun ini, kemudian ulangi.'),
+    'save/conflict': tr('Save di akun sudah diubah perangkat lain.'),
     'auth/unauthorized-domain': tr('Alamat situs ini belum diizinkan di Firebase (Authorized domains).'),
     'permission-denied': tr('Akses ke penyimpanan akun ditolak (cek aturan Firestore).'),
     unavailable: tr('Server penyimpanan tidak bisa dihubungi. Coba lagi nanti.'),

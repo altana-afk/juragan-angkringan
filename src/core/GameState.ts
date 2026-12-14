@@ -5,6 +5,7 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { CATALOG, type Catalog } from '../data/catalog';
 import type { ChoiceId, EndingId, RelationStage } from '../data/story';
 import type { WagePlanId } from '../data/branches';
+import { BOOSTER_PASS_KINDS, type BoosterPassKind, type VoucherKind } from '../config/premiumConfig';
 
 export type WeatherKind = 'cerah' | 'berawan' | 'hujan' | 'panas';
 
@@ -92,6 +93,13 @@ export interface DayLedger {
   moveCost: number;
   /** Uang keamanan yang dibayar ke ormas hari ini (0.18.0). Tidak ada di catatan lama. */
   securityCost?: number;
+  /**
+   * Bonus pendapatan Angkringan Pass & booster dari penjualan menu toko utama + online (0.26.0).
+   * Terpisah dari `revenue` (nilai penjualan) supaya laporan tetap akurat dan bonus tidak terhitung dua kali.
+   */
+  premiumBonus?: number;
+  /** Uang kas dari diamond, hadiah harian/tutorial, Lucky Box (0.26.0). Di luar laba usaha (seperti deposito cair). */
+  premiumCash?: number;
 }
 
 /** Event acak hari ini (beserta pesanan borongan jika ada). */
@@ -129,6 +137,8 @@ export interface BankState {
   totalInterestPaid: number;
   depositsMatured: number;
   loansRepaid: number;
+  /** Pinjaman yang dihapus dengan Debt Eraser (0.26.0). Tidak dihitung "lunas" untuk pencapaian. */
+  loansErased?: number;
 }
 
 /** Laporan keuangan & operasional satu hari (dibuat saat tutup). */
@@ -186,6 +196,10 @@ export interface DayReport {
   branches?: BranchDayReport[] | null;
   /** Tantangan kampung hari itu (0.18.0). */
   challenges?: ChallengeDayReport | null;
+  /** Bonus pendapatan Pass & booster toko utama + online (0.26.0), sudah termasuk di netProfit. */
+  premiumBonus?: number;
+  /** Uang dari diamond & hadiah (0.26.0), TIDAK termasuk di netProfit. */
+  premiumCash?: number;
 }
 
 // ---------- Pesanan online (0.13.0) ----------
@@ -339,6 +353,8 @@ export interface BranchDayReport {
   wasted: Record<string, number>;
   /** Porsi yang terkirim lewat pesanan online (sudah termasuk di `sold`). */
   online?: Record<string, number>;
+  /** Bonus pendapatan Pass & booster cabang ini (0.26.0), sudah termasuk di `net`. */
+  premiumBonus?: number;
 }
 
 export interface BranchesState {
@@ -481,6 +497,11 @@ export interface GameSettings {
 export interface GameState {
   /** Save pernah diubah di luar game (segel tidak cocok) — tidak boleh masuk leaderboard. */
   tampered?: boolean;
+  /**
+   * ID acak satu permainan (0.27.0, save v17). Dibuat saat "Mulai baru" dan tidak pernah berubah, jadi
+   * "Hari 5" permainan ini bisa dibedakan dari "Hari 5" permainan lain (dipakai ID penutupan hari Monthly Pass).
+   */
+  runId: string;
   player: PlayerState;
   calendar: CalendarState;
   weather: WeatherKind;
@@ -526,6 +547,107 @@ export interface GameState {
   npcSocial: NpcSocialState;
   /** Side story "Angkringan Terakhir: Gardi Widjaya" (0.25.0, save v15). Tanpa efek ekonomi. */
   gardi: GardiStoryState;
+  /** Efek premium di save ini (0.26.0, save v16): status Pass, klaim bonus stok harian, booster aktif. */
+  premium: PremiumSaveState;
+}
+
+// ---------- Premium (0.26.0) ----------
+
+export interface PremiumBooster {
+  kind: 'customer' | 'revenue';
+  /** Tambahan (0,25 = +25%). */
+  bonus: number;
+  fromDay: number;
+  /** Hari game terakhir efek berlaku. */
+  untilDay: number;
+}
+
+/**
+ * Bagian premium di dalam save. Saldo diamond, kepemilikan produk, hadiah harian, dan riwayat pembayaran
+ * TIDAK disimpan di sini, melainkan di profil perangkat (src/premium/ProfileStore.ts) supaya tidak hilang
+ * saat mulai permainan baru dan tidak bisa diklaim ulang dengan save baru.
+ */
+export interface PremiumSaveState {
+  /**
+   * Salinan status Angkringan Pass. Selalu ditimpa dari profil saat save dimuat & saat Pass diterima,
+   * jadi mengubah angka ini di save tidak memberi Pass.
+   */
+  passActive: boolean;
+  /** Hari game terakhir bonus stok Pass angkringan utama diberikan (0 = belum pernah). */
+  passStockDay: number;
+  /** Slot cabang → hari game terakhir bonus stok Pass cabang diberikan. */
+  branchStockDays: Record<number, number>;
+  boosters: PremiumBooster[];
+  /**
+   * Kunci operasi dompet akun yang efeknya sudah diterapkan ke save ini (0.26.1, maks. 40 terakhir).
+   * Menjamin efek (mis. uang kas dari tukar diamond) diterapkan tepat sekali walau game ditutup di tengah jalan.
+   */
+  appliedOps: string[];
+  /** Tutorial selesai saat dompet akun offline: hadiahnya diberikan saat terhubung (lalu dihapus). */
+  tutorialRewardDue?: boolean;
+  /**
+   * Salinan Booster Pass PERMANEN yang dimiliki (0.27.0). Seperti passActive: selalu ditimpa dari akun saat save
+   * dimuat & saat kepemilikan berubah, jadi mengedit save tidak memberi booster.
+   */
+  perms: BoosterPassKind[];
+  /**
+   * Booster Pass SEMENTARA yang berlaku pada hari game `day` (0.27.0). Dihitung dari dompet (waktu nyata) saat hari
+   * game dimulai dan saat booster dibeli. Booster yang habis di tengah hari game tetap berlaku sampai hari game itu
+   * selesai (laporan konsisten); booster baru langsung ditambahkan. Selalu dihitung ulang dari dompet.
+   */
+  dayBoosters: { day: number; kinds: BoosterPassKind[] };
+  /** Sumber bonus stok (selain Pass) → hari game terakhir bonusnya diberikan (claim ledger, 0.27.0). */
+  stockDays: Record<string, number>;
+  /** Voucher yang sudah dikeluarkan dari dompet dan siap dipakai (0.27.0). */
+  vouchers: Record<VoucherKind, number>;
+}
+
+export const APPLIED_OPS_LIMIT = 40;
+
+export function createPremiumSaveState(): PremiumSaveState {
+  return { passActive: false, passStockDay: 0, branchStockDays: {}, boosters: [], appliedOps: [], perms: [], dayBoosters: { day: 0, kinds: [] }, stockDays: {}, vouchers: { upgrade: 0, branch: 0 } };
+}
+
+/** Rapikan bagian premium dari save (data hilang/rusak → nilai aman). */
+export function sanitizePremiumSave(raw: unknown): PremiumSaveState {
+  const base = createPremiumSaveState();
+  if (typeof raw !== 'object' || raw === null) return base;
+  const r = raw as Partial<Record<keyof PremiumSaveState, unknown>>;
+  const int = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 0);
+  const branchStockDays: Record<number, number> = {};
+  if (typeof r.branchStockDays === 'object' && r.branchStockDays !== null) {
+    for (const [slot, day] of Object.entries(r.branchStockDays as Record<string, unknown>)) if (Number.isInteger(Number(slot)) && int(day)) branchStockDays[Number(slot)] = int(day);
+  }
+  const boosters: PremiumBooster[] = [];
+  if (Array.isArray(r.boosters)) {
+    for (const b of r.boosters as Partial<PremiumBooster>[]) {
+      if (!b || (b.kind !== 'customer' && b.kind !== 'revenue')) continue;
+      if (typeof b.bonus !== 'number' || !(b.bonus > 0 && b.bonus <= 1)) continue;
+      if (!int(b.fromDay) || !int(b.untilDay) || b.untilDay! < b.fromDay!) continue;
+      boosters.push({ kind: b.kind, bonus: b.bonus, fromDay: b.fromDay!, untilDay: b.untilDay! });
+    }
+  }
+  const appliedOps = Array.isArray(r.appliedOps) ? (r.appliedOps as unknown[]).filter((k): k is string => typeof k === 'string' && k.length <= 64).slice(-APPLIED_OPS_LIMIT) : [];
+  const kinds = (v: unknown): BoosterPassKind[] => (Array.isArray(v) ? [...new Set(v.filter((k): k is BoosterPassKind => (BOOSTER_PASS_KINDS as readonly unknown[]).includes(k)))] : []);
+  const db = (typeof r.dayBoosters === 'object' && r.dayBoosters !== null ? r.dayBoosters : {}) as { day?: unknown; kinds?: unknown };
+  const stockDays: Record<string, number> = {};
+  if (typeof r.stockDays === 'object' && r.stockDays !== null) {
+    for (const [k, day] of Object.entries(r.stockDays as Record<string, unknown>)) if (/^[a-z_]{2,32}$/.test(k) && int(day)) stockDays[k] = int(day);
+  }
+  const v = (typeof r.vouchers === 'object' && r.vouchers !== null ? r.vouchers : {}) as Record<string, unknown>;
+  const nonneg = (x: unknown): number => (typeof x === 'number' && Number.isInteger(x) && x >= 0 ? Math.min(x, 99) : 0);
+  return {
+    passActive: r.passActive === true,
+    passStockDay: int(r.passStockDay),
+    branchStockDays,
+    boosters,
+    appliedOps,
+    ...(r.tutorialRewardDue === true ? { tutorialRewardDue: true } : {}),
+    perms: kinds(r.perms),
+    dayBoosters: { day: int(db.day), kinds: kinds(db.kinds) },
+    stockDays,
+    vouchers: { upgrade: nonneg(v.upgrade), branch: nonneg(v.branch) },
+  };
 }
 
 /**
@@ -668,8 +790,27 @@ export function createEmptyLedger(day: number): DayLedger {
   };
 }
 
+const RUN_ID_RE = /^[A-Za-z0-9_-]{8,40}$/;
+
+/** ID permainan baru (acak, 22 karakter). */
+export function newRunId(): string {
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') crypto.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  let out = '';
+  for (let i = 0; i < 22; i++) out += abc[(bytes[i % 16]! + i * 7) % 64];
+  return out;
+}
+
+/** ID permainan dari save: dipakai bila valid, selain itu dibuat baru. */
+export function sanitizeRunId(raw: unknown): string {
+  return typeof raw === 'string' && RUN_ID_RE.test(raw) ? raw : newRunId();
+}
+
 export function createInitialState(catalog: Catalog = CATALOG): GameState {
   return {
+    runId: newRunId(),
     player: {
       money: ECONOMY_CONFIG.startingMoney,
       popularity: BALANCE_CONFIG.startingPopularity,
@@ -705,6 +846,7 @@ export function createInitialState(catalog: Catalog = CATALOG): GameState {
     challenges: createChallengeState(),
     npcSocial: createNpcSocialState(),
     gardi: createGardiState(),
+    premium: createPremiumSaveState(),
   };
 }
 
@@ -773,6 +915,10 @@ export function validateState(state: GameState, catalog: Catalog = CATALOG): voi
   if (!g || typeof g.actDays !== 'object' || typeof g.clues !== 'object') throw new Error('Data cerita Gardi hilang');
   if (!Number.isInteger(g.act) || g.act < 0 || g.act > 5 || !Number.isInteger(g.unlockedDay) || !Number.isInteger(g.lastSceneDay)) throw new Error('Progres cerita Gardi tidak valid');
   if (g.done !== (g.act >= 5)) throw new Error('Status selesai cerita Gardi tidak cocok');
+  if (typeof state.runId !== 'string' || !RUN_ID_RE.test(state.runId)) throw new Error('ID permainan tidak valid');
+  const pm = state.premium;
+  if (!pm || typeof pm.passActive !== 'boolean' || !Number.isInteger(pm.passStockDay) || pm.passStockDay < 0 || !Array.isArray(pm.boosters) || typeof pm.branchStockDays !== 'object') throw new Error('Data premium tidak valid');
+  for (const b of pm.boosters) if (!(b.bonus > 0) || b.untilDay < b.fromDay) throw new Error('Booster tidak valid');
   for (const [id, r] of Object.entries(state.story.relations)) {
     if (!Number.isFinite(r.points) || r.points < 0 || ![0, 1, 2, 3].includes(r.stage)) throw new Error(`Hubungan ${id} tidak valid`);
   }

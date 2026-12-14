@@ -1,0 +1,70 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mp-server-local",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--prefix",
+        "server/multiplayer",
+        "wrangler",
+        "dev",
+        "--config",
+        "server/multiplayer/wrangler.toml",
+        "--port",
+        "8787",
+        "--var",
+        "ADMIN_UIDS:dev_admin",
+        "--var",
+        "ALLOWED_ORIGINS:http://localhost:5182,http://localhost:5183",
+        "--var",
+        "SP_BOT_SECRET:ssssssssssssssssssssssssssssssssssssssss"
+      ],
+      "port": 8787
+    },
+    {
+      "name": "mp-admin-local",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--config",
+        "vite.mpadmin.config.ts"
+      ],
+      "env": {
+        "VITE_MP_API_URL": "http://localhost:8787",
+        "VITE_MP_DEV_AUTH": "1"
+      },
+      "port": 5182
+    },
+    {
+      "name": "mp-server-node",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "server/multiplayer",
+        "run",
+        "dev:node"
+      ],
+      "env": {
+        "ADMIN_UIDS": "dev_admin",
+        "BACKUP_DIR": "C:/Users/pranggamc/AppData/Local/Temp/claude/s/234585811226/scratchpad/bk",
+        "ALLOWED_ORIGINS": "http://localhost:5182,http://localhost:5183"
+      },
+      "port": 8789
+    },
+    {
+      "name": "mp-admin-node",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--config",
+        "vite.mpadmin.config.ts"
+      ],
+      "env": {
+        "VITE_MP_API_URL": "http://localhost:8789",
+        "VITE_MP_DEV_AUTH": "1"
+      },
+      "port": 5182
+    }
+  ]
+}

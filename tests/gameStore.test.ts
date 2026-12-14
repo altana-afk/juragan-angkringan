@@ -47,7 +47,11 @@ describe('GameStore', () => {
     expect(() => store.update('x', (d) => void (d.player.popularity = 120))).toThrow();
     expect(() => store.update('x', (d) => void (d.calendar.day = 0))).toThrow();
     expect(() => store.update('x', (d) => void (d.calendar.clockMinutes = -1))).toThrow();
-    expect(store.get()).toEqual(createInitialState());
+    // runId (0.27.0) acak per permainan, jadi dibandingkan tanpa runId; runId-nya sendiri tidak boleh berubah.
+    const runId = store.get().runId;
+    expect(() => store.update('x', (d) => void (d.runId = 'x'))).toThrow();
+    expect(store.get().runId).toBe(runId);
+    expect({ ...store.get(), runId: '' }).toEqual({ ...createInitialState(), runId: '' });
     expect(changes).toHaveLength(0);
   });
 
@@ -68,8 +72,11 @@ describe('GameStore', () => {
     store.update('uji', (d) => {
       d.calendar.day = 5;
     });
+    const oldRun = store.get().runId;
     store.reset();
-    expect(store.get()).toEqual(createInitialState());
+    expect({ ...store.get(), runId: '' }).toEqual({ ...createInitialState(), runId: '' });
+    // Mulai baru = permainan baru = ID permainan baru.
+    expect(store.get().runId).not.toBe(oldRun);
     expect(changes.at(-1)?.reason).toBe('new-game');
   });
 });

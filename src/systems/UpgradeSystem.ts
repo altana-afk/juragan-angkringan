@@ -3,6 +3,7 @@ import upgradesJsonEn from '../i18n/en/data/upgrades.json';
 import type { GameState } from '../core/GameState';
 import { formatRupiah } from '../utils/formatting';
 import { GameRuleError } from './rules';
+import { VOUCHERS } from '../config/premiumConfig';
 import { localizeData, tr } from '../i18n/i18n';
 
 // Teks data dalam bahasa aktif (tumpangan terjemahan Inggris di src/i18n/en/data/).
@@ -122,25 +123,41 @@ export function totalEffects(owned: readonly string[]): TotalEffects {
 
 export const effectsOf = (state: Readonly<GameState>): TotalEffects => totalEffects(state.upgrades);
 
+/** Potongan Voucher Upgrade untuk harga ini (0 bila tidak ada voucher). */
+export function upgradeVoucherDiscount(state: Readonly<GameState>, cost: number): number {
+  if ((state.premium?.vouchers?.upgrade ?? 0) <= 0) return 0;
+  return Math.min(VOUCHERS.upgrade.maxCash, Math.round(cost * VOUCHERS.upgrade.discount));
+}
+
+/** Harga upgrade yang dibayar (dengan Voucher Upgrade bila dipakai). */
+export function upgradePrice(state: Readonly<GameState>, u: UpgradeDef, useVoucher = false): number {
+  return u.cost - (useVoucher ? upgradeVoucherDiscount(state, u.cost) : 0);
+}
+
 /** Alasan upgrade belum bisa dibeli (kosong = bisa). */
-export function upgradeBlockers(state: Readonly<GameState>, u: UpgradeDef): string[] {
+export function upgradeBlockers(state: Readonly<GameState>, u: UpgradeDef, useVoucher = false): string[] {
   const reasons: string[] = [];
   if (state.upgrades.includes(u.id)) return [tr('Sudah dimiliki')];
   for (const r of u.requires.upgrades ?? []) if (!state.upgrades.includes(r)) reasons.push(tr('Butuh {name}', { name: upgradeById(r).name }));
   if (u.requires.popularity !== undefined && state.player.popularity < u.requires.popularity) reasons.push(tr('Popularitas ≥ {popularity}', { popularity: u.requires.popularity }));
   if (u.requires.day !== undefined && state.calendar.day < u.requires.day) reasons.push(tr('Mulai Hari {day}', { day: u.requires.day }));
-  if (state.player.money < u.cost) reasons.push(tr('Kurang {0}', { 0: formatRupiah(u.cost - state.player.money) }));
+  const price = upgradePrice(state, u, useVoucher);
+  if (state.player.money < price) reasons.push(tr('Kurang {0}', { 0: formatRupiah(price - state.player.money) }));
   return reasons;
 }
 
-export function buyUpgrade(draft: GameState, id: string): UpgradeDef {
+/** Beli upgrade. `useVoucher` = pakai satu Voucher Upgrade (hadiah Monthly Pass) untuk potongan harga. */
+export function buyUpgrade(draft: GameState, id: string, useVoucher = false): UpgradeDef {
   const u = upgradeById(id);
   if (draft.phase !== 'persiapan') throw new GameRuleError('wrong-phase', tr('Upgrade hanya bisa dibeli saat persiapan.'));
-  const blockers = upgradeBlockers(draft, u);
+  if (useVoucher && draft.premium.vouchers.upgrade <= 0) throw new GameRuleError('no-voucher', tr('Tidak punya Voucher Upgrade.'));
+  const blockers = upgradeBlockers(draft, u, useVoucher);
   if (blockers.length) throw new GameRuleError('upgrade-blocked', tr('{name}: {1}.', { name: u.name, 1: blockers.join(', ') }));
-  draft.player.money -= u.cost;
+  const price = upgradePrice(draft, u, useVoucher);
+  if (useVoucher) draft.premium.vouchers.upgrade -= 1;
+  draft.player.money -= price;
   draft.upgrades.push(u.id);
-  draft.ledger.upgradeCost += u.cost;
+  draft.ledger.upgradeCost += price;
   return u;
 }
 

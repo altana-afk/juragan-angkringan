@@ -89,7 +89,7 @@ export function closeDay(draft: GameState, catalog: Catalog): DayReport {
     promotionCost: l.promotionCost,
     operationalCost: l.operationalCost,
     netProfit:
-      l.revenue - l.purchaseTotal - l.promotionCost - l.operationalCost + l.bankIncome - l.loanCost - l.moveCost - (l.securityCost ?? 0) +
+      l.revenue - l.purchaseTotal - l.promotionCost - l.operationalCost + l.bankIncome - l.loanCost - l.moveCost - (l.securityCost ?? 0) + (l.premiumBonus ?? 0) +
       (online ? online.feesKept - online.commission - online.wage - (online.branchFees ?? 0) : 0) +
       branchNet,
     costOfSales: Math.round(l.costOfSales),
@@ -125,6 +125,8 @@ export function closeDay(draft: GameState, catalog: Catalog): DayReport {
     online,
     branches,
     challenges: challengeReport(draft),
+    ...(l.premiumBonus ? { premiumBonus: l.premiumBonus } : {}),
+    ...(l.premiumCash ? { premiumCash: l.premiumCash } : {}),
   };
   // Bangkrut: kas minus saat tutup 3 hari berturut-turut.
   draft.debtDays = draft.player.money < 0 ? draft.debtDays + 1 : 0;

@@ -3,6 +3,38 @@
  * `src/data/changelog.ts` (dicek oleh tests/i18n.test.ts). Tambah entri di sini setiap naik versi.
  */
 export const CHANGELOG_EN: Readonly<Record<string, { title: string; items: readonly string[] }>> = {
+  '0.27.0': {
+    title: 'Cloud save, Booster Pass & Monthly Pass',
+    items: [
+      'Safer cloud save: progress syncs with revision numbers, a backup is kept before anything is overwritten, and the sync status (Synced / Syncing / Waiting for connection / Failed) shows in the Account menu. Guests can still play without an account.',
+      'When you link an account that already has game data, the game asks before replacing the progress on this device.',
+      'You can delete your account from the Account menu. Payment records are kept as required.',
+      'New Booster Passes in the Diamond Shop: Income, Customers and Storage for 1 / 3 / 7 real-world days. Buying again adds time; effects do not double. Old game-day boosters become 1-day Booster Passes.',
+      'Permanent Booster Passes in the Premium Store > Angkringan Pass. All bonuses (Pass, permanent, temporary) add up from the base value.',
+      'Monthly Pass: 30-day seasons, 60 levels, a Free Track and a Paid Track. Points come from each finished game day based on revenue, profit and satisfaction. Requires an account.',
+      'New rewards: Premium Lucky Box, Exclusive Ingredient Pack, Upgrade Voucher, Branch Expansion Voucher, two exclusive themes and the Monthly Boss Badge.',
+    ],
+  },
+  '0.26.1': {
+    title: 'Diamonds saved to your account',
+    items: [
+      'Fix: purchased diamonds are now saved to your account, so the balance is the same on every device signed in to it. Before, diamonds only arrived on the device you bought them on.',
+      'Premium items, daily rewards, and the tutorial reward follow your account too. Daily rewards use server time and can be claimed once a day per account.',
+      'The first time you sign in on a device, the diamonds and items you collected as a guest are moved to your account once.',
+      'Spending account diamonds needs an internet connection. If the connection drops mid-transaction, the game checks again automatically and diamonds are never deducted twice.',
+      'An Angkringan Pass you bought is active on every device signed in to your account.',
+    ],
+  },
+  '0.26.0': {
+    title: 'Interactive tutorial, Diamonds & Daily Rewards',
+    items: [
+      'A new tutorial with Mbok Darmi: you actually pick a menu, shop, cook, sell, read the report, then meet Upgrades, Promotion, the Bank, Online orders, and Branches. The button to use is highlighted and your progress is saved. You can skip it and replay it from the Menu.',
+      'Diamonds: a new currency at the top right. Spend them in the Diamond Shop to exchange for cash, erase a bank loan (Debt Eraser), add stock to every menu item (Mass Food Stock), customer & income boosters, and Lucky Boxes.',
+      'Daily Rewards: claim one reward each day (resets at 00:00 WIB) in a 7-day cycle, with a special Lucky Box on day 7. Missing a day restarts your streak.',
+      'Premium Store: display themes (panel colours & lamp light), diamond packs, and the Angkringan Pass. Payment uses QRIS and only works once the payment server is set up.',
+      'The daily report now lists Pass/booster bonuses and reward money separately, so sales and profit stay the real numbers.',
+    ],
+  },
   '0.25.0': {
     title: 'Side story: The Last Angkringan',
     items: [

@@ -6,7 +6,7 @@ import { LOCATIONS, locationById } from '../data/locations';
 import { BRANCH_STATUS_LABEL, BRANCH_STATUS_TONE, branchNeedsAttention, branchStatus, branchStockTotal } from '../systems/BranchStatusSystem';
 import { contractFree, hireCost, staffPerformance, wageDue } from '../systems/BranchStaffSystem';
 import { shipFee } from '../systems/BranchSupplySystem';
-import { branchDemand, branchEvent, branchOperational, canOpenBranch, occupiedLocations } from '../systems/BranchSystem';
+import { branchDemand, branchEvent, branchOperational, branchVoucherDiscount, canOpenBranch, occupiedLocations } from '../systems/BranchSystem';
 import { totalQty } from '../systems/InventorySystem';
 import { isDrink, sortRecipesForMenu } from '../systems/RecipeSystem';
 import { salePriceOf } from '../systems/PricingSystem';
@@ -53,6 +53,17 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
     const s = ctx.store.get();
     const nodes = view.kind === 'list' ? listView(s) : view.kind === 'detail' ? detailView(s, view.slot) : locationView(s, view.slot);
     keepScroll(body, () => body.replaceChildren(...nodes.filter((n): n is HTMLElement => n !== null)));
+  };
+
+  /** Voucher Ekspansi Cabang (hadiah Monthly Pass): dipakai hanya bila dicentang. */
+  let useBranchVoucher = false;
+  const voucherToggle = (n: number): HTMLElement => {
+    const box = el('input', { attrs: { type: 'checkbox', ...(useBranchVoucher ? { checked: '' } : {}) } }) as HTMLInputElement;
+    box.onchange = () => {
+      useBranchVoucher = box.checked;
+      render();
+    };
+    return el('label', { className: 'voucher-toggle', children: [box, el('span', { text: tr('Pakai Voucher Ekspansi Cabang (punya {n}): potongan biaya buka cabang', { n }) })] });
   };
 
   // ---------- Daftar slot ----------
@@ -611,6 +622,7 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
           ? tr('Pilih lokasi baru untuk {name}. Popularitas cabang turun sebagian karena pelanggan tetap tertinggal.', { name: b.name })
           : tr('Pilih lokasi {0}. Satu lokasi hanya untuk satu angkringan yang buka.', { 0: def?.name ?? tr('cabang') }),
       }),
+      !b && s.premium.vouchers.branch > 0 ? voucherToggle(s.premium.vouchers.branch) : null,
       el('div', {
         className: 'branch-locations',
         children: LOCATIONS.map((loc) => {
@@ -620,7 +632,8 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
             ...(b ?? ({} as Branch)),
             mapId: loc.id,
           } as Branch);
-          const price = b ? loc.moveCost : (def?.openCost ?? 0);
+          const base = b ? loc.moveCost : (def?.openCost ?? 0);
+          const price = !b && useBranchVoucher ? base - branchVoucherDiscount(s, base) : base;
           const blocked = owner !== null || current;
           return el('article', {
             className: `guide-card branch-location${blocked ? ' is-dim' : ''}`,
@@ -664,9 +677,10 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
                         if (r.ok) go({ kind: 'detail', slot: b.slot });
                         return;
                       }
-                      const r = ctx.actions.openBranch(loc.id);
+                      const r = ctx.actions.openBranch(loc.id, useBranchVoucher);
                       notify(r);
                       if (r.ok) {
+                        useBranchVoucher = false;
                         go({ kind: 'detail', slot: r.value.slot });
                         if (!ctx.store.get().branches.flags.hint)
                           ctx.bus.emit('story:hint', {

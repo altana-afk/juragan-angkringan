@@ -20,7 +20,7 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "tools", "vite.config.ts", "vite.editor.config.ts", "vitest.config.ts"],
+  "include": ["src", "tests", "tools", "server/payments/src", "vite.config.ts", "vite.editor.config.ts", "vitest.config.ts"],
   // Diperiksa oleh typecheck server (server/multiplayer/tsconfig.node.json): butuh paket server.
   "exclude": ["tests/multiplayer/node-server.test.ts", "tests/multiplayer/bot-activity-node.test.ts", "tests/multiplayer/helpers/gbam-race-worker.ts"]
 }

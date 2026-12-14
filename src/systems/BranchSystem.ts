@@ -1,4 +1,5 @@
 import type { Branch, BranchDayReport, GameState } from '../core/GameState';
+import { revenueBonus } from '../premium/modifiers';
 import { BRANCH_RULES, BRANCH_SLOTS, branchUpgradeById, MAX_BRANCHES } from '../data/branches';
 import type { Catalog } from '../data/catalog';
 import { eventById } from '../data/events';
@@ -14,6 +15,7 @@ import { priceAppealFactor, salePriceOf } from './PricingSystem';
 import { GameRuleError } from './rules';
 import { effectsOf } from './UpgradeSystem';
 import { tr } from '../i18n/i18n';
+import { VOUCHERS } from '../config/premiumConfig';
 
 /** Lokasi yang ditempati angkringan yang sedang buka (toko utama + cabang buka), kecuali cabang `exceptSlot`. */
 export function occupiedLocations(state: Readonly<GameState>, exceptSlot: number | null = null): Map<string, string> {
@@ -35,7 +37,13 @@ export interface OpenCheck {
 }
 
 /** Syarat membuka cabang berikutnya: level usaha, kas, popularitas, slot & lokasi kosong. */
-export function canOpenBranch(state: Readonly<GameState>): OpenCheck {
+/** Potongan Voucher Ekspansi Cabang untuk biaya buka ini (0 bila tidak ada voucher). */
+export function branchVoucherDiscount(state: Readonly<GameState>, cost: number): number {
+  if ((state.premium?.vouchers?.branch ?? 0) <= 0) return 0;
+  return Math.min(VOUCHERS.branch.maxCash, Math.round(cost * VOUCHERS.branch.discount));
+}
+
+export function canOpenBranch(state: Readonly<GameState>, useVoucher = false): OpenCheck {
   const slot = state.branches.list.length;
   if (slot >= MAX_BRANCHES) return { ok: false, reasons: [tr('Sudah {MAX_BRANCHES} cabang (cabang yang ditutup tetap dihitung).', { MAX_BRANCHES })], cost: 0, slot: null };
   const def = BRANCH_SLOTS[slot]!;
@@ -43,21 +51,24 @@ export function canOpenBranch(state: Readonly<GameState>): OpenCheck {
   const level = effectsOf(state).businessLevel;
   if (level < def.minLevel) reasons.push(tr('Butuh level usaha {minLevel} (sekarang {level}).', { minLevel: def.minLevel, level }));
   if (state.player.popularity < def.minPopularity) reasons.push(tr('Butuh popularitas {minPopularity} (sekarang {popularity}).', { minPopularity: def.minPopularity, popularity: Math.floor(state.player.popularity) }));
-  if (state.player.money < def.openCost) reasons.push(tr('Butuh kas {openCost}.', { openCost: formatRupiah(def.openCost) }));
+  const cost = def.openCost - (useVoucher ? branchVoucherDiscount(state, def.openCost) : 0);
+  if (state.player.money < cost) reasons.push(tr('Butuh kas {openCost}.', { openCost: formatRupiah(cost) }));
   if (!freeLocations(state).length) reasons.push(tr('Semua lokasi sedang dipakai angkringan yang buka.'));
-  return { ok: reasons.length === 0, reasons, cost: def.openCost, slot };
+  return { ok: reasons.length === 0, reasons, cost, slot };
 }
 
-export function openBranch(draft: GameState, mapId: string): Branch {
+export function openBranch(draft: GameState, mapId: string, useVoucher = false): Branch {
   if (draft.phase !== 'persiapan') throw new GameRuleError('wrong-phase', tr('Cabang hanya bisa dibuka saat persiapan.'));
-  const check = canOpenBranch(draft);
+  if (useVoucher && draft.premium.vouchers.branch <= 0) throw new GameRuleError('no-voucher', tr('Tidak punya Voucher Ekspansi Cabang.'));
+  const check = canOpenBranch(draft, useVoucher);
   if (!check.ok || check.slot === null) throw new GameRuleError('branch-locked', check.reasons[0] ?? tr('Cabang belum bisa dibuka.'));
   const loc = locationById(mapId);
   const used = occupiedLocations(draft).get(loc.id);
   if (used) throw new GameRuleError('location-used', tr('{name} sedang dipakai {used}.', { name: loc.name, used }));
   const def = BRANCH_SLOTS[check.slot]!;
-  draft.player.money -= def.openCost;
-  draft.ledger.upgradeCost += def.openCost;
+  if (useVoucher) draft.premium.vouchers.branch -= 1;
+  draft.player.money -= check.cost;
+  draft.ledger.upgradeCost += check.cost;
   const day = draft.calendar.day;
   const b: Branch = {
     slot: def.slot,
@@ -217,7 +228,9 @@ export function closeBranches(draft: GameState, catalog: Catalog): BranchDayRepo
     for (const [id, v] of Object.entries(expired)) if (v.qty > 0) wasted[id] = v.qty;
 
     const operational = branchOperational(b);
-    draft.player.money += revenue - shrink - operational;
+    // Bonus Pass/booster dari nilai penjualan cabang (sebelum selisih kas), dicatat terpisah.
+    const premiumBonus = revenueBonus(draft, revenue);
+    draft.player.money += revenue - shrink - operational + premiumBonus;
     draft.stats.totalRevenue += revenue;
     const staffName = b.staff?.name ?? null;
     const pay = payWage(draft, b);
@@ -237,7 +250,8 @@ export function closeBranches(draft: GameState, catalog: Catalog): BranchDayRepo
       wage: pay.wage,
       wageLate: pay.late,
       staffQuit: pay.quit,
-      net: revenue - shrink - operational - pay.wage,
+      net: revenue - shrink - operational - pay.wage + premiumBonus,
+      ...(premiumBonus ? { premiumBonus } : {}),
       popularityDelta: popDelta,
       received,
       sold,

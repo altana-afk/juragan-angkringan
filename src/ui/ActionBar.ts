@@ -46,10 +46,10 @@ export class ActionBar implements UIComponent {
     window.addEventListener('keydown', this.onKey);
   }
 
-  private button(label: string, iconName: IconName | null, hint: string, onClick: () => void, extra = '', short?: string): HTMLButtonElement {
+  private button(label: string, iconName: IconName | null, hint: string, onClick: () => void, extra = '', short?: string, tut = ''): HTMLButtonElement {
     return el('button', {
       className: `action-btn ${extra}`.trim(),
-      attrs: { type: 'button', title: hint, 'aria-label': label },
+      attrs: { type: 'button', title: hint, 'aria-label': label, ...(tut ? { 'data-tut': tut } : {}) },
       children: [
         iconName ? icon(iconName, 'px-icon action-icon') : null,
         el('span', { className: short ? 'label-full' : '', text: label }),
@@ -64,14 +64,14 @@ export class ActionBar implements UIComponent {
     const items: HTMLElement[] = [];
     if (this.phase === 'persiapan') {
       items.push(
-        this.button(tr('Belanja'), 'basket', tr('Beli bahan baku (B)'), open('shop')),
-        this.button(tr('Persiapan'), 'pot', tr('Masak produk untuk dijual (P)'), open('kitchen'), '', tr('Masak')),
+        this.button(tr('Belanja'), 'basket', tr('Beli bahan baku (B)'), open('shop'), '', undefined, 'action-shop'),
+        this.button(tr('Persiapan'), 'pot', tr('Masak produk untuk dijual (P)'), open('kitchen'), '', tr('Masak'), 'action-kitchen'),
       );
       this.usahaButton = this.button(tr('Usaha'), 'briefcase', tr('Upgrade, Promosi, Pengantaran, Statistik, Bank'), () => {
         this.ctx.bus.emit('story:hint', { show: false, kind: 'bar' });
         this.ctx.actions.markOnlineFlag('barHint');
         this.sheet.toggle(this.usahaButton!);
-      }, 'action-usaha');
+      }, 'action-usaha', undefined, 'action-usaha');
       if (!this.ctx.store.get().online.flags.barHint) {
         window.setTimeout(() => {
           if (!this.ctx.store.get().online.flags.barHint) this.ctx.bus.emit('story:hint', { show: true, kind: 'bar' });
@@ -82,10 +82,10 @@ export class ActionBar implements UIComponent {
       this.usahaButton.append(el('span', { className: 'action-dot', attrs: { 'aria-hidden': 'true' } }));
       items.push(
         this.usahaButton,
-        this.button(tr('Mulai Berjualan'), 'store', tr('Buka angkringan (Enter)'), () => this.ctx.bus.emit('sales:start-request'), 'action-primary', tr('Buka')),
+        this.button(tr('Mulai Berjualan'), 'store', tr('Buka angkringan (Enter)'), () => this.ctx.bus.emit('sales:start-request'), 'action-primary', tr('Buka'), 'action-start'),
       );
     } else if (this.phase === 'berjualan') {
-      items.push(this.button(tr('Persiapan'), 'pot', tr('Masak lagi — jam berhenti selama panel terbuka (P)'), open('kitchen'), '', tr('Masak')));
+      items.push(this.button(tr('Persiapan'), 'pot', tr('Masak lagi — jam berhenti selama panel terbuka (P)'), open('kitchen'), '', tr('Masak'), 'action-kitchen'));
       this.ordersButton = this.button(tr('Pesanan'), 'phone', tr('Pesanan online — terima atau tolak (O)'), open('orders'), 'action-orders');
       this.ordersButton.append(this.ordersBadge);
       items.push(this.ordersButton);

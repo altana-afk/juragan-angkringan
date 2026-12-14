@@ -1,4 +1,5 @@
 import { buyPriceFactor } from './EventSystem';
+import { storageBonusUnits } from '../premium/modifiers';
 import { effectsOf } from './UpgradeSystem';
 import { ECONOMY_CONFIG } from '../config/economyConfig';
 import type { GameState } from '../core/GameState';
@@ -60,8 +61,18 @@ export interface PurchaseQuote {
 /** Kapasitas gudang bahan tanpa upgrade (satuan takar/biji). */
 export const BASE_STORAGE = 500;
 
-export function storageCapacity(state: Readonly<GameState>): number {
+/** Kapasitas gudang dasar (tanpa bonus premium): 500 + upgrade gudang. */
+export function baseStorageCapacity(state: Readonly<GameState>): number {
   return BASE_STORAGE + effectsOf(state).storage;
+}
+
+/**
+ * Kapasitas gudang. Bonus Booster Storage Pass dihitung dari kapasitas DASAR (lihat premium/modifiers.ts).
+ * Kapasitas yang turun (booster habis) tidak memotong stok yang sudah ada; hanya pembelian baru yang ditahan.
+ */
+export function storageCapacity(state: Readonly<GameState>): number {
+  const base = baseStorageCapacity(state);
+  return base + storageBonusUnits(state, base);
 }
 
 export function storedUnits(state: Readonly<GameState>): number {

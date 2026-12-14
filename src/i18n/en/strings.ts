@@ -7,6 +7,10 @@
  * Mengubah teks Indonesia di kode? Ubah kuncinya di sini juga, lalu jalankan `npm test`.
  */
 
+import { PREMIUM_EN } from './premium';
+import { ACCOUNT_EN } from './account';
+import { BOOSTER_MONTHLY_EN } from './boosterMonthly';
+
 export interface PluralEntry {
   one: string;
   other: string;
@@ -18,12 +22,9 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   'Username 3–16 karakter: huruf, angka, atau garis bawah (_).': 'Username must be 3–16 characters: letters, numbers, or underscores (_).',
   'Username mengandung kata yang tidak diizinkan.': "That username contains a word that isn't allowed.",
   'Belum masuk akun.': 'Not signed in.',
-  'Save di akun tidak valid (diubah di luar game) dan diabaikan.': 'The save in your account is invalid (it was changed outside the game) and was ignored.',
   'Progres dari akun dimuat ke perangkat ini.': 'Progress from your account was loaded onto this device.',
   'Save di akun tidak bisa dimuat: {message}': "The save in your account couldn't be loaded: {message}",
   'Hari {day} · {money} · disimpan {savedAt}': 'Day {day} · {money} · saved {savedAt}',
-  'Ada dua progres berbeda': 'Two different saves found',
-  'Akun: {cloud}\nPerangkat ini: {local}\n\nPilih progres yang mau dipakai. Yang tidak dipilih akan ditimpa (salinan cadangan tetap disimpan di perangkat).{2}': 'Account: {cloud}\nThis device: {local}\n\nChoose which progress to keep. The other one will be overwritten (a backup copy stays on this device).{2}',
   '\n\nMemakai progres akun akan membawamu kembali ke menu utama.': "\n\nUsing your account's progress will take you back to the main menu.",
   'Pakai perangkat ini': 'Use this device',
   'Pakai akun': 'Use account',
@@ -62,7 +63,6 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   'Hujan': 'Rainy',
   'Panas terik': 'Scorching',
   // config/gameConfig.ts
-  'Pemeriksaan akhir redesign': 'Redesign final check',
   'Pilih jawaban': 'Choose a reply',
   'Animasi': 'Animation',
   'Ikuti perangkat': 'Follow device',
@@ -348,18 +348,10 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   'Belum ada keputusan yang perlu diambil.': "There's no decision to make right now.",
   // systems/TutorialSystem.ts
   'Belanja bahan': 'Buy ingredients',
-  'Selamat datang, Juragan! Buka Belanja dan beli bahan untuk menu awal: beras, telur, tempe, tahu, teh, gula, es…': 'Welcome, Juragan! Open Shop and buy ingredients for the starter menu: rice, eggs, tempeh, tofu, tea, sugar, ice…',
   'Belanja': 'Shop',
-  'Masak dulu': 'Cook first',
-  'Buka Persiapan, pilih menu & jumlah porsi, lalu tekan Masak. Pelanggan hanya bisa membeli produk yang sudah matang.': "Open Prep, choose a menu item and number of portions, then press Cook. Customers can only buy food that's already cooked.",
   'Persiapan': 'Prep',
   'Buka angkringan': 'Open the angkringan',
-  'Stok siap! Tekan Mulai Berjualan. Kamu juga bisa mengatur harga jual di Persiapan.': 'Stock is ready! Press Start Selling. You can also set selling prices in Prep.',
   'Mulai Berjualan': 'Start Selling',
-  'Layani pelanggan': 'Serve customers',
-  'Pelanggan datang, memesan & membayar otomatis. Percepat waktu dengan tombol 2×/3×, dan masak lagi lewat Persiapan jika stok menipis.': 'Customers arrive, order, and pay automatically. Speed up time with the 2×/3× buttons, and cook more in Prep when stock runs low.',
-  'Kembangkan usaha': 'Grow the business',
-  'Baca laporan harian, lalu lanjut ke hari berikutnya. Gunakan Promosi & Upgrade, dan ketuk 📍 lokasi di bawah jam untuk pindah tempat jualan saat persiapan.': 'Read the daily report, then move on to the next day. Use Promotion & Upgrades, and tap the 📍 location under the clock to move your stall during prep.',
   // systems/UpgradeSystem.ts
   'Gerobak': 'Cart',
   'Peralatan': 'Equipment',
@@ -427,10 +419,6 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   'Menyimpan…': 'Saving…',
   'Simpan username': 'Save username',
   'Username @{name} tersimpan.': 'Username @{name} saved.',
-  'Menyinkronkan…': 'Syncing…',
-  'Gagal sinkron: {0}': 'Sync failed: {0}',
-  'Tersimpan di akun {0}': 'Saved to account {0}',
-  'Siap menyimpan ke akun': 'Ready to save to your account',
   'Pemain': 'Player',
   'Progres otomatis disimpan ke akun selama bermain dan saat kembali ke menu. Di perangkat lain, cukup masuk dengan akun yang sama.': 'Progress is saved to your account automatically while you play and when you return to the menu. On another device, just sign in with the same account.',
   'Simpan ke akun sekarang': 'Save to account now',
@@ -2446,4 +2434,9 @@ export const EN_STRINGS: Readonly<Record<string, string | PluralEntry>> = {
   'Cari…': 'Search…',
   'Cari {label}': 'Search {label}',
   'Tidak ada yang cocok.': 'Nothing matches.',
+  // 0.26.0: tutorial interaktif, diamond, hadiah harian, Toko Premium (src/i18n/en/premium.ts)
+  ...PREMIUM_EN,
+  // 0.27.0: akun, cloud save berrevisi, hapus akun (src/i18n/en/account.ts)
+  ...ACCOUNT_EN,
+  ...BOOSTER_MONTHLY_EN,
 };

@@ -13,7 +13,7 @@ export interface StateChange {
 }
 
 /** Daftar seluruh event lintas modul beserta tipe payload-nya. */
-export type PanelId = 'shop' | 'kitchen' | 'promo' | 'stats' | 'upgrade' | 'storage' | 'bank' | 'achievements' | 'event' | 'location' | 'guide' | 'story' | 'orders' | 'delivery' | 'branches';
+export type PanelId = 'shop' | 'kitchen' | 'promo' | 'stats' | 'upgrade' | 'storage' | 'bank' | 'achievements' | 'event' | 'location' | 'guide' | 'story' | 'orders' | 'delivery' | 'branches' | 'diamond' | 'daily' | 'store' | 'monthly';
 
 export interface GameEvents {
   'state:changed': StateChange;
@@ -51,6 +51,10 @@ export interface GameEvents {
   'game:return-to-menu': void;
   /** Save di perangkat diganti dengan save dari akun. */
   'cloud:save-replaced': void;
+  /** Profil premium berubah (diamond, item, hadiah harian, kepemilikan). */
+  'profile:changed': { reason: string };
+  /** Tema tampilan diganti (UI & cahaya dunia). */
+  'theme:changed': { theme: string };
 
   'system:toggle-fullscreen': void;
   'system:fullscreen-changed': { active: boolean };

@@ -13,6 +13,41 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.27.0',
+    title: 'Cloud save, Booster Pass & Monthly Pass',
+    items: [
+      'Cloud save lebih aman: progres tersinkron dengan nomor revisi, ada cadangan sebelum ditimpa, dan status sinkron (Tersinkronisasi / Sedang menyinkronkan / Menunggu koneksi / Gagal) tampil di menu Akun. Tamu tetap bisa main tanpa akun.',
+      'Saat menautkan akun yang sudah punya data permainan, game bertanya dulu sebelum mengganti progres di perangkat ini.',
+      'Akun bisa dihapus dari menu Akun. Catatan pembayaran tetap disimpan sesuai aturan.',
+      'Booster Pass baru di Diamond Shop: Income, Customers, dan Storage untuk 1 / 3 / 7 hari dunia nyata. Membeli lagi menambah waktu, efek tidak dobel. Booster hari game lama otomatis menjadi Booster Pass 1 hari.',
+      'Booster Pass permanen di Toko Premium > Angkringan Pass. Semua bonus (Pass, permanen, sementara) dijumlahkan dari nilai dasar.',
+      'Monthly Pass: season 30 hari, 60 level, Free Track dan Paid Track. Poin didapat setiap hari game selesai dari pendapatan, laba, dan kepuasan. Butuh akun.',
+      'Hadiah baru: Lucky Box Premium, Paket Bahan Eksklusif, Voucher Upgrade, Voucher Ekspansi Cabang, dua tema eksklusif, dan Lencana Juragan Bulanan.',
+    ],
+  },
+  {
+    version: '0.26.1',
+    title: 'Diamond tersimpan di akun',
+    items: [
+      'Perbaikan: diamond yang dibeli kini tersimpan di akunmu, jadi saldonya sama di semua perangkat yang login dengan akun yang sama. Sebelumnya diamond hanya masuk ke perangkat tempat membeli.',
+      'Item premium, hadiah harian, dan hadiah tutorial juga ikut akun. Hadiah harian memakai jam server dan hanya bisa diklaim sekali sehari per akun.',
+      'Saat pertama login di sebuah perangkat, diamond dan item yang kamu kumpulkan sebagai tamu dipindah sekali ke akun.',
+      'Memakai diamond akun butuh internet. Kalau koneksi putus di tengah transaksi, game mengecek lagi otomatis dan diamond tidak pernah terpotong dua kali.',
+      'Angkringan Pass yang sudah dibeli aktif di setiap perangkat yang login dengan akunmu.',
+    ],
+  },
+  {
+    version: '0.26.0',
+    title: 'Tutorial interaktif, Diamond & Hadiah Harian',
+    items: [
+      'Tutorial baru bersama Mbok Darmi: kamu benar-benar memilih menu, belanja, memasak, berjualan, membaca laporan, lalu mengenal Upgrade, Promosi, Bank, Pesanan online, dan Cabang. Tombol yang harus dipakai disorot, dan progres tersimpan. Bisa dilewati dan diulang dari Menu.',
+      'Diamond: mata uang baru di kanan atas. Pakai di Diamond Shop untuk menukar ke uang kas, menghapus utang bank (Debt Eraser), menambah stok semua menu (Mass Food Stock), booster pelanggan & pendapatan, dan Lucky Box.',
+      'Hadiah Harian: klaim satu hadiah setiap hari (reset 00.00 WIB) dalam siklus 7 hari, dengan Lucky Box spesial di hari ke-7. Melewatkan satu hari memulai streak dari awal.',
+      'Toko Premium: tema tampilan (warna panel & cahaya lampu), paket diamond, dan Angkringan Pass. Pembayaran memakai QRIS dan hanya aktif setelah server pembayaran dipasang.',
+      'Laporan harian kini memisahkan bonus Pass/booster dan uang dari hadiah, jadi omzet dan laba tetap angka sebenarnya.',
+    ],
+  },
+  {
     version: '0.25.0',
     title: 'Cerita sampingan: Angkringan Terakhir',
     items: [

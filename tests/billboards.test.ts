@@ -180,7 +180,8 @@ describe('billboard di peta', () => {
 
 describe('save pemain tidak berubah', () => {
   it('versi save tetap & tidak ada data billboard di save', () => {
-    expect(SAVE_VERSION).toBe(15);
+    // v16 = bagian premium (0.26.0), bukan billboard.
+    expect(SAVE_VERSION).toBe(17);
     const storage = new MemoryStorage();
     new SaveSystem(storage).save(createInitialState());
     const text = storage.getItem(SAVE_KEY) ?? '';

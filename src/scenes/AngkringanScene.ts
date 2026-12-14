@@ -14,6 +14,13 @@ import type { StoryNotice } from '../systems/GameActions';
 import { StockBoard } from '../ui/StockBoard';
 import { StoragePanel } from '../ui/StoragePanel';
 import { TutorialCoach } from '../ui/TutorialCoach';
+import { TutorialGuide } from '../ui/TutorialGuide';
+import { openDiamondShop } from '../ui/premium/DiamondShopPanel';
+import { openDailyReward } from '../ui/premium/DailyRewardPanel';
+import { openMonthlyPass } from '../ui/premium/MonthlyPassPanel';
+import { openPremiumStore } from '../ui/premium/PremiumStorePanel';
+import { currentTheme } from '../premium/ThemeManager';
+import { TUTORIAL_DONE } from '../systems/TutorialSystem';
 import { tileToWorld } from '../iso/IsoMath';
 import { FX_KEYS } from '../graphics/art/effects';
 import { DEPTH } from '../world/depth';
@@ -85,12 +92,14 @@ export class AngkringanScene extends Phaser.Scene {
     this.world = buildWorld(this, getMap(this.ctx.store.get().mapId), getContext(this).store.get().upgrades, { liveSeller: true });
     this.lighting = new LightingSystem(this, this.world.lights, { minZoom: GAME_CONFIG.camera.minZoom });
     this.lighting.setTimeOfDay(state.calendar.clockMinutes);
+    this.lighting.setThemeTint(currentTheme().lightTint);
     this.cameraController = new CameraController(this, { bounds: this.world.bounds, home: this.world.home, bus: this.ctx.bus });
 
     this.components = [
       new HUD(this.ctx, ui.layers.hud),
       new ActionBar(this.ctx, ui.layers.hud),
       new TutorialCoach(this.ctx, ui.layers.hud),
+      new TutorialGuide(this.ctx, ui),
       new StockBoard(this.ctx, ui.root),
       new CameraControls(this.ctx.bus, ui.layers.hud),
       new PauseMenu(this.ctx, ui, getAudio(this)),
@@ -120,6 +129,7 @@ export class AngkringanScene extends Phaser.Scene {
       }),
       bus.on('game:return-to-menu', () => this.returnToMenu()),
       bus.on('story:notice', (notice) => this.onStoryNotice(notice)),
+      bus.on('theme:changed', () => this.lighting.setThemeTint(currentTheme().lightTint)),
       bus.on('ui:open-panel', ({ panel, tab }) => {
         const phase = this.ctx.store.get().phase;
         // Kabar Kampung boleh dibuka di atas menu jeda / ringkasan hari.
@@ -135,6 +145,23 @@ export class AngkringanScene extends Phaser.Scene {
         }
         if (panel === 'event') {
           if (!ui.hasOpenModal()) showEventInfo(this.ctx, ui);
+          return;
+        }
+        // Diamond Shop, Hadiah Harian, Toko Premium boleh dibuka di atas menu jeda / panel lain.
+        if (panel === 'diamond') {
+          if (!document.querySelector('.sheet-diamond')) openDiamondShop(this.ctx, ui);
+          return;
+        }
+        if (panel === 'daily') {
+          if (!document.querySelector('.sheet-daily')) openDailyReward(this.ctx, ui);
+          return;
+        }
+        if (panel === 'store') {
+          if (!document.querySelector('.sheet-store')) openPremiumStore(this.ctx, ui, tab === 'diamonds' || tab === 'pass' || tab === 'monthly' ? tab : 'themes');
+          return;
+        }
+        if (panel === 'monthly') {
+          if (!document.querySelector('.sheet-monthly')) openMonthlyPass(this.ctx, ui);
           return;
         }
         // Panduan boleh dibuka di atas menu jeda / panel lain.
@@ -221,15 +248,30 @@ export class AngkringanScene extends Phaser.Scene {
     const firstTime = state.stats.totalPurchases === 0;
     this.time.delayedCall(900, () => {
       if (firstTime) {
-        this.ctx.notify(tr('Mulai dengan Belanja bahan, lalu masak di Persiapan.'), 'info', 5000);
+        // Pemain baru dipandu TutorialGuide; tanpa tutorial cukup pengingat singkat.
+        if (this.ctx.store.get().tutorial >= TUTORIAL_DONE) this.ctx.notify(tr('Mulai dengan Belanja bahan, lalu masak di Persiapan.'), 'info', 5000);
       } else {
         const touch = this.sys.game.device.input.touch;
         this.ctx.notify(touch ? tr('Geser untuk melihat sekeliling, cubit untuk zoom.') : tr('Seret untuk menggeser kamera, scroll untuk zoom.'), 'info', 4200);
       }
     });
 
+    // Hadiah harian: muncul sendiri sekali per sesi jika bisa diklaim (tidak mengganggu tutorial).
+    this.time.delayedCall(2400, () => this.maybeShowDaily());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
   }
+
+  private maybeShowDaily(): void {
+    const s = this.ctx.store.get();
+    // Hanya saat persiapan & tidak ada panel terbuka: tidak pernah memotong pemain yang sedang berjualan.
+    if (AngkringanScene.dailyShown || s.bankrupt || s.phase !== 'persiapan' || s.tutorial < TUTORIAL_DONE || getUI(this).hasOpenModal()) return;
+    if (!this.ctx.premium.dailyStatus().canClaim) return;
+    AngkringanScene.dailyShown = true;
+    openDailyReward(this.ctx, getUI(this));
+  }
+
+  /** Hadiah harian otomatis hanya sekali per sesi (pemain bisa membukanya lagi dari ikon diamond). */
+  private static dailyShown = false;
 
   override update(time: number, delta: number): void {
     this.weather?.update(delta, this.cameras.main);
@@ -370,6 +412,7 @@ export class AngkringanScene extends Phaser.Scene {
     this.sales?.refreshLife();
     this.lighting = new LightingSystem(this, this.world.lights, { minZoom: GAME_CONFIG.camera.minZoom });
     this.lighting.setTimeOfDay(state.calendar.clockMinutes);
+    this.lighting.setThemeTint(currentTheme().lightTint);
     this.lighting.setWeatherDim(this.weatherDim);
   }
 

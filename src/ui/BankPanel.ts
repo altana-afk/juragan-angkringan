@@ -143,6 +143,7 @@ export class BankPanel {
     });
     return el('section', {
       className: 'bank-section',
+      dataset: { tut: 'bank-deposit' },
       children: [
         el('h3', { className: 'settings-heading', text: tr('Deposito') }),
         el('p', {
@@ -173,6 +174,7 @@ export class BankPanel {
       btn.disabled = !canAct;
       return el('section', {
         className: 'bank-section',
+        dataset: { tut: 'bank-loan' },
         children: [
           el('h3', { className: 'settings-heading', text: tr('Pinjaman') }),
           el('div', {
@@ -204,6 +206,7 @@ export class BankPanel {
     btn.disabled = !canAct;
     return el('section', {
       className: 'bank-section',
+      dataset: { tut: 'bank-loan' },
       children: [
         el('h3', { className: 'settings-heading', text: tr('Pinjaman') }),
         el('p', {

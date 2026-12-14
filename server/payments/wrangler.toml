@@ -1,0 +1,40 @@
+# Server pembayaran QRIS Juragan Angkringan (Cloudflare Workers + D1). TERPISAH dari server Multiplayer.
+#
+# File ini TIDAK menjalankan deployment apa pun. Langkah lengkap: docs/premium/QRIS.md.
+# Rahasia (jangan ditulis di file ini):  wrangler secret put MIDTRANS_SERVER_KEY [--env production]
+name = "juragan-payments"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+
+# Lingkungan bawaan = SANDBOX (uji coba, tanpa uang sungguhan). Kunci Midtrans sandbox berawalan "SB-".
+[vars]
+PAYMENT_MODE = "sandbox"
+# "false" = pembelian QRIS ditutup sementara (Worker jalan tanpa kunci Midtrans). "true" = buka.
+PURCHASES_ENABLED = "true"
+FIREBASE_PROJECT_ID = "juragan-angkringan"
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://192.168.8.119:5173"
+# URL webhook publik worker ini, mis. https://juragan-payments.<akun>.workers.dev/v1/notify/midtrans
+NOTIFY_URL = "https://juragan-payments.itoram004.workers.dev/v1/notify/midtrans"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "juragan_payments_sandbox"
+database_id = "0dfc9d8e-9c6a-4165-a8c3-eb1568371459"   # ganti dengan hasil `wrangler d1 create`
+migrations_dir = "migrations"
+
+# Produksi: uang sungguhan. Database & kunci TERPISAH dari sandbox.
+[env.production]
+name = "juragan-payments-prod"
+[env.production.vars]
+PAYMENT_MODE = "production"
+# Tutup sampai akun Midtrans produksi aktif. Buka: isi `wrangler secret put MIDTRANS_SERVER_KEY --env production`,
+# ubah ke "true", isi NOTIFY_URL, lalu `npm run deploy:production`.
+PURCHASES_ENABLED = "false"
+FIREBASE_PROJECT_ID = "juragan-angkringan"
+ALLOWED_ORIGINS = "https://altana-afk.github.io,https://altana.my.id"
+NOTIFY_URL = ""
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "juragan_payments_prod"
+database_id = "047812b3-6e68-4367-ae79-e405bae1eff7"
+migrations_dir = "migrations"
