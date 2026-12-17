@@ -154,7 +154,7 @@ export class GameActions {
         const name = this.catalog.recipe(this.store.get().event?.bulk?.recipeId ?? '').name;
         return r.bulk.delivered
           ? tr('{base} Pesanan borongan {qty} {name} terkirim (+{revenue}).', { base, qty: r.bulk.qty, name, revenue: formatRupiah(r.bulk.revenue) })
-          : tr('{base} Pesanan borongan {qty} {name} batal — stok hanya {have}.', { base, qty: r.bulk.qty, name, have: r.bulk.have });
+          : tr('{base} Pesanan borongan {qty} {name} batal karena stok hanya {have}.', { base, qty: r.bulk.qty, name, have: r.bulk.have });
       },
     );
   }
@@ -318,7 +318,7 @@ export class GameActions {
   }
 
   setBranchOpen(slot: number, open: boolean): ActionResult<Branch> {
-    return this.run('cabang-status', (draft) => setBranchOpen(draft, slot, open), (b) => (b.open ? tr('{name} dibuka lagi.', { name: b.name }) : tr('{name} ditutup sementara — tanpa biaya operasional.', { name: b.name })));
+    return this.run('cabang-status', (draft) => setBranchOpen(draft, slot, open), (b) => (b.open ? tr('{name} dibuka lagi.', { name: b.name }) : tr('{name} ditutup sementara. Selama tutup, tidak ada biaya sewa dan operasional.', { name: b.name })));
   }
 
   moveBranch(slot: number, mapId: string): ActionResult<Branch> {

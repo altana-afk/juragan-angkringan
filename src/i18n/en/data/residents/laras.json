@@ -1,0 +1,101 @@
+{
+  "id": "laras",
+  "name": "Laras",
+  "role": "Literature student",
+  "dialogues": [
+    {
+      "id": "daily_puisi",
+      "label": "the poem",
+      "lines": [
+        "I am writing a poem about angkringan. I have one line so far.",
+        "\"The kettle sings, and the night gives in.\" Good, right?"
+      ],
+      "responses": [
+        {
+          "id": "bagus",
+          "text": "Really good.",
+          "lines": [
+            "Thanks. Only thirteen lines to go."
+          ]
+        },
+        {
+          "id": "lanjut",
+          "text": "Keep going.",
+          "lines": [
+            "Later, when my tea is done. My ideas come from sugar."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_bangku",
+      "label": "the long bench",
+      "lines": [
+        "I like long benches. Strangers end up sitting side by side.",
+        "Five minutes later they're swapping stories about neighbors."
+      ]
+    },
+    {
+      "id": "ang_lampu",
+      "label": "the lamp",
+      "lines": [
+        "From the end of the street, your cart light looks like a tiny lighthouse.",
+        "Hungry people are ships lost at sea."
+      ]
+    },
+    {
+      "id": "daily_tanaman",
+      "label": "the chili plant",
+      "lines": [
+        "My potted chili plant finally fruited. One chili.",
+        "I photographed it from seven angles. Can't bring myself to pick it."
+      ]
+    },
+    {
+      "id": "lok_kampus",
+      "label": "the campus",
+      "lines": [
+        "Near campus, an angkringan is the second library. Except here you can be loud."
+      ]
+    },
+    {
+      "id": "cuaca_cerah",
+      "label": "clear skies",
+      "lines": [
+        "Clear sky tonight, you can see stars. Doesn't happen often."
+      ]
+    },
+    {
+      "id": "laras_novel",
+      "label": "the thick novel",
+      "lines": [
+        "I am reading a really thick novel. Three weeks in and I am only halfway.",
+        "The main character likes sitting at an angkringan too. That is why I read it here, to feel the mood."
+      ],
+      "responses": [
+        {
+          "id": "judul",
+          "text": "Which novel?",
+          "lines": [
+            "Secret. You would read it first and tell me the ending."
+          ]
+        },
+        {
+          "id": "tamat",
+          "text": "Hope you finish it soon.",
+          "lines": [
+            "Please no. If I finish it, I lose a friend."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laras_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Hi again! I still remember our chat about {lastTopic}.",
+        "I even wrote it down in my notebook."
+      ]
+    }
+  ]
+}

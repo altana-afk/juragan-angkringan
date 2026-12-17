@@ -1,0 +1,124 @@
+{
+  "id": "laksmi",
+  "name": "Mbak Laksmi",
+  "role": "Penyanyi keroncong",
+  "gender": "f",
+  "look": "keluarga_0",
+  "personality": [
+    "hangat",
+    "suka bersenandung"
+  ],
+  "about": "Tamu hadiah khas Lucky Box. Penyanyi keroncong yang mampir sepulang manggung di hajatan. Memakai \"aku\", memanggil penjual \"Mas\".",
+  "dialogues": [
+    {
+      "id": "laksmi_manggung",
+      "category": "daily",
+      "label": "manggung di hajatan",
+      "cooldownDays": 5,
+      "lines": [
+        "Barusan manggung di hajatan tiga kampung dari sini.",
+        "Tamunya sudah pulang, aku masih nyanyi buat kursi kosong."
+      ],
+      "responses": [
+        {
+          "id": "hebat",
+          "text": "Tetap profesional, ya.",
+          "lines": [
+            "Kursi kosong itu pendengar paling sopan, Mas."
+          ]
+        },
+        {
+          "id": "capek",
+          "text": "Pasti capek.",
+          "lines": [
+            "Capeknya hilang kalau sudah pegang teh panas."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laksmi_suara",
+      "category": "daily",
+      "label": "jaga suara",
+      "cooldownDays": 5,
+      "lines": [
+        "Teh panasnya jangan terlalu manis ya, Mas. Suaraku besok masih dipakai.",
+        "Kalau serak, aku cuma bisa jadi penonton."
+      ]
+    },
+    {
+      "id": "laksmi_lagu",
+      "category": "angkringan",
+      "label": "lagu untuk angkringan",
+      "cooldownDays": 5,
+      "lines": [
+        "Aku lagi bikin lagu tentang angkringan.",
+        "Liriknya baru satu baris: lampu kuning, tikar pandan, teh panas di tangan."
+      ],
+      "responses": [
+        {
+          "id": "lanjut",
+          "text": "Lanjutkan, bagus itu.",
+          "lines": [
+            "Nanti kalau jadi, Mas yang dengar pertama."
+          ]
+        },
+        {
+          "id": "masuk",
+          "text": "Masukkan nama angkringan ini.",
+          "lines": [
+            "Boleh. Tapi bayarannya teh gratis seminggu."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laksmi_keroncong",
+      "category": "daily",
+      "label": "keroncong",
+      "cooldownDays": 5,
+      "lines": [
+        "Orang bilang keroncong itu musik orang tua.",
+        "Padahal yang paling semangat joget di hajatan tadi anak SD."
+      ]
+    },
+    {
+      "id": "laksmi_hujan",
+      "category": "weather",
+      "label": "hujan & cengkok",
+      "cooldownDays": 4,
+      "conditions": {
+        "weather": [
+          "hujan"
+        ]
+      },
+      "lines": [
+        "Kalau hujan begini, aku jadi ingin nyanyi pelan-pelan.",
+        "Cengkoknya jadi lebih basah. Jangan tanya artinya, pokoknya enak."
+      ]
+    },
+    {
+      "id": "laksmi_ukulele",
+      "category": "humor",
+      "label": "cak & cuk",
+      "cooldownDays": 5,
+      "lines": [
+        "Pemain cak dan cuk di grupku bertengkar soal siapa yang paling penting.",
+        "Akhirnya yang menang pemain cello. Dia diam saja dari tadi."
+      ]
+    },
+    {
+      "id": "laksmi_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Mas, soal {lastTopic} kemarin, aku jadi kepikiran terus.",
+        "Mungkin nanti kujadikan bait kedua."
+      ]
+    }
+  ]
+}

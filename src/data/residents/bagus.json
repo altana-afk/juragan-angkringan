@@ -1,0 +1,90 @@
+{
+  "id": "bagus",
+  "name": "Mas Bagus",
+  "role": "Kasir minimarket",
+  "gender": "m",
+  "look": "pekerja_0",
+  "personality": [
+    "humoris",
+    "ceria"
+  ],
+  "about": "Kasir minimarket yang punya cerita lucu soal pembeli setiap hari.",
+  "dialogues": [
+    {
+      "id": "daily_kasir",
+      "category": "daily",
+      "label": "jadi kasir",
+      "cooldownDays": 4,
+      "lines": [
+        "Hari ini ada yang bayar pakai koin lima ratusan, tau ada berapa?",
+        "EMPAT PULUH BIJI!!",
+        "Antrean di belakangnya sampai bisa bikin arisan."
+      ]
+    },
+    {
+      "id": "hum_kasir",
+      "category": "humor",
+      "label": "struk",
+      "cooldownDays": 4,
+      "lines": [
+        "Struk belanja orang tadi panjangnya sampai lantai. Dia beli satu permen, sisanya promo."
+      ]
+    },
+    {
+      "id": "hum_diet",
+      "category": "humor",
+      "label": "diet",
+      "cooldownDays": 4,
+      "lines": [
+        "Saya lagi diet. Makanya gorengannya cuma empat."
+      ]
+    },
+    {
+      "id": "daily_lari",
+      "category": "daily",
+      "label": "olahraga",
+      "cooldownDays": 4,
+      "lines": [
+        "Saya mulai lari pagi. Sudah tiga hari.",
+        "Hari keempat saya ke sini. Kalorinya harus diganti, kan?"
+      ]
+    },
+    {
+      "id": "gos_kontes",
+      "category": "gossip",
+      "label": "lomba 17-an",
+      "cooldownDays": 4,
+      "lines": [
+        "Tahun lalu lomba panjat pinang dimenangkan tim ibu-ibu.",
+        "Bapak-bapaknya sampai sekarang belum mau bahas."
+      ]
+    },
+    {
+      "id": "acara_konser",
+      "category": "event",
+      "label": "konser dangdut",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "konser_dangdut"
+        ]
+      },
+      "lines": [
+        "Konser dangdut tadi bikin kaki saya goyang sendiri sampai sini."
+      ]
+    },
+    {
+      "id": "bagus_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Malam! Soal {lastTopic} kemarin, saya ceritakan ke pembeli di kasir.",
+        "Antreannya jadi panjang gara-gara semua ketawa."
+      ]
+    }
+  ]
+}

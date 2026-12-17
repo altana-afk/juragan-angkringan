@@ -101,6 +101,8 @@ export function ensureWorldAnimations(anims: Phaser.Animations.AnimationManager)
 export interface BuildWorldOptions {
   /** Penjual digerakkan LifeLayer (adegan bermain): jangan gambar penjual diam dari peta. */
   readonly liveSeller?: boolean;
+  /** Kosmetik hadiah khas Lucky Box per jenis objek (mis. { cart: 'lurik' }), menimpa varian upgrade. */
+  readonly cosmetics?: Readonly<Record<string, string>>;
 }
 
 export function buildWorld(scene: Phaser.Scene, map: MapData, upgrades: readonly string[] = [], options: BuildWorldOptions = {}): WorldView {
@@ -122,7 +124,11 @@ export function buildWorld(scene: Phaser.Scene, map: MapData, upgrades: readonly
   const lights: WorldLight[] = [];
   const poles: { obj: MapObjectData; anchors: Point[] }[] = [];
 
-  const active = activeObjects(map.objects, upgrades, totalEffects(upgrades).variants);
+  const cosmetics = options.cosmetics ?? {};
+  const active = activeObjects(map.objects, upgrades, totalEffects(upgrades).variants).map((o) => {
+    const v = cosmetics[o.type];
+    return v && objectType(o.type).variants.includes(v) ? { ...o, variant: v } : o;
+  });
   const cart = cartCenter(active);
   for (const obj of active) {
     const def = objectType(obj.type);

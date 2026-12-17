@@ -1,0 +1,162 @@
+{
+  "id": "wening",
+  "name": "Bu Wening",
+  "role": "Guru SD",
+  "gender": "f",
+  "look": "pekerja_2",
+  "personality": [
+    "ramah",
+    "keibuan"
+  ],
+  "about": "Guru SD dan ibu. Ceritanya soal murid dan anaknya sendiri.",
+  "dialogues": [
+    {
+      "id": "daily_murid",
+      "category": "daily",
+      "label": "murid",
+      "cooldownDays": 4,
+      "lines": [
+        "Tadi ada murid yang bilang cita-citanya jadi penjual angkringan.",
+        "Katanya biar bisa ngobrol sama banyak orang tiap malam. Saya kok terharu."
+      ]
+    },
+    {
+      "id": "daily_kerja_rumah",
+      "category": "daily",
+      "label": "PR anak",
+      "cooldownDays": 4,
+      "lines": [
+        "PR anak saya sekarang susah. Matematikanya pakai cara baru.",
+        "Saya ngajarin pakai cara lama, dia bilang salah. Padahal hasilnya sama."
+      ]
+    },
+    {
+      "id": "ang_ramai",
+      "category": "angkringan",
+      "label": "ramai",
+      "cooldownDays": 4,
+      "conditions": {
+        "busy": true
+      },
+      "lines": [
+        "Wah, ramai juga malam ini. Kamu tidak capek?"
+      ],
+      "responses": [
+        {
+          "id": "capek",
+          "text": "Capek, tapi senang.",
+          "lines": [
+            "Itu capek yang paling enak."
+          ]
+        },
+        {
+          "id": "belum",
+          "text": "Belum, masih kuat.",
+          "lines": [
+            "Mantap. Nanti saya bantu cuci gelas. Bercanda, saya pulang."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_langganan",
+      "category": "angkringan",
+      "label": "jadi langganan",
+      "cooldownDays": 6,
+      "conditions": {
+        "minTalks": 2
+      },
+      "lines": [
+        "Ini sudah kali ke berapa saya ke sini, ya? Saya mulai hafal bunyi ceretmu."
+      ]
+    },
+    {
+      "id": "acara_kembang_api",
+      "category": "event",
+      "label": "kembang api",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "kembang_api"
+        ]
+      },
+      "lines": [
+        "Kembang api tadi bagus. Kucing-kucing pada sembunyi di bawah bangku."
+      ]
+    },
+    {
+      "id": "ingat_lanjut",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Eh, kamu lagi. Waktu itu kita ngobrolin {lastTopic}, kan?",
+        "Saya masih kepikiran. Malam ini cerita yang lain saja."
+      ]
+    },
+    {
+      "id": "wening_rapor",
+      "category": "daily",
+      "label": "menulis rapor",
+      "cooldownDays": 5,
+      "lines": [
+        "Minggu ini saya menulis rapor tiga puluh dua anak. Komentarnya harus beda semua.",
+        "Sudah habis kata-kata. Anak terakhir saya tulis: rajin menyapa kucing sekolah."
+      ],
+      "responses": [
+        {
+          "id": "bagus",
+          "text": "Itu komentar bagus, kok.",
+          "lines": [
+            "Iya, memang benar dia rajin. Kucingnya juga senang."
+          ]
+        },
+        {
+          "id": "kopi",
+          "text": "Butuh kopi?",
+          "lines": [
+            "Teh saja. Kalau kopi, nanti saya menulis rapor sampai subuh."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wening_upacara",
+      "category": "daily",
+      "label": "upacara Senin",
+      "cooldownDays": 5,
+      "lines": [
+        "Senin besok saya jadi pembina upacara. Pidatonya sudah saya hafalkan.",
+        "Anak-anak pasti tetap lihat ke burung yang lewat. Tidak apa-apa, saya juga dulu begitu."
+      ]
+    },
+    {
+      "id": "wening_bekal",
+      "category": "daily",
+      "label": "bekal anak",
+      "cooldownDays": 5,
+      "lines": [
+        "Anak saya minta bekal nasi kucing besok. Katanya mau pamer ke teman-temannya."
+      ],
+      "responses": [
+        {
+          "id": "bungkus",
+          "text": "Nanti saya bungkuskan.",
+          "lines": [
+            "Wah, terima kasih. Dia pasti senang sekali."
+          ]
+        },
+        {
+          "id": "sate",
+          "text": "Bawa sate juga.",
+          "lines": [
+            "Jangan, nanti satu kelas minta."
+          ]
+        }
+      ]
+    }
+  ]
+}

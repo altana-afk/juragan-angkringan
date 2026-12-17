@@ -2,7 +2,7 @@
  * Ikon pixel art kecil untuk fitur premium, digambar sebagai SVG berpiksel (crispEdges) supaya tajam di
  * semua ukuran dan konsisten dengan gaya pixel art game. Warna: palet malam hangat game.
  */
-export type PremiumArt = 'gem' | 'gift' | 'pass' | 'box' | 'box_special' | 'box_premium' | 'bolt' | 'coin' | 'pack' | 'pack_premium' | 'eraser' | 'pot' | 'palette' | 'qr' | 'crate' | 'ticket' | 'calendar' | 'badge' | 'lock';
+export type PremiumArt = 'gem' | 'gift' | 'pass' | 'box' | 'box_special' | 'box_premium' | 'bolt' | 'coin' | 'pack' | 'pack_premium' | 'eraser' | 'pot' | 'palette' | 'qr' | 'crate' | 'ticket' | 'calendar' | 'badge' | 'lock' | 'cart' | 'tent' | 'bowl' | 'guest';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -32,6 +32,26 @@ const ART: Record<PremiumArt, { w: number; rows: string[]; pal: Record<string, s
     w: 10,
     pal: { p: '#c89a2a', q: '#ffd978', y: '#ffffff', d: '#7a5a12' },
     rows: ['.pppyyppp.', 'pqqqyyqqqp', 'dddddddddd', '.pqqyyqqp.', '.pqqyyqqp.', '.pqqyyqqp.', '.dddddddd.'],
+  },
+  cart: {
+    w: 10,
+    pal: { w: '#c98a4a', d: '#5b3a24', y: '#f6c453', k: '#1a1618' },
+    rows: ['.y......y.', '.d..yy..d.', '.d..yy..d.', 'wwwwwwwwww', 'wddwddwddw', 'wwwwwwwwww', '..k....k..', '.kkk..kkk.'],
+  },
+  tent: {
+    w: 10,
+    pal: { o: '#d9643a', c: '#f1dcb0', b: '#2f5f96', y: '#ffd24a', d: '#5b3a24' },
+    rows: ['occoccocco', 'occoccocco', 'bbbbbbbbbb', 'b.b.b.b.b.', 'dy.y..y.yd', 'd........d', 'd........d'],
+  },
+  bowl: {
+    w: 10,
+    pal: { s: '#ffffff', b: '#c9893a', w: '#efe3c8', d: '#8a5a34', r: '#a8322a' },
+    rows: ['..s..s....', '...s..s...', 'bbbrrbbbbb', 'wwwwwwwwww', '.wwwwwwww.', '..dddddd..'],
+  },
+  guest: {
+    w: 8,
+    pal: { h: '#2a2224', s: '#e0a878', c: '#c8463a', d: '#7a2a22' },
+    rows: ['..hhhh..', '.hhhhhh.', '.hssssh.', '..ssss..', '.cccccc.', 'cccccccc', 'cc.cc.cc', '.dd..dd.'],
   },
   bolt: {
     w: 8,

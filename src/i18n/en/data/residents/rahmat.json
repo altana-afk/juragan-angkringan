@@ -1,0 +1,87 @@
+{
+  "id": "rahmat",
+  "name": "Pak Rahmat",
+  "role": "Electronics repairman",
+  "dialogues": [
+    {
+      "id": "daily_servis",
+      "label": "repair jobs",
+      "lines": [
+        "Someone brought a fan today, said it \"just makes a little noise\".",
+        "I opened it and found an ant nest. That fan was basically a rental property."
+      ]
+    },
+    {
+      "id": "kon_sinyal_bantah",
+      "label": "the lost signal",
+      "lines": [
+        "The 9 pm signal drop is everyone streaming soap operas. Not owls.",
+        "I fix electronics. Cell towers are full of cables, not nests."
+      ]
+    },
+    {
+      "id": "kon_skeptis_umum",
+      "label": "all the theories",
+      "lines": [
+        "This village has more theories than residents.",
+        "I don't mind though. Weird theories make the nights less boring."
+      ],
+      "responses": [
+        {
+          "id": "favorit",
+          "text": "Your favorite one?",
+          "lines": [
+            "The satay and meatball man. That one's the hardest to disprove."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Maybe some are true.",
+          "lines": [
+            "Maybe. But the water tower is still a water tower."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_kucing_liar",
+      "label": "stray cats",
+      "lines": [
+        "Watch out for the stray cats here. They are smarter than some people.",
+        "Yesterday one strolled off with a fried tempeh like it owned the place."
+      ]
+    },
+    {
+      "id": "ang_radio",
+      "label": "the radio",
+      "lines": [
+        "That song on your radio is from when I was courting.",
+        "My wife hates it now. Says it makes me smile too much."
+      ]
+    },
+    {
+      "id": "rahmat_garansi",
+      "label": "the warranty card",
+      "lines": [
+        "Someone brought in a broken TV, said it was brand new. The warranty expired two years ago.",
+        "Time flies when it comes to warranties."
+      ]
+    },
+    {
+      "id": "rahmat_obeng",
+      "label": "the missing screwdriver",
+      "lines": [
+        "I own twenty screwdrivers.",
+        "The one I always need is the one that is missing."
+      ]
+    },
+    {
+      "id": "rahmat_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Evening. I looked into {lastTopic} again.",
+        "Still does not make sense. But it is interesting."
+      ]
+    }
+  ]
+}

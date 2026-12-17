@@ -61,7 +61,7 @@
           "cart": "premium"
         }
       },
-      "description": "Kayu jati berukir & ornamen emas — angkringan kelas juragan. Membuka menu level 4."
+      "description": "Kayu jati berukir dengan hiasan emas, angkringan kelas juragan. Membuka menu level 4."
     },
     {
       "id": "kompor_tambahan",
@@ -111,7 +111,7 @@
         "chilledShelfDays": 3,
         "ingredientShelfDays": 1
       },
-      "description": "Kulkas dua pintu: minuman matang (es teh, es sirup, kopi, dll.) awet 2 hari lebih lama, es batu & bahan dingin tahan 3 hari lebih lama, bahan mentah lain +1 hari sebelum basi."
+      "description": "Kulkas dua pintu. Minuman siap jual (es teh, es sirup, kopi, dan lainnya) awet 2 hari lebih lama. Es batu dan bahan dingin tahan 3 hari lebih lama. Bahan mentah lain tahan 1 hari lebih lama."
     },
     {
       "id": "rak_penyimpanan",
@@ -134,7 +134,7 @@
         "drinkAppeal": 0.25,
         "satisfaction": 1
       },
-      "description": "Termos & gelas baru — minuman lebih diminati."
+      "description": "Termos dan gelas baru, jadi minuman lebih laku."
     },
     {
       "id": "lampu_dekorasi",
@@ -226,7 +226,7 @@
           "bench-extra": "premium"
         }
       },
-      "description": "Bangku jati berbantal — pelanggan betah."
+      "description": "Bangku jati berbantal, pelanggan jadi betah."
     },
     {
       "id": "dekorasi",
@@ -262,7 +262,7 @@
         "patience": 2,
         "satisfaction": 1
       },
-      "description": "Lampu taman tambahan — area makan terang & aman."
+      "description": "Lampu taman tambahan, area makan jadi terang dan aman."
     },
     {
       "id": "rak_dinding",
@@ -427,7 +427,7 @@
       "effects": {
         "patience": 4
       },
-      "description": "Bangku khusus untuk yang menunggu tempat — antrean lebih sabar (+4 menit)."
+      "description": "Bangku khusus untuk yang menunggu tempat, antrean jadi lebih sabar (+4 menit)."
     },
     {
       "id": "toilet_umum",

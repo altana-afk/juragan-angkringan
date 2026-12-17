@@ -114,8 +114,8 @@ export interface ObjectTypeDef {
 const def = (d: ObjectTypeDef): ObjectTypeDef => d;
 
 const BUILTIN_OBJECT_TYPES: Readonly<Record<BuiltinObjectTypeId, ObjectTypeDef>> = {
-  cart: def({ id: 'cart', label: 'Gerobak angkringan', footprint: { w: 32, d: 14 }, depthMode: 'center', variants: ['basic', 'standar', 'modern', 'premium'], blocking: true }),
-  canopy: def({ id: 'canopy', label: 'Tenda terpal', footprint: { w: 52, d: 34 }, depthMode: 'front', variants: ['orange', 'lights'], blocking: false }),
+  cart: def({ id: 'cart', label: 'Gerobak angkringan', footprint: { w: 32, d: 14 }, depthMode: 'center', variants: ['basic', 'standar', 'modern', 'premium', 'lurik', 'keraton'], blocking: true }),
+  canopy: def({ id: 'canopy', label: 'Tenda terpal', footprint: { w: 52, d: 34 }, depthMode: 'front', variants: ['orange', 'lights', 'batik', 'senja'], blocking: false }),
   stove: def({ id: 'stove', label: 'Anglo & ceret', footprint: { w: 12, d: 14 }, depthMode: 'center', variants: ['anglo'], blocking: true, fx: ['fire', 'smoke'] }),
   bench_x: def({ id: 'bench_x', label: 'Bangku panjang', footprint: { w: 32, d: 6 }, depthMode: 'center', variants: ['wood', 'premium'], blocking: false, seat: {} }),
   bench_y: def({ id: 'bench_y', label: 'Bangku panjang', footprint: { w: 6, d: 32 }, depthMode: 'center', variants: ['wood', 'premium'], blocking: false, seat: {} }),

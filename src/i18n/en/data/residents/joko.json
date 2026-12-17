@@ -1,0 +1,94 @@
+{
+  "id": "joko",
+  "name": "Mas Joko",
+  "role": "Ride-hailing driver",
+  "dialogues": [
+    {
+      "id": "hum_ojol",
+      "label": "passengers",
+      "lines": [
+        "A passenger asked me to hurry. When we arrived, he said \"too fast, I'm not ready\".",
+        "Turns out he was meeting his future in-laws."
+      ]
+    },
+    {
+      "id": "daily_order",
+      "label": "ride orders",
+      "lines": [
+        "Today a passenger had me stop for martabak, then gave it to me.",
+        "Kind people exist. Sometimes they wear helmets."
+      ]
+    },
+    {
+      "id": "daily_motor",
+      "label": "the old bike",
+      "lines": [
+        "My motorbike is older than my little brother.",
+        "When I start it, the whole alley wakes up."
+      ]
+    },
+    {
+      "id": "kon_sate_bakso",
+      "label": "the satay and meatball sellers",
+      "lines": [
+        "The roaming satay man and the meatball man are the same person.",
+        "Notice how they never pass at the same time. He just changes hats."
+      ],
+      "responses": [
+        {
+          "id": "bukti",
+          "text": "Any proof?",
+          "lines": [
+            "The \"ting-ting\" and the \"sataaay\" are the same pitch. I recorded them."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Ever seen both of them in one place? See."
+          ]
+        },
+        {
+          "id": "kasihan",
+          "text": "Poor guy, he must be tired.",
+          "lines": [
+            "Exactly, that's why he sells both. Business."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acara_nobar",
+      "label": "the match",
+      "lines": [
+        "The match screening was amazing. The whole alley screamed together.",
+        "The referee was still wrong, but we were happy."
+      ]
+    },
+    {
+      "id": "ang_kucing",
+      "label": "the stall cat",
+      "lines": [
+        "Your cat has been looking at me like a tax officer.",
+        "I paid already, kitty. Relax."
+      ]
+    },
+    {
+      "id": "joko_helm",
+      "label": "the helmet sticker",
+      "lines": [
+        "My helmet has a sticker: \"Do Not Honk, Daydreaming\".",
+        "Passengers keep chatting with me instead. They say they want to daydream too."
+      ]
+    },
+    {
+      "id": "joko_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Hey, we meet again! I told three passengers about {lastTopic}.",
+        "All of them gave me five stars."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "yohan",
+  "name": "Yohan",
+  "role": "Student from Kupang",
+  "dialogues": [
+    {
+      "id": "daily_kangen",
+      "label": "missing home",
+      "lines": [
+        "Back home, this time of night people sit outside looking at the sea.",
+        "There is no sea here. But there is an angkringan. Not bad."
+      ],
+      "responses": [
+        {
+          "id": "pulang",
+          "text": "When are you going home?",
+          "lines": [
+            "When tickets get cheap. So maybe next year. Or the one after."
+          ]
+        },
+        {
+          "id": "sini",
+          "text": "Make yourself at home.",
+          "lines": [
+            "Ooh, in that case I want two portions of nasi kucing for free.",
+            "Hehe, kidding."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_bahasa",
+      "label": "the accent",
+      "lines": [
+        "My housemates laugh when I talk. They say my accent sounds angry.",
+        "I was only asking if they had eaten."
+      ]
+    },
+    {
+      "id": "hum_kopi",
+      "label": "kopi joss",
+      "lines": [
+        "First time I saw kopi joss, I thought the coffee was angry. Charcoal in it?",
+        "Now I'm hooked. The coffee won."
+      ]
+    },
+    {
+      "id": "daily_kos",
+      "label": "the new room",
+      "lines": [
+        "I just moved rooms. It is tiny, but the window faces a mango tree.",
+        "Come mango season, I will be the richest person in the alley."
+      ]
+    },
+    {
+      "id": "acara_larut",
+      "label": "late night",
+      "lines": [
+        "Past midnight. Whoever's still here must have a lot on their mind.",
+        "Or doesn't want to go back to an empty room."
+      ]
+    },
+    {
+      "id": "cuaca_hujan_keluh",
+      "label": "the rain",
+      "lines": [
+        "Raining again. My trousers are soaked to the knees.",
+        "But I'm here now. Can't go back."
+      ]
+    },
+    {
+      "id": "yohan_ikan",
+      "label": "grilled fish",
+      "lines": [
+        "In Kupang, grilled fish is everyday food. Here, fish feels like a luxury.",
+        "So I just pretend this tempeh is fish. After a while I believe it."
+      ]
+    },
+    {
+      "id": "yohan_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Hey, we meet again, kaka. I told my housemates about {lastTopic}.",
+        "They all laughed. They say I tell stories well."
+      ]
+    }
+  ]
+}

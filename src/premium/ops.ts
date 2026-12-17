@@ -24,7 +24,7 @@ import { dailyRewardRate } from './modifiers';
 import { claimProblem, rewardAt, type MonthlyState } from './monthly';
 import { MAIL_ID_RE } from './mail';
 import { grantOfferContents, offerOnSale, OFFER_ID_RE, type LocalText, type OfferClaimable, type OfferContent, type OfferDef } from './offers';
-import { activateBoosterPass, activeBoosterPasses, addItems, creditDiamonds, debitDiamonds, recordDailyClaim, takeItem, type ProfileData, type RewardGrant } from './profile';
+import { activateBoosterPass, activeBoosterPasses, addItems, creditDiamonds, debitDiamonds, recordDailyClaim, takeItem, wibDayNo, type ProfileData, type RewardGrant } from './profile';
 
 /**
  * ATURAN TRANSAKSI DIAMOND & ITEM (satu sumber untuk game dan server).
@@ -49,6 +49,8 @@ export type PremiumOp =
   /** Beli Booster Pass sementara (0.27.0): `days` hari dunia nyata. */
   | { type: 'booster_pass'; kind: BoosterPassKind; days: BoosterPassDays }
   | { type: 'lucky_box' }
+  /** Lucky Box biasa gratis, sekali per hari WIB (jam server untuk akun). */
+  | { type: 'lucky_free' }
   | { type: 'use_item'; item: ItemId }
   | { type: 'daily' }
   | { type: 'tutorial' }
@@ -103,6 +105,8 @@ export function opReason(op: PremiumOp): string {
       return `shop:boosterpass_${op.kind}_${op.days}d`;
     case 'lucky_box':
       return 'shop:lucky';
+    case 'lucky_free':
+      return 'lucky:free';
     case 'use_item':
       return `item:${op.item}`;
     case 'daily':
@@ -151,6 +155,7 @@ export function parseOp(raw: unknown): PremiumOp | null {
       return typeof r.mailId === 'string' && MAIL_ID_RE.test(r.mailId) ? { type: 'mail_claim', mailId: r.mailId } : null;
     case 'mass_stock':
     case 'lucky_box':
+    case 'lucky_free':
     case 'daily':
     case 'tutorial':
       return { type: r.type };
@@ -160,11 +165,17 @@ export function parseOp(raw: unknown): PremiumOp | null {
 }
 
 function openBox(w: WalletState, box: LuckyBoxId, now: number): LuckyResult {
-  const prize = rollLuckyBox(box, w.flags.luckySeed);
+  const prize = rollLuckyBox(box, w.flags.luckySeed, w.flags.collection);
   w.flags.luckySeed += 1;
   if (prize.kind === 'diamonds') creditDiamonds(w, prize.amount, 'lucky', now, box);
   if (prize.kind === 'item') addItems(w, { [prize.item]: prize.qty });
+  if (prize.kind === 'exclusive') w.flags.collection.push(prize.id);
   return prize;
+}
+
+/** Lucky Box gratis hari ini masih bisa dibuka? (`now` = jam server untuk akun.) */
+export function luckyFreeAvailable(w: Pick<WalletState, 'flags'>, now: number): boolean {
+  return w.flags.luckyFreeDay !== wibDayNo(now);
 }
 
 export interface OpContext {
@@ -235,6 +246,12 @@ export function runOp(w: WalletState, op: PremiumOp, ctx: OpContext): OpOutcome 
       debitDiamonds(w, DIAMOND_SHOP.luckyBoxDiamonds, reason, now);
       const prize = openBox(w, 'lucky_box', now);
       return { ...base, spent: DIAMOND_SHOP.luckyBoxDiamonds, prize, cash: prize.kind === 'cash' ? prize.amount : 0 };
+    }
+    case 'lucky_free': {
+      if (!luckyFreeAvailable(w, now)) throw new GameRuleError('lucky-free-used', tr('Lucky Box gratis hari ini sudah dibuka. Kembali lagi setelah 00.00 WIB.'));
+      w.flags.luckyFreeDay = wibDayNo(now);
+      const prize = openBox(w, 'lucky_box', now);
+      return { ...base, prize, cash: prize.kind === 'cash' ? prize.amount : 0 };
     }
     case 'use_item': {
       takeItem(w, op.item);

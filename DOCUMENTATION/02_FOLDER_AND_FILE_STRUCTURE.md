@@ -363,9 +363,8 @@
 | `locations.ts` | TypeScript | 3.3 KB | Berisi: parseLocations, ALL_LOCATIONS, LOCATIONS, DEFAULT_LOCATION, locationById (78 baris) | 18 | locations.json, maps.ts, i18n.ts | VERIFIED |
 | `namedCustomers.json` | JSON (data) | 5.7 KB | Data permainan (lihat 09_DATA_STRUCTURE.md) | 1 |  | LISTED |
 | `news.json` | JSON (data) | 15.8 KB | Data permainan (lihat 09_DATA_STRUCTURE.md) | 1 |  | LISTED |
-| `npc.ts` | TypeScript | 3.8 KB | Berisi: PERSONALITIES, RESIDENTS, DIALOGUES, residentDef, dialogueDef (95 baris) | 3 | npcResidents.json, npcDialogue.json, i18n.ts | VERIFIED |
-| `npcDialogue.json` | JSON (data) | 55.7 KB | Data permainan (lihat 09_DATA_STRUCTURE.md) | 1 |  | LISTED |
-| `npcResidents.json` | JSON (data) | 6.0 KB | Data permainan (lihat 09_DATA_STRUCTURE.md) | 1 |  | LISTED |
+| `npc.ts` | TypeScript | 4.5 KB | Berisi: RESIDENTS, DIALOGUES, residentDef, dialogueDef, dialogueOwner; memuat `residents/*.json` | 3 | residents/*.json, i18n.ts | VERIFIED |
+| `residents/` | Folder data | 24 file | Satu file per warga: profil + obrolan miliknya. Panduan: `residents/README.md` | 1 |  | LISTED |
 | `online.ts` | TypeScript | 4.3 KB | Berisi: DELIVERY_MODES, ONLINE_RULES, modeById, AREAS, BUYER_NAMES, BUYER_PROFILES (118 baris) | 7 | deliveryModes.json, onlineEvents.json, onlineOrders.json, GameState.ts, catalog.ts, i18n.ts | VERIFIED |
 | `onlineEvents.json` | JSON (data) | 1.1 KB | Data permainan (lihat 09_DATA_STRUCTURE.md) | 1 |  | LISTED |
 | `onlineOrders.json` | JSON (data) | 1.7 KB | Data permainan (lihat 09_DATA_STRUCTURE.md) | 1 |  | LISTED |
@@ -451,8 +450,7 @@
 | `locations.json` | JSON (data) | 4.4 KB |  |  |  | LISTED |
 | `namedCustomers.json` | JSON (data) | 4.7 KB |  |  |  | LISTED |
 | `news.json` | JSON (data) | 14.6 KB |  |  |  | LISTED |
-| `npcDialogue.json` | JSON (data) | 38.5 KB |  |  |  | LISTED |
-| `npcResidents.json` | JSON (data) | 3.0 KB |  |  |  | LISTED |
+| `residents/` | Folder data | 24 file | Terjemahan Inggris per warga |  |  | LISTED |
 | `onlineEvents.json` | JSON (data) | 0.6 KB |  |  |  | LISTED |
 | `onlineOrders.json` | JSON (data) | 0.9 KB |  |  |  | LISTED |
 | `recipes.json` | JSON (data) | 1.7 KB |  |  |  | LISTED |

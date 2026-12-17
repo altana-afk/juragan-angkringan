@@ -1,0 +1,143 @@
+{
+  "id": "dimas",
+  "name": "Dimas",
+  "role": "Engineering student",
+  "dialogues": [
+    {
+      "id": "kon_sok_tahu_bukti",
+      "label": "scientific proof",
+      "lines": [
+        "Every theory in this village can be explained by science. I read it online.",
+        "For example, Mbah Kardi's tea was good because the well faces east. Direction matters."
+      ],
+      "responses": [
+        {
+          "id": "sumber",
+          "text": "Where did you read that?",
+          "lines": [
+            "The family group chat. Second most trusted source after Bu Surti."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Try drinking water facing west. Different, right? Different."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_nasi_kucing",
+      "label": "nasi kucing origins",
+      "lines": [
+        "Do you know why it's called nasi kucing?",
+        "Legend says it was food for the royal cats. Humans just copied them."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Look at the village cats. They all walk like nobility."
+          ]
+        },
+        {
+          "id": "porsi",
+          "text": "Because the portion is small, right?",
+          "lines": [
+            "That's the version they want us to believe."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_ayam_jam",
+      "label": "the chief's rooster",
+      "lines": [
+        "The village chief's rooster can read clocks. I'm serious.",
+        "Every time the wall clock stops, it crows right at it."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Yesterday the clock stopped at four. It crowed four times. Do the math."
+          ]
+        },
+        {
+          "id": "kebetulan",
+          "text": "Just a coincidence.",
+          "lines": [
+            "A coincidence that happens three times is a schedule."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hum_mahasiswa",
+      "label": "grades",
+      "lines": [
+        "My grades are stable. Stably low.",
+        "My lecturer says consistency matters."
+      ]
+    },
+    {
+      "id": "ang_arang",
+      "label": "charcoal",
+      "lines": [
+        "Still using charcoal? Good. Kopi joss without charcoal is just coffee."
+      ]
+    },
+    {
+      "id": "daily_ujian",
+      "label": "tomorrow's exam",
+      "lines": [
+        "Exam tomorrow. I told myself I came here to study.",
+        "The book is open, see? Page one."
+      ],
+      "responses": [
+        {
+          "id": "belajar",
+          "text": "Study first, okay?",
+          "lines": [
+            "Sure, after this tea. Or the next one."
+          ]
+        },
+        {
+          "id": "teh",
+          "text": "Sweet tea makes you smart.",
+          "lines": [
+            "Now that is the most scientific answer I have heard all day."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_kampus",
+      "label": "the campus building",
+      "lines": [
+        "The fourth floor of the campus building isn't on any floor plan. But the lights are always on.",
+        "They say that's where lecturers keep the unreleased grades."
+      ],
+      "responses": [
+        {
+          "id": "nilai",
+          "text": "Are my grades in there?",
+          "lines": [
+            "Definitely. Along with mine from three semesters ago."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dimas_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Hey, about {lastTopic}, I read up on it again online.",
+        "Turns out I was right. Almost."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "id": "dewi",
+  "name": "Mbak Dewi",
+  "role": "Seamstress",
+  "dialogues": [
+    {
+      "id": "daily_jahit",
+      "label": "sewing orders",
+      "lines": [
+        "Wedding season. Everyone wants their kebaya finished yesterday.",
+        "I sew so much I hold a needle in my dreams."
+      ]
+    },
+    {
+      "id": "daily_kebaya",
+      "label": "the wedding kebaya",
+      "lines": [
+        "A bride-to-be asked me to take her kebaya in by two centimeters. She plans to diet for a week.",
+        "I quietly sewed it to her old size. So it will still fit."
+      ]
+    },
+    {
+      "id": "gos_pengantin",
+      "label": "the wedding",
+      "lines": [
+        "Pak Dul's son is getting married next month. The tent will reach the end of the alley.",
+        "Get ready, guests will stop here after the reception."
+      ]
+    },
+    {
+      "id": "lok_pasar_malam",
+      "label": "the night market",
+      "lines": [
+        "I rode the carousel three times. My head's still spinning.",
+        "Sweet tea first, to make the world stop."
+      ]
+    },
+    {
+      "id": "dewi_kancing",
+      "label": "the button in a bag",
+      "lines": [
+        "A customer brought trousers with a missing button. She kept the button in a little bag, so neatly.",
+        "People who keep buttons usually keep memories too."
+      ]
+    },
+    {
+      "id": "dewi_mesin",
+      "label": "sewing at night",
+      "lines": [
+        "I like sewing late at night. The sewing machine sounds like someone chatting softly."
+      ],
+      "responses": [
+        {
+          "id": "rapi",
+          "text": "No wonder your sewing is so neat.",
+          "lines": [
+            "Oh, stop it. Thank you."
+          ]
+        },
+        {
+          "id": "istirahat",
+          "text": "Do not forget to rest.",
+          "lines": [
+            "I know, that is why I am here now."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dewi_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Hi! Our chat about {lastTopic} kept me smiling while I sewed."
+      ]
+    }
+  ]
+}

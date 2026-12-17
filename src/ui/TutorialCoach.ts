@@ -13,8 +13,8 @@ type HintKind = 'bubble' | 'order' | 'bar' | 'branch';
 /** Petunjuk sekali yang tampil di atas tutorial biasa. */
 const HINTS: Record<HintKind, { icon: string; title: string; text: string }> = {
   bubble: { icon: '💬', title: tr('Ada yang mau bercerita'), text: tr('Ketuk gelembung "..." di atas pelanggan bernama untuk mendengar kabar kampung. Waktu berhenti selama kalian mengobrol.') },
-  order: { icon: '📱', title: tr('Pesanan online masuk!'), text: tr('Ketuk tombol Pesanan di bawah untuk menerima atau menolak. Pesanan memakai stok yang sama dengan pembeli di tempat — kalau stok habis, pesanan batal.') },
-  branch: { icon: '🏪', title: tr('Cabang pertamamu!'), text: tr('Cabang berjualan sendiri selama jam jualan. Rekrut karyawan dan kirim produk siap jual dari panel Cabang setiap persiapan. Cabang buka tetap membayar sewa & gaji — tutup jika tidak dipakai.') },
+  order: { icon: '📱', title: tr('Pesanan online masuk!'), text: tr('Ketuk tombol Pesanan di bawah untuk menerima atau menolak. Pesanan memakai stok yang sama dengan pembeli di tempat. Kalau stok habis, pesanan batal.') },
+  branch: { icon: '🏪', title: tr('Cabang pertamamu!'), text: tr('Cabang berjualan sendiri selama jam jualan. Rekrut karyawan dan kirim produk siap jual dari panel Cabang setiap persiapan. Cabang yang buka tetap membayar sewa dan gaji, jadi tutup kalau tidak dipakai.') },
   bar: { icon: '💼', title: tr('Tombol baru: Usaha'), text: tr('Upgrade, Promosi, Statistik, dan Bank kini ada di tombol Usaha. Bank juga bisa dibuka dengan mengetuk kas di kiri atas.') },
 };
 

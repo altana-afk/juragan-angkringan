@@ -1,0 +1,135 @@
+{
+  "id": "fajar",
+  "name": "Fajar",
+  "role": "Mahasiswa filsafat",
+  "gender": "m",
+  "look": "mahasiswa_0",
+  "personality": [
+    "suka berfilsafat",
+    "santai"
+  ],
+  "about": "Mahasiswa filsafat. Mengubah hal remeh di angkringan jadi renungan hidup.",
+  "dialogues": [
+    {
+      "id": "daily_skripsi",
+      "category": "daily",
+      "label": "skripsi",
+      "cooldownDays": 4,
+      "lines": [
+        "Skripsi saya bab dua terus dari tahun lalu.",
+        "Dosen bilang \"perdalam lagi\". Saya sudah sampai inti bumi, Mas."
+      ],
+      "responses": [
+        {
+          "id": "semangat",
+          "text": "Semangat, pasti selesai.",
+          "lines": [
+            "Amin. Saya pegang kata-katamu, Mas."
+          ]
+        },
+        {
+          "id": "santai",
+          "text": "Santai saja dulu.",
+          "lines": [
+            "Nah, ini dukungan yang saya cari. Satu gorengan lagi."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_filsafat_teh",
+      "category": "daily",
+      "label": "teh & hidup",
+      "cooldownDays": 4,
+      "lines": [
+        "Hidup itu kayak teh tubruk. Ampasnya jangan diaduk.",
+        "Kalau diaduk, ya pahit semua."
+      ],
+      "responses": [
+        {
+          "id": "dalam",
+          "text": "Dalam sekali.",
+          "lines": [
+            "Saya juga baru sadar waktu ngomong barusan."
+          ]
+        },
+        {
+          "id": "kopi",
+          "text": "Itu kopi, bukan teh.",
+          "lines": [
+            "Nah, itu pelajaran kedua: jangan percaya filsuf yang belum makan."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_waktu",
+      "category": "daily",
+      "label": "waktu",
+      "cooldownDays": 4,
+      "lines": [
+        "Kenapa ya malam di angkringan selalu terasa lebih lambat?",
+        "Mungkin jamnya ikut duduk."
+      ]
+    },
+    {
+      "id": "ang_teh",
+      "category": "angkringan",
+      "label": "teh manis",
+      "cooldownDays": 4,
+      "lines": [
+        "Teh di sini manisnya jujur.",
+        "Bukan manis basa-basi kayak teh kemasan."
+      ]
+    },
+    {
+      "id": "ang_gorengan",
+      "category": "angkringan",
+      "label": "gorengan",
+      "cooldownDays": 4,
+      "lines": [
+        "Gorengan itu harus dimakan selagi hangat. Kalau dingin, dia jadi kenangan."
+      ]
+    },
+    {
+      "id": "kon_jam_gang",
+      "category": "conspiracy",
+      "label": "angin malam",
+      "cooldownDays": 4,
+      "conditions": {
+        "after": 1260
+      },
+      "lines": [
+        "Angin di gang ini punya jadwal. Jam sepuluh lewat lima selalu ada angin dingin.",
+        "Saya rasa itu angin dari kota sebelah yang pulang kerja."
+      ]
+    },
+    {
+      "id": "cuaca_mendung",
+      "category": "weather",
+      "label": "mendung",
+      "cooldownDays": 4,
+      "conditions": {
+        "weather": [
+          "berawan"
+        ]
+      },
+      "lines": [
+        "Mendung tapi tidak hujan. Kayak orang mau ngomong tapi ragu."
+      ]
+    },
+    {
+      "id": "fajar_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Kita pernah membahas {lastTopic}. Atau {lastTopic} yang membahas kita?",
+        "Pertanyaan bagus untuk malam ini."
+      ]
+    }
+  ]
+}

@@ -68,7 +68,7 @@ export function openDailyReward(ctx: GameContext, ui: UIManager): ModalHandle {
     const claimedToday = st.block === 'claimed';
     setText(streak, tr('🔥 Streak {n} hari', { n: claimedToday ? st.streak : Math.max(0, st.streak - 1) }));
     setText(clockNote, ctx.premium.clock.trusted || ctx.premium.mode === 'account' ? tr('Waktu server · reset 00.00 WIB') : tr('Waktu perangkat · reset 00.00 WIB'));
-    setText(passNote, pass ? tr('🎟️ Bonus premium aktif: hadiah +{pct}% (Pass & Booster Pass dijumlahkan; uang & diamond dikali, item diganti diamond setara).', { pct: Math.round(rate * 100) }) : tr('Pemilik Angkringan Pass mendapat +{pct}% hadiah harian; Booster Pass menambah bonusnya.', { pct: PASS_EFFECTS.dailyRewardBonus * 100 }));
+    setText(passNote, pass ? tr('🎟️ Bonus premium aktif: hadiah +{pct}%. Bonus Pass dan Booster Pass dijumlahkan. Uang dan diamond ikut bertambah, sedangkan item diganti diamond yang senilai.', { pct: Math.round(rate * 100) }) : tr('Pemilik Angkringan Pass mendapat +{pct}% hadiah harian; Booster Pass menambah bonusnya.', { pct: PASS_EFFECTS.dailyRewardBonus * 100 }));
     passNote.classList.toggle('is-on', pass);
     setText(
       warn,

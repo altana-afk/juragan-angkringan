@@ -36,7 +36,7 @@ export class PromoPanel {
       closeButton: true,
       body: el('div', {
         children: [
-          el('p', { className: 'panel-note', text: tr('Iklan hanya berlaku hari ini dan tidak menaikkan popularitas langsung — popularitas naik dari pelayanan yang baik. Pastikan stok cukup untuk pelanggan tambahan!') }),
+          el('p', { className: 'panel-note', text: tr('Iklan hanya berlaku hari ini. Iklan menambah pembeli, tapi popularitas hanya naik kalau pelayananmu baik. Pastikan stok cukup untuk pelanggan tambahan!') }),
           this.list,
         ],
       }),
@@ -93,7 +93,7 @@ export class PromoPanel {
     setText(
       this.warning,
       active.length && portions < expected * 1.5
-        ? tr('Stok siap jual hanya {portions} porsi — pelanggan tambahan bisa kecewa dan menurunkan popularitas.', { portions })
+        ? tr('Stok siap jual hanya {portions} porsi. Pelanggan tambahan bisa kecewa dan popularitas turun.', { portions })
         : '',
     );
   }

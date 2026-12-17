@@ -1,0 +1,78 @@
+{
+  "id": "bimo",
+  "name": "Bimo",
+  "role": "Eternal student",
+  "dialogues": [
+    {
+      "id": "hum_tahu",
+      "label": "tofu",
+      "lines": [
+        "Why is fried tofu always calm?",
+        "Because it knows itself. Ha."
+      ],
+      "responses": [
+        {
+          "id": "ketawa",
+          "text": "Hahaha.",
+          "lines": [
+            "Finally someone laughs. The last three just sipped their tea."
+          ]
+        },
+        {
+          "id": "garing",
+          "text": "That was dry.",
+          "lines": [
+            "Dry is good for fritters. So my joke fits right in."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_kos_masak",
+      "label": "cooking in my room",
+      "lines": [
+        "All I have in my rented room is a rice cooker. I once tried making noodles in it.",
+        "It came out neither noodles nor porridge. I have eaten here ever since."
+      ]
+    },
+    {
+      "id": "daily_hujan_kos",
+      "label": "the leaky roof",
+      "lines": [
+        "The roof leaks right above my bed. I sleep sideways to dodge the drips.",
+        "Now I can sleep in any position. New talent."
+      ]
+    },
+    {
+      "id": "hum_sinyal",
+      "label": "phone signal",
+      "lines": [
+        "There's only signal in my room if I stand on a chair holding the phone up.",
+        "My housemates think I'm praying."
+      ]
+    },
+    {
+      "id": "hum_ayam",
+      "label": "the neighbor's rooster",
+      "lines": [
+        "My neighbor's rooster crows at 2 am. Body clock of a college student."
+      ]
+    },
+    {
+      "id": "daily_hemat",
+      "label": "end of the month",
+      "lines": [
+        "End of the month, my wallet is fasting.",
+        "One nasi kucing, one tea. The survival menu."
+      ]
+    },
+    {
+      "id": "bimo_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Hey, you again! I got so stuck on {lastTopic} that I forgot my assignment.",
+        "Not your fault, though. The assignment is to blame."
+      ]
+    }
+  ]
+}

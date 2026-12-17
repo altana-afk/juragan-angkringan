@@ -1,0 +1,111 @@
+{
+  "id": "darmo",
+  "name": "Pak Darmo",
+  "role": "Retired district clerk",
+  "dialogues": [
+    {
+      "id": "daily_pensiun",
+      "label": "retirement",
+      "lines": [
+        "Retirement is nice for the first month. After that you start counting the neighbors' roof tiles.",
+        "Four hundred and twelve. One is cracked. I reported it."
+      ]
+    },
+    {
+      "id": "ang_mbah_kardi",
+      "label": "Mbah Kardi",
+      "lines": [
+        "This cart used to be Mbah Kardi's, right? I used to buy on credit here.",
+        "All paid off now. More or less."
+      ],
+      "responses": [
+        {
+          "id": "tanya",
+          "text": "What was Mbah Kardi like?",
+          "lines": [
+            "Didn't say much. But if you looked sad, your tea suddenly got sweeter."
+          ]
+        },
+        {
+          "id": "utang",
+          "text": "More or less?",
+          "lines": [
+            "Depends who's counting. Mbah Kardi counted with his heart."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_teh_bulan",
+      "label": "Mbah Kardi's sugar",
+      "lines": [
+        "Rumor says Mbah Kardi's tea tasted so good because his sugar came from the moon.",
+        "He always bought sugar at midnight. Who sells sugar at midnight?"
+      ],
+      "responses": [
+        {
+          "id": "warung",
+          "text": "A 24-hour shop?",
+          "lines": [
+            "In the eighties? Think about it."
+          ]
+        },
+        {
+          "id": "rahasia",
+          "text": "I need to find out.",
+          "lines": [
+            "If you find out, save me a spoonful."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_rasa",
+      "label": "the taste",
+      "lines": [
+        "Your nasi kucing reminds me of my student days.",
+        "The chili sauce is just right. Not trying too hard."
+      ]
+    },
+    {
+      "id": "daily_tidur",
+      "label": "trouble sleeping",
+      "lines": [
+        "I can't sleep lately. My head is too busy.",
+        "That is why I come here. Quiet chatter calms me down."
+      ],
+      "responses": [
+        {
+          "id": "sering",
+          "text": "Drop by every night then.",
+          "lines": [
+            "Careful, I might actually become a regular."
+          ]
+        },
+        {
+          "id": "teh",
+          "text": "Try the ginger drink.",
+          "lines": [
+            "Sure. They say ginger moves your thoughts down to your stomach."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lok_rsj",
+      "label": "near the hospital",
+      "lines": [
+        "I just visited a relative at the mental hospital. The nurses there are so patient.",
+        "The patients are good people going through a hard time. Thanks for staying kind when someone confused drops by."
+      ]
+    },
+    {
+      "id": "darmo_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Ah, it is you. I thought about {lastTopic} again last night.",
+        "Life is full of small things that turn out to be big."
+      ]
+    }
+  ]
+}

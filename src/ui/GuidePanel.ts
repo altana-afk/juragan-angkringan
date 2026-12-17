@@ -192,8 +192,8 @@ function tabPanduan(): HTMLElement[] {
       icon: '🛒',
       title: tr('1. Persiapan (sebelum buka)'),
       lines: [
-        tr('Belanja bahan (B) — harga bahan berubah sedikit tiap hari dan naik pelan-pelan.'),
-        tr('Masak di Persiapan (P) — pelanggan hanya bisa membeli produk yang sudah matang.'),
+        tr('Belanja bahan (B). Harga bahan berubah sedikit setiap hari dan pelan-pelan naik.'),
+        tr('Masak di Persiapan (P). Pelanggan hanya bisa membeli makanan yang sudah matang.'),
         tr('Atur harga jual di Persiapan. Upgrade, Promosi, Pengantaran, Statistik, dan Bank ada di tombol Usaha (bar bawah).'),
         tr('Bank juga bisa dibuka dengan mengetuk kas di pojok kiri atas.'),
         tr('Kalau perlu, pindah lokasi lewat chip 📍 di bawah jam (sekali sehari).'),
@@ -204,7 +204,7 @@ function tabPanduan(): HTMLElement[] {
       icon: '🏮',
       title: tr('2. Berjualan ({open}–{close})', { open, close }),
       lines: [
-        tr('Pelanggan datang, duduk, memesan, dan membayar otomatis. Kalau kursi penuh mereka antre; kalau terlalu lama menunggu, mereka pergi.'),
+        tr('Pelanggan datang, duduk, memesan, dan membayar sendiri. Kalau kursi penuh, mereka antre. Kalau menunggu terlalu lama, mereka pergi.'),
         tr('Kalau menu yang dicari habis, sebagian pelanggan mau diganti menu lain sekategori, sebagian pergi kecewa.'),
         tr('Masak lagi lewat Persiapan kapan saja — jam berhenti selama panel terbuka.'),
         tr('Atur kecepatan waktu: jeda, 1×, 2×, atau 3×.'),
@@ -215,7 +215,7 @@ function tabPanduan(): HTMLElement[] {
       title: tr('3. Evaluasi (setelah tutup)'),
       lines: [
         tr('Laporan harian: omzet, modal, laba, menu terlaris, yang habis, dan stok yang basi.'),
-        tr('Sewa/operasional lokasi ditagih saat tutup. Popularitas & loyalitas dihitung dari pelayanan hari itu.'),
+        tr('Sewa tempat dibayar saat tutup. Popularitas dan kesetiaan pelanggan dihitung dari pelayananmu hari itu.'),
         tr('Lanjut ke hari berikutnya — cuaca dan event baru muncul.'),
       ],
     }),
@@ -223,32 +223,32 @@ function tabPanduan(): HTMLElement[] {
       icon: '📱',
       title: tr('Pesanan online'),
       lines: [
-        tr('Pilih cara mengantar di Usaha → Pengantaran: kurir sendiri (gaji Rp40.000/hari, 3 pesanan sekali antar, bolak-balik tanpa batas, ongkir masuk kas) atau kemitraan ojol (tanpa gaji, komisi 20%, driver tiba 5–12 menit).'),
+        tr('Pilih cara antar di Usaha → Pengantaran. Kurir sendiri: gaji Rp40.000/hari, membawa 3 pesanan sekali jalan, ongkir untukmu. Ojol: tanpa gaji, memotong komisi 20%, datang dalam 5–12 menit.'),
         tr('Saat berjualan, pesanan masuk lewat tombol Pesanan (atau tombol O). Jawab sebelum waktunya habis: Terima atau Tolak.'),
-        tr('Pesanan memakai stok yang sama dengan pembeli di tempat. Stok diambil saat driver tiba / kurir berangkat — kalau keburu habis, pesanan batal dan rating turun.'),
-        tr('Catatan pembeli ("tanpa sambal") bisa dipenuhi dengan sedikit waktu ekstra. Diabaikan = rating turun. Hujan memperlambat perjalanan.'),
-        tr('Rating kemitraan memengaruhi jumlah pesanan dan popularitas. Batas awal 5 pesanan per hari, bisa dinaikkan dengan upgrade Sistem pemesanan.'),
+        tr('Pesanan memakai stok yang sama dengan pembeli di tempat. Stok diambil saat pengantar berangkat. Kalau stok sudah habis, pesanan batal dan rating turun.'),
+        tr('Pembeli kadang memberi catatan, misalnya "tanpa sambal". Memenuhinya butuh sedikit waktu. Kalau diabaikan, rating turun. Hujan membuat pengantaran lebih lama.'),
+        tr('Rating yang bagus membuat pesanan lebih banyak dan popularitas naik. Awalnya paling banyak 5 pesanan sehari. Upgrade Sistem pemesanan menambah batas ini.'),
       ],
     }),
     card({
       icon: '🏪',
       title: tr('Cabang'),
       lines: [
-        tr('Buka sampai 3 cabang lewat Usaha → Cabang. Cabang 1/2/3 butuh level usaha 2/3/4 (gerobak standar/modern/premium), popularitas 40/55/70, dan kas Rp1,5 jt/Rp3 jt/Rp5 jt.'),
-        tr('Cabang berjualan sendiri selama jam jualan toko utama. Butuh karyawan dan produk siap jual yang kamu kirim dari toko utama saat persiapan.'),
-        tr('Setiap cabang buka membayar sewa lokasi + Rp10.000 dan gaji karyawan setiap hari. Tutup cabang yang tidak dipakai supaya tidak rugi.'),
-        tr('Gaji harian Rp30.000, mingguan Rp180.000 (±Rp25.700/hari, terikat 7 hari), bulanan Rp700.000 (±Rp23.300/hari, terikat 30 hari). Gaji telat menurunkan kinerja; telat 3× berturut-turut karyawan keluar.'),
+        tr('Kamu bisa punya sampai 3 cabang (Usaha → Cabang). Syarat cabang ke-1/2/3: level usaha 2/3/4, popularitas 40/55/70, dan uang Rp1,5 jt/Rp3 jt/Rp5 jt.'),
+        tr('Cabang berjualan sendiri saat angkringan utamamu buka. Cabang butuh karyawan dan makanan matang yang kamu kirim saat persiapan.'),
+        tr('Setiap cabang yang buka membayar sewa + Rp10.000 dan gaji karyawan setiap hari. Tutup cabang yang tidak dipakai supaya tidak rugi.'),
+        tr('Pilihan gaji: harian Rp30.000, mingguan Rp180.000 untuk 7 hari, atau bulanan Rp700.000 untuk 30 hari. Makin lama, makin murah per harinya. Kalau gaji telat, karyawan bekerja kurang baik. Telat 3 kali berturut-turut, karyawan keluar.'),
         tr('Satu lokasi hanya untuk satu angkringan yang buka. Cabang mengikuti event harian di lokasinya.'),
-        tr('Pesanan online bisa dikirim dari cabang yang punya karyawan jaga. Cabang menyisakan 2 porsi atau 30% stok tiap menu untuk pembeli di tempat. Biaya antar Rp2.000 per pesanan (Rp1.000 dengan motor cabang), tanpa komisi, ongkir pembeli masuk kas.'),
+        tr('Pesanan online juga bisa dikirim dari cabang yang ada karyawannya. Cabang tetap menyisakan 2 porsi atau 30% stok tiap menu untuk pembeli di tempat. Biaya antar Rp2.000 per pesanan (Rp1.000 dengan motor cabang), tanpa komisi, dan ongkir untukmu.'),
       ],
     }),
     card({
       icon: '📰',
       title: tr('Kabar Kampung & Buku Dapur Kardi'),
       lines: [
-        tr('Pelanggan bernama (Pak Gito, Bu Surti, Mas Bayu, dan lainnya) kadang mampir saat berjualan. Ketuk gelembung "..." di atas mereka untuk mengobrol — waktu berhenti selama dialog.'),
-        tr('Kabar yang terlewat tetap masuk log di tombol Kabar Kampung (pojok kanan atas, atau tombol N). Setelah 5 hari tidak dibaca, kabar menjadi ringkasan "didengar dari warga".'),
-        tr('Layani mereka dengan baik, sediakan menu favoritnya, dan ajak mengobrol agar makin dekat (tahap 0–3). Kedekatan membuka cerita pribadi dan pilihan di akhir.'),
+        tr('Pelanggan bernama (Pak Gito, Bu Surti, Mas Bayu, dan lainnya) kadang mampir saat berjualan. Ketuk gelembung "..." di atas mereka untuk mengobrol. Waktu berhenti selama kalian mengobrol.'),
+        tr('Kabar yang terlewat tetap tersimpan di tombol Kabar Kampung (pojok kanan atas, atau tombol N). Kalau 5 hari tidak dibaca, kabar itu diringkas menjadi "didengar dari warga".'),
+        tr('Layani mereka dengan baik, sediakan menu kesukaannya, dan ajak mengobrol supaya makin akrab. Makin akrab, makin banyak cerita pribadi yang terbuka, termasuk pilihan di akhir cerita.'),
         tr('Bab Buku Dapur Kardi terbuka seiring cerita. Cerita tidak pernah menghalangi belanja, memasak, atau berjualan.'),
       ],
     }),
@@ -257,9 +257,9 @@ function tabPanduan(): HTMLElement[] {
       icon: '⭐',
       title: tr('Popularitas (0–100)'),
       lines: [
-        tr('Makin populer, makin banyak pelanggan datang (popularitas 50 ± 2,6× lebih ramai dari popularitas 10).'),
-        tr('Naik dari pelanggan yang terlayani & puas; turun kalau pelanggan pergi tanpa membeli, menunggu terlalu lama, kecewa, atau menu sering habis.'),
-        tr('Perubahan maksimal ±{maxDailyPopularityChange} per hari, dan makin sulit naik saat sudah tinggi. Iklan tidak menaikkan popularitas.', { maxDailyPopularityChange: BALANCE_CONFIG.maxDailyPopularityChange }),
+        tr('Makin populer, makin banyak pelanggan datang. Popularitas 50 kira-kira 2,6 kali lebih ramai daripada popularitas 10.'),
+        tr('Naik kalau pelanggan terlayani dan puas. Turun kalau pelanggan pergi tanpa membeli, menunggu terlalu lama, kecewa, atau menu sering habis.'),
+        tr('Paling banyak berubah ±{maxDailyPopularityChange} sehari. Makin tinggi, makin sulit naik. Iklan tidak menaikkan popularitas.', { maxDailyPopularityChange: BALANCE_CONFIG.maxDailyPopularityChange }),
         tr('Tingkatan: {0}.', { 0: BALANCE_CONFIG.popularityTiers.map((t) => tr('{label} ({min}–{max})', { label: t.label, min: t.min, max: t.max })).join(', ') }),
       ],
     }),
@@ -267,8 +267,8 @@ function tabPanduan(): HTMLElement[] {
       icon: '❤️',
       title: tr('Loyalitas (0–100)'),
       lines: [
-        tr('Bergerak pelan mengikuti rata-rata kepuasan. Loyalitas 100 menambah pengunjung sampai +{0}%.', { 0: Math.round(DEMAND_CONFIG.loyaltyArrivalBoost * 100) }),
-        tr('Pindah lokasi membuat sebagian pelanggan tetap tertinggal (loyalitas ×{0}).', { 0: formatDecimal(MOVE_LOYALTY_KEEP) }),
+        tr('Naik turun pelan mengikuti kepuasan pelanggan. Loyalitas 100 menambah pengunjung sampai +{0}%.', { 0: Math.round(DEMAND_CONFIG.loyaltyArrivalBoost * 100) }),
+        tr('Kalau pindah lokasi, sebagian pelanggan setia tidak ikut (kesetiaan ×{0}).', { 0: formatDecimal(MOVE_LOYALTY_KEEP) }),
       ],
     }),
     card({
@@ -276,16 +276,16 @@ function tabPanduan(): HTMLElement[] {
       title: tr('Kepuasan pelanggan'),
       lines: [
         tr('Naik jika semua pesanan tersedia, plus bonus dari upgrade kenyamanan.'),
-        tr('Turun karena menu habis, menunggu tempat duduk terlalu lama, atau harga kemahalan.'),
+        tr('Turun kalau menu habis, pelanggan terlalu lama menunggu kursi, atau harga terlalu mahal.'),
       ],
     }),
     card({
       icon: '📦',
       title: tr('Stok & kedaluwarsa'),
       lines: [
-        tr('Bahan dipakai dari yang paling cepat basi lebih dulu. Bahan & produk yang lewat tanggal dibuang otomatis.'),
-        tr('Produk matang biasanya basi di akhir hari — masak secukupnya. Lemari pendingin & kulkas membuatnya lebih awet.'),
-        tr('Gudang awal {BASE_STORAGE} satuan; maksimal {BASE_MAX_PORTIONS} porsi per menu sekali masak (bisa ditambah upgrade).', { BASE_STORAGE, BASE_MAX_PORTIONS }),
+        tr('Bahan yang paling cepat basi dipakai lebih dulu. Bahan dan makanan yang sudah basi dibuang otomatis.'),
+        tr('Makanan matang biasanya basi di akhir hari, jadi masak secukupnya. Lemari pendingin dan kulkas membuatnya lebih awet.'),
+        tr('Gudang awal muat {BASE_STORAGE} satuan bahan. Sekali masak paling banyak {BASE_MAX_PORTIONS} porsi per menu. Upgrade bisa menambah keduanya.', { BASE_STORAGE, BASE_MAX_PORTIONS }),
       ],
     }),
     card({
@@ -295,15 +295,15 @@ function tabPanduan(): HTMLElement[] {
       badgeTone: 'warn',
       lines: [
         tr('Jika kas minus saat tutup {BANKRUPT_AFTER_DAYS} hari berturut-turut, usaha bangkrut dan permainan berakhir.', { BANKRUPT_AFTER_DAYS }),
-        tr('Deposito otomatis dicairkan untuk menutup kas minus. Pinjaman yang jatuh tempo dipotong langsung dari kas.'),
+        tr('Kalau kas minus, deposito diambil otomatis untuk menutupnya. Pinjaman yang sudah waktunya dibayar dipotong langsung dari kas.'),
       ],
     }),
     h(tr('Tips')),
     list([
-      tr('Hari kerja dan akhir pekan ramainya beda di tiap lokasi — ketuk chip hari ini di bawah jam sebelum belanja.'),
+      tr('Ramainya hari kerja dan akhir pekan beda di tiap lokasi. Ketuk chip hari ini di bawah jam sebelum belanja.'),
       tr('Saat hujan siapkan menu hangat; saat panas terik perbanyak es.'),
       tr('Lewat jam 22.00 menu mengenyangkan lebih dicari.'),
-      tr('Tambah kursi kalau banyak pelanggan pergi karena penuh; tambah kesabaran (dekorasi, Wi-Fi, bangku antre) kalau antrean sering bubar.'),
+      tr('Tambah kursi kalau banyak pelanggan pergi karena penuh. Kalau antrean sering bubar, tambah hal yang membuat betah menunggu (dekorasi, Wi-Fi, bangku antre).'),
       tr('Progres tersimpan otomatis di browser ini.'),
     ]),
   ];
@@ -313,7 +313,7 @@ function tabEvent(catalog: Catalog, state: Readonly<GameState> | null): HTMLElem
   const todayId = state?.event?.id ?? null;
   const sorted = [...EVENTS].sort((a, b) => Number(b.id === todayId) - Number(a.id === todayId));
   return [
-    p(tr('Setiap hari (mulai Hari 2) ada peluang {0}% muncul satu kejadian acak. Event dipilih dari daftar yang cocok dengan lokasi & tanggal; pindah lokasi saat persiapan akan mengganti event hari itu.', { 0: Math.round(EVENT_CHANCE * 100) })),
+    p(tr('Mulai Hari 2, setiap hari ada peluang {0}% muncul satu event. Event menyesuaikan lokasi dan tanggal. Kalau kamu pindah lokasi saat persiapan, event hari itu ikut berganti.', { 0: Math.round(EVENT_CHANCE * 100) })),
     p(tr('Pesanan borongan: siapkan porsinya sebelum menekan Mulai Berjualan. Kalau stok kurang saat buka, pesanan batal dan popularitas turun sedikit.'), 'panel-note'),
     state && !todayId ? p(tr('Hari ini tidak ada event.'), 'panel-note') : null,
     ...sorted.map((ev) =>
@@ -335,7 +335,7 @@ function tabCuaca(catalog: Catalog, state: Readonly<GameState> | null): HTMLElem
   const cold = catalog.recipes.filter((r) => r.tags.includes('dingin')).map((r) => r.name);
   const helpers = UPGRADES.filter((u) => u.effects.rainShelter || u.effects.rainComfort || u.effects.heatComfort);
   return [
-    p(tr('Cuaca berganti setiap hari dan memengaruhi jumlah pengunjung serta menu yang dicari. Hari 1 selalu cerah. Kalau kemarin hujan, ada tambahan peluang {0}% hujan berlanjut.', { 0: Math.round(RAIN_STREAK_CHANCE * 100) })),
+    p(tr('Cuaca berganti setiap hari dan memengaruhi jumlah pengunjung serta menu yang dicari. Hari 1 selalu cerah. Kalau kemarin hujan, peluang hujan lagi bertambah {0}%.', { 0: Math.round(RAIN_STREAK_CHANCE * 100) })),
     ...WEATHER_WEIGHTS.map(({ item, weight }) => {
       const fx = WEATHER_EFFECTS[item];
       return card({
@@ -363,7 +363,7 @@ function tabCuaca(catalog: Catalog, state: Readonly<GameState> | null): HTMLElem
 function tabLokasi(state: Readonly<GameState> | null): HTMLElement[] {
   const dayRow = (w: readonly number[]): string => [tr('Sen'), tr('Sel'), tr('Rab'), tr('Kam'), tr('Jum'), tr('Sab'), tr('Min')].map((d, i) => tr('{d} {1}', { d, 1: pct(w[(i + 1) % 7] ?? 1) })).join(' · ');
   return [
-    p(tr('Ada {length} lokasi berjualan. Pindah lokasi hanya saat persiapan, maksimal sekali sehari, bayar biaya pindah, dan sebagian pelanggan tetap tertinggal. Upgrade ikut terbawa.', { length: LOCATIONS.length })),
+    p(tr('Ada {length} lokasi berjualan. Kamu bisa pindah saat persiapan, paling banyak sekali sehari, dengan membayar biaya pindah. Sebagian pelanggan tetap tidak ikut pindah. Upgrade tetap terbawa.', { length: LOCATIONS.length })),
     ...LOCATIONS.map((loc) =>
       card({
         icon: '📍',
@@ -430,8 +430,8 @@ function tabMenu(catalog: Catalog, state: Readonly<GameState> | null): HTMLEleme
   const opened = sorted.filter((r) => open.has(r.id));
   const locked = sorted.filter((r) => !open.has(r.id));
   return [
-    p(tr('Ada {length} menu. Menu baru terbuka otomatis saat syaratnya terpenuhi (popularitas, kas, atau level usaha dari upgrade gerobak) dan tidak terkunci lagi.', { length: catalog.recipes.length })),
-    p(tr('Harga jual bisa diatur {0}–{1}% dari harga wajar (kelipatan {step}). Lebih murah = lebih laris tapi untung tipis; lebih mahal = peminat turun dan pelanggan bisa kecewa.', { 0: Math.round(PRICE_RULES.minRatio * 100), 1: Math.round(PRICE_RULES.maxRatio * 100), step: formatRupiah(PRICE_RULES.step) }), 'panel-note'),
+    p(tr('Ada {length} menu. Menu baru terbuka sendiri saat syaratnya terpenuhi, misalnya popularitas, uang kas, atau level usaha. Menu yang sudah terbuka tidak terkunci lagi.', { length: catalog.recipes.length })),
+    p(tr('Harga jual bisa diatur dari {0}% sampai {1}% harga wajar, naik turun {step}. Lebih murah: lebih laris, tapi untungnya tipis. Lebih mahal: pembeli berkurang dan bisa kecewa.', { 0: Math.round(PRICE_RULES.minRatio * 100), 1: Math.round(PRICE_RULES.maxRatio * 100), step: formatRupiah(PRICE_RULES.step) }), 'panel-note'),
     opened.length ? h(tr('Sudah terbuka · {length}', { length: opened.length })) : null,
     ...opened.map(recipeCard),
     locked.length ? h(tr('Masih terkunci · {length}', { length: locked.length })) : null,
@@ -441,7 +441,7 @@ function tabMenu(catalog: Catalog, state: Readonly<GameState> | null): HTMLEleme
 
 function tabUpgrade(state: Readonly<GameState> | null): HTMLElement[] {
   const out: HTMLElement[] = [
-    p(tr('Ada {length} upgrade. Dibeli saat persiapan, dibayar sekali, dan langsung berlaku. Gerobak yang lebih baik menaikkan level usaha dan membuka menu baru.', { length: UPGRADES.length })),
+    p(tr('Ada {length} upgrade. Dibeli saat persiapan, cukup bayar sekali, dan langsung berlaku. Gerobak yang lebih bagus menaikkan level usaha dan membuka menu baru.', { length: UPGRADES.length })),
   ];
   for (const c of UPGRADE_CATEGORIES) {
     const items = UPGRADES.filter((u) => u.category === c.id);
@@ -469,19 +469,19 @@ function tabBank(): HTMLElement[] {
     h(tr('Deposito')),
     list([
       tr('Simpan minimal {minDeposit}, maksimal {maxDeposits} deposito aktif.', { minDeposit: formatRupiah(BANK_RULES.minDeposit), maxDeposits: BANK_RULES.maxDeposits }),
-      tr('Bunga {depositDailyRate} per hari dari pokok, ditambahkan setiap tutup hari.', { depositDailyRate: daily(BANK_RULES.depositDailyRate) }),
-      tr('Tempo 1, 2, atau 4 minggu. Bonus jatuh tempo: {0}.', { 0: BANK_RULES.terms.map((t) => tr('{0} mgg +{1}', { 0: t / 7, 1: daily(BANK_RULES.maturityBonus[t] ?? 0) })).join(', ') }),
-      tr('Bisa ditarik kapan saja saat persiapan (pokok + bunga, tanpa bonus). Saat jatuh tempo uang cair otomatis ke kas.'),
+      tr('Uang yang kamu simpan bertambah {depositDailyRate} setiap hari. Tambahannya masuk setiap tutup.', { depositDailyRate: daily(BANK_RULES.depositDailyRate) }),
+      tr('Pilih 1, 2, atau 4 minggu. Bonus kalau disimpan sampai waktunya habis: {0}.', { 0: BANK_RULES.terms.map((t) => tr('{0} mgg +{1}', { 0: t / 7, 1: daily(BANK_RULES.maturityBonus[t] ?? 0) })).join(', ') }),
+      tr('Uang bisa diambil kapan saja saat persiapan, tapi tanpa bonus. Kalau disimpan sampai waktunya selesai, uang dan bonusnya masuk kas otomatis.'),
       tr('Kalau kas minus saat tutup, deposito dicairkan otomatis untuk menutupnya.'),
     ]),
     h(tr('Pinjaman')),
     list([
-      tr('Satu pinjaman aktif, minimal {minLoan}. Plafon naik dengan level usaha & popularitas.', { minLoan: formatRupiah(BANK_RULES.minLoan) }),
-      tr('Bunga {loanDailyRate} per hari dari sisa pokok. Bisa dicicil/dilunasi kapan saja saat persiapan.', { loanDailyRate: daily(BANK_RULES.loanDailyRate) }),
-      tr('Saat jatuh tempo, sisa utang langsung dipotong dari kas — hati-hati kas jadi minus.'),
+      tr('Hanya boleh satu pinjaman dalam satu waktu, minimal {minLoan}. Batas pinjaman naik seiring level usaha dan popularitas.', { minLoan: formatRupiah(BANK_RULES.minLoan) }),
+      tr('Bunga {loanDailyRate} per hari dari sisa utang. Bisa dicicil atau dilunasi kapan saja saat persiapan.', { loanDailyRate: daily(BANK_RULES.loanDailyRate) }),
+      tr('Saat waktunya habis, sisa utang langsung dipotong dari kas. Hati-hati, kas bisa jadi minus.'),
     ]),
     h(tr('Promosi (berlaku satu hari)')),
-    p(tr('Iklan menambah calon pelanggan hari itu saja, tidak menaikkan popularitas. Memasang beberapa iklan sekaligus hasilnya makin berkurang (iklan ke-2 efeknya 70%, ke-3 49%, dst.). Iklan bisa dibatalkan sebelum buka (uang kembali).')),
+    p(tr('Iklan menambah pembeli untuk hari itu saja dan tidak menaikkan popularitas. Makin banyak iklan sekaligus, makin kecil tambahannya: iklan ke-2 hanya 70%, ke-3 49%, dan seterusnya. Iklan bisa dibatalkan sebelum buka, dan uangnya kembali.')),
     table(
       [tr('Iklan'), tr('Biaya'), tr('Pengunjung'), tr('Keterangan')],
       ADS.map((a) => [a.name, formatRupiah(a.cost), `+${Math.round(a.arrivalBonus * 100)}%`, a.description]),
@@ -489,7 +489,7 @@ function tabBank(): HTMLElement[] {
     h(tr('Biaya & harga')),
     list([
       tr('Sewa/operasional harian tergantung lokasi, ditagih saat tutup.'),
-      tr('Harga bahan naik ±{0}% per hari dan bergoyang hingga ±{1}% — lihat panah naik/turun di Belanja.', { 0: formatDecimal(ECONOMY_CONFIG.ingredientPrices.dailyInflation * 100), 1: Math.round(ECONOMY_CONFIG.ingredientPrices.priceSwing * 100) }),
+      tr('Harga bahan naik sekitar {0}% per hari, dan bisa naik turun sampai ±{1}%. Lihat panah naik/turun di Belanja.', { 0: formatDecimal(ECONOMY_CONFIG.ingredientPrices.dailyInflation * 100), 1: Math.round(ECONOMY_CONFIG.ingredientPrices.priceSwing * 100) }),
       tr('Maksimal {maxPacksPerLine} kemasan per bahan dalam sekali belanja.', { maxPacksPerLine: ECONOMY_CONFIG.maxPacksPerLine }),
     ]),
   ];
@@ -499,7 +499,7 @@ function tabBank(): HTMLElement[] {
 function tabPremium(): HTMLElement[] {
   return [
     h(tr('Diamond')),
-    p(tr('Mata uang premium, terpisah dari kas. Didapat dari Hadiah Harian, hadiah tutorial (sekali), Lucky Box, atau dibeli di Toko Premium. Ketuk ikon diamond di kanan atas untuk membuka Diamond Shop.')),
+    p(tr('Diamond adalah mata uang premium, terpisah dari kas. Kamu bisa mendapatkannya dari Hadiah Harian, hadiah tutorial (sekali), Lucky Box, atau membelinya di Toko Premium. Ketuk ikon diamond di kanan atas untuk membuka Diamond Shop.')),
     p(tr('Kalau kamu masuk ke akun, diamond, item, dan hadiah harian tersimpan di akun: saldonya sama di semua perangkat, dan memakainya butuh internet. Tanpa akun, diamond hanya tersimpan di perangkat ini.')),
     table(
       [tr('Item'), tr('Harga'), tr('Efek')],
@@ -594,7 +594,7 @@ function tabTantangan(state: Readonly<GameState> | null): HTMLElement[] {
   const nakes = allyOfKind('nakes');
   const polisi = allyOfKind('polisi');
   return [
-    p(tr('Mulai hari ke-{0}, kejadian tak terduga bisa datang saat berjualan. Makin terkenal angkringanmu, makin sering dan makin sulit. Setiap tantangan punya jalan pintas (tombol Lewati) dan solusi jangka panjang.', { 0: CHALLENGE_CONFIG.graceDays + 1 })),
+    p(tr('Mulai hari ke-{0}, bisa ada kejadian tak terduga saat berjualan. Makin terkenal angkringanmu, makin sering dan makin sulit kejadiannya. Setiap tantangan bisa dilewati (tombol Lewati) dan punya cara mengatasinya untuk seterusnya.', { 0: CHALLENGE_CONFIG.graceDays + 1 })),
     tier ? p(tr('Ketenaranmu sekarang: {tier}.', { tier: tierLabel[tier] })) : null,
     card({
       icon: '🐈',
@@ -611,9 +611,9 @@ function tabTantangan(state: Readonly<GameState> | null): HTMLElement[] {
       title: tr('ODGJ'),
       lines: [
         tr('Dari awal buka sampai jam 22.00, ODGJ bisa berdiri di dekat gerobak dan membuat sebagian pelanggan menjauh. Ketuk balon "!!!" di atas kepalanya.'),
-        tr('Usir secara halus (Ikuti iramanya): dia bersenandung lagu dolanan. Ketuk saat not masuk lingkaran sampai meter Tenang penuh. Setelah separuh tenang, kamu bisa memberi teh hangat dari stok untuk menutupnya.'),
-        tr('Minta bantuan warga (Telepon berantai): ketuk kontak yang sedang online. Kontak sibuk membuatmu menunggu. Makin akrab tokohnya, makin sering dia online.'),
-        tr('Solusi jangka panjang: berjualan di {location}, berkenalan dengan {name} sampai hati penuh. Jika dia sedang makan saat ODGJ datang, tim nakes membawanya dengan ambulans.', { location: locationById(nakes.homeLocation).name, name: nakes.name }),
+        tr('Cara halus (Ikuti iramanya): dia bersenandung lagu dolanan. Ketuk saat not masuk lingkaran sampai meter Tenang penuh. Setelah setengah tenang, kamu bisa memberinya teh hangat dari stok supaya cepat selesai.'),
+        tr('Minta tolong warga (Telepon berantai): ketuk kontak yang sedang online. Menelepon kontak yang sibuk membuatmu menunggu. Makin akrab, makin sering dia online.'),
+        tr('Cara mengatasi untuk seterusnya: berjualan di {location} dan berkenalan dengan {name} sampai hatinya penuh. Kalau dia sedang makan saat ODGJ datang, tim kesehatan membawanya dengan ambulans.', { location: locationById(nakes.homeLocation).name, name: nakes.name }),
         heart('nakes'),
       ].filter(Boolean),
     }),
@@ -621,14 +621,14 @@ function tabTantangan(state: Readonly<GameState> | null): HTMLElement[] {
       icon: '🧥',
       title: tr('Ormas'),
       lines: [
-        tr('Ormas meminta uang keamanan 10–15% dari hasil dagang kemarin, paling sering sekali dalam 3 hari. Dibiarkan {0} menit atau sampai tutup, mereka mengambil sendiri 15–20%.', { 0: CHALLENGE_CONFIG.ormas.patienceMinutes }),
-        tr('Usir (Kumpulkan warga): ketuk tangan kuning warga dalam 10 detik sampai cukup orang berdiri di belakangmu. Tangan merah = anggota ormas yang menyamar (−1). Pelanggan bernama tahap 2+ yang sedang di angkringan langsung membela. Gagal: bayar 20%.'),
-        tr('Solusi jangka panjang: berjualan di {location}, berkenalan dengan {name} sampai hati penuh. Jika dia sedang ngopi saat ormas datang, polisi membawa mereka ke mobil patroli.', { location: locationById(polisi.homeLocation).name, name: polisi.name }),
+        tr('Ormas meminta uang keamanan 10–15% dari hasil jualan kemarin, paling sering sekali dalam 3 hari. Kalau didiamkan {0} menit atau sampai tutup, mereka mengambil sendiri 15–20%.', { 0: CHALLENGE_CONFIG.ormas.patienceMinutes }),
+        tr('Cara mengusir (Kumpulkan warga): dalam 10 detik, ketuk tangan kuning warga sampai cukup orang berdiri di belakangmu. Tangan merah adalah anggota ormas yang menyamar (−1). Pelanggan bernama yang sudah akrab dan sedang di angkringan langsung membelamu. Kalau gagal, kamu membayar 20%.'),
+        tr('Cara mengatasi untuk seterusnya: berjualan di {location} dan berkenalan dengan {name} sampai hatinya penuh. Kalau dia sedang ngopi saat ormas datang, polisi membawa mereka ke mobil patroli.', { location: locationById(polisi.homeLocation).name, name: polisi.name }),
         heart('polisi'),
       ].filter(Boolean),
     }),
     h(tr('Hati kenalan')),
-    p(tr('Kenalan hanya mampir di lokasi asalnya sampai hatinya penuh. Ketuk gelembung "..." di atas kepalanya untuk mengobrol (sekali sehari), lalu tebak pesanan kesukaannya: benar hati +2, salah hati +1. Setelah 5 hati, dia mampir ke angkringanmu di lokasi mana pun.')),
+    p(tr('Kenalan hanya mampir di lokasi asalnya sampai hatinya penuh. Ketuk gelembung "..." di atas kepalanya untuk mengobrol, sekali sehari. Lalu tebak pesanan kesukaannya: benar dapat 2 hati, salah dapat 1 hati. Setelah 5 hati, dia mampir ke angkringanmu di lokasi mana pun.')),
   ].filter((x): x is HTMLElement => x !== null);
 }
 

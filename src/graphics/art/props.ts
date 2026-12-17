@@ -18,6 +18,10 @@ interface CartStyle {
   readonly trim?: Color;
   readonly lamp: Color;
   readonly sign?: string;
+  /** Garis tegak tipis di muka kabinet (motif lurik). */
+  readonly stripes?: Color;
+  /** Radius cahaya lampu (bawaan mengikuti varian upgrade). */
+  readonly lampRadius?: number;
 }
 
 /** Varian tampilan gerobak (upgrade). */
@@ -26,6 +30,9 @@ export const CART_STYLES: Readonly<Record<string, CartStyle>> = {
   standar: { cabinet: 0x3f7d4a, top: PAL.woodLight, pole: PAL.bamboo, poleRing: PAL.bambooDark, trim: 0xe7cf8f, lamp: LAMP_WARM, sign: 'WEDANG' },
   modern: { cabinet: 0x2f5f8a, top: 0xc9d2da, pole: 0x9aa4ad, poleRing: 0x5f6a74, trim: 0xe9eef2, lamp: 0xfff1d6, sign: 'MODERN' },
   premium: { cabinet: 0x5a2e1c, top: 0x8a5a34, pole: 0x6d3a22, poleRing: 0xd9a93a, trim: 0xe6b84a, lamp: 0xffcf7a, sign: 'JURAGAN' },
+  // Kosmetik hadiah khas Lucky Box (src/config/luckyExclusives.ts).
+  lurik: { cabinet: 0x2e4a32, top: PAL.woodLight, pole: PAL.bamboo, poleRing: PAL.bambooDark, trim: 0xd9b45a, stripes: 0x9a7a3a, lamp: 0xffd27a, lampRadius: 124 },
+  keraton: { cabinet: 0x1f1a1c, top: 0x5a3a24, pole: 0x2a2224, poleRing: 0xe6b84a, trim: 0xe6b84a, lamp: 0xffe2a0, sign: 'NDALEM', lampRadius: 150 },
 };
 
 /** Gerobak angkringan: kabinet kayu, roda, etalase kaca, nasi kucing, gorengan, lampu gantung. */
@@ -52,6 +59,7 @@ export function paintCart(variant = 'basic'): ArtEntry {
       p.faceX(32, 0, z, 14, 1, shade(groove, 0.85));
     }
     for (const x of [8, 16, 24]) p.faceY(14, x, 6, 1, 11, groove);
+    if (st.stripes) for (let x = 1.5; x < 32; x += 2.5) p.faceY(14.01, x, 6.5, 0.6, 10, st.stripes);
     // pintu laci + gagang
     p.faceY(14, 2, 7.5, 5, 8, shade(st.cabinet, 0.8));
     if (st.trim) {
@@ -120,13 +128,33 @@ export function paintCart(variant = 'basic'): ArtEntry {
     key: objectTextureKey('cart', variant),
     art,
     meta: {
-      lights: [{ x: 16, y: 13.5, z: 33, radius: variant === 'basic' ? 112 : variant === 'standar' ? 120 : 136, color: st.lamp, intensity: 1, flicker: 0.05, glow: true, glowScale: 1 }],
+      lights: [{ x: 16, y: 13.5, z: 33, radius: st.lampRadius ?? (variant === 'basic' ? 112 : variant === 'standar' ? 120 : 136), color: st.lamp, intensity: 1, flicker: 0.05, glow: true, glowScale: 1 }],
     },
   };
 }
 
+interface CanopyStyle {
+  readonly stripeA: Color;
+  readonly stripeB: Color;
+  readonly banner: Color;
+  readonly bannerText: Color;
+  /** Untaian lampu di bawah spanduk; tanpa = tanpa lampu. */
+  readonly bulbs?: readonly Color[];
+  /** Motif belah ketupat kecil di garis terang (batik parang sederhana). */
+  readonly motif?: Color;
+}
+
+/** Varian tenda: upgrade (orange, lights) dan kosmetik hadiah khas Lucky Box (batik, senja). */
+export const CANOPY_STYLES: Readonly<Record<string, CanopyStyle>> = {
+  orange: { stripeA: PAL.tarpOrange, stripeB: PAL.tarpCream, banner: PAL.tarpBlue, bannerText: PAL.tarpCream },
+  lights: { stripeA: PAL.tarpOrange, stripeB: PAL.tarpCream, banner: PAL.tarpBlue, bannerText: PAL.tarpCream, bulbs: BULBS },
+  batik: { stripeA: 0x7a4a26, stripeB: 0xe8d2a6, banner: 0x3a2416, bannerText: 0xe8d2a6, bulbs: [0xffd27a], motif: 0x7a4a26 },
+  senja: { stripeA: 0xe0703a, stripeB: 0x6a3a7a, banner: 0x2a1a3a, bannerText: 0xffc08a, bulbs: [0xffc070, 0xffa060] },
+};
+
 /** Tenda terpal bergaris dengan spanduk "ANGKRINGAN". */
 export function paintCanopy(variant = 'orange'): ArtEntry {
+  const cs = CANOPY_STYLES[variant] ?? (CANOPY_STYLES.orange as CanopyStyle);
   const w = 52;
   const d = 34;
   const zBack = 54;
@@ -137,7 +165,7 @@ export function paintCanopy(variant = 'orange'): ArtEntry {
     for (let i = 0; i < stripes; i++) {
       const x0 = i * sw;
       const x1 = x0 + sw;
-      const color = i % 2 ? PAL.tarpCream : PAL.tarpOrange;
+      const color = i % 2 ? cs.stripeB : cs.stripeA;
       p.poly(
         [
           { x: x0, y: 0, z: zBack },
@@ -147,6 +175,14 @@ export function paintCanopy(variant = 'orange'): ArtEntry {
         ],
         p.noisy(color, 0.03, 61),
       );
+      if (cs.motif && i % 2) {
+        for (let t = 0.12; t < 0.9; t += 0.2) {
+          const y = d * t;
+          const z = zBack - (zBack - zFront) * t;
+          const pt = p.project(x0 + sw / 2, y, z);
+          p.canvas.fillEllipse(pt.x, pt.y, 1.2, 0.8, cs.motif);
+        }
+      }
     }
     // bayangan lipatan di tengah terpal
     p.poly(
@@ -167,11 +203,11 @@ export function paintCanopy(variant = 'orange'): ArtEntry {
         { x: w, y: d, z: zFront - 1.5 },
         { x: w, y: 0, z: zBack - 1.5 },
       ],
-      shade(PAL.tarpOrange, 0.6),
+      shade(cs.stripeA, 0.6),
     );
     // spanduk depan bergerigi
     const bannerH = 7;
-    p.faceY(d, 0, zFront - bannerH, w, bannerH, PAL.tarpBlue);
+    p.faceY(d, 0, zFront - bannerH, w, bannerH, cs.banner);
     for (let x = 0; x < w; x += 4) {
       p.poly(
         [
@@ -179,27 +215,29 @@ export function paintCanopy(variant = 'orange'): ArtEntry {
           { x: x + 4, y: d, z: zFront - bannerH },
           { x: x + 2, y: d, z: zFront - bannerH - 2 },
         ],
-        PAL.tarpBlue,
+        cs.banner,
       );
     }
-    p.faceY(d, 0, zFront - 1, w, 1, shade(PAL.tarpBlue, 1.25));
-    p.textYCentered(d, 0, w, zFront - 1, 'ANGKRINGAN', PAL.tarpCream);
-    if (variant === 'lights') {
+    p.faceY(d, 0, zFront - 1, w, 1, shade(cs.banner, 1.25));
+    p.textYCentered(d, 0, w, zFront - 1, 'ANGKRINGAN', cs.bannerText);
+    if (cs.bulbs) {
+      const bulbs = cs.bulbs;
       // untaian lampu warna-warni di bawah spanduk
       for (let x = 2; x < w; x += 4) {
         const sag = Math.sin(((x % 16) / 16) * Math.PI) * 1.6;
         p.line3({ x, y: d + 0.2, z: zFront - bannerH - 2 - sag }, { x: x + 4, y: d + 0.2, z: zFront - bannerH - 2 - Math.sin((((x + 4) % 16) / 16) * Math.PI) * 1.6 }, PAL.black);
         const pt = p.project(x, d + 0.3, zFront - bannerH - 3 - sag);
-        p.canvas.fillEllipse(pt.x, pt.y, 1, 1, BULBS[Math.floor(x / 4) % BULBS.length] as Color);
+        p.canvas.fillEllipse(pt.x, pt.y, 1, 1, bulbs[Math.floor(x / 4) % bulbs.length] as Color);
       }
     }
   });
-  if (variant !== 'lights') return { key: objectTextureKey('canopy', variant), art };
+  if (!cs.bulbs) return { key: objectTextureKey('canopy', variant), art };
+  const bulbs = cs.bulbs;
   return {
     key: objectTextureKey('canopy', variant),
     art,
     meta: {
-      lights: [6, 20, 34, 48].map((x, i) => ({ x, y: d, z: zFront - 10, radius: 46, color: BULBS[i % BULBS.length] as Color, intensity: 0.55, flicker: 0.12, glow: true, glowScale: 0.35 })),
+      lights: [6, 20, 34, 48].map((x, i) => ({ x, y: d, z: zFront - 10, radius: 46, color: bulbs[i % bulbs.length] as Color, intensity: 0.55, flicker: 0.12, glow: true, glowScale: 0.35 })),
     },
   };
 }

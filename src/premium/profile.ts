@@ -16,6 +16,7 @@ import {
   type ThemeId,
 } from '../config/premiumConfig';
 import { GameRuleError } from '../systems/rules';
+import { exclusiveDef, isExclusiveId } from '../config/luckyExclusives';
 import { tr } from '../i18n/i18n';
 import type { AccountSnapshot, OpOutcome, PremiumOp } from './ops';
 import { isMonthlyView, type MonthlyView, type PendingSettlement } from './monthly';
@@ -135,6 +136,8 @@ export interface Entitlements {
   perms: BoosterPassKind[];
   themes: ThemeId[];
   activeTheme: ThemeId;
+  /** Kosmetik hadiah khas yang sedang dipakai (id hadiah khas), pilihan per perangkat. */
+  cosmetics: { cart: string | null; canopy: string | null };
 }
 
 export type PaymentStatus = 'pending' | 'paid' | 'expired' | 'failed';
@@ -176,6 +179,28 @@ export interface AccountCache {
 
 export const PENDING_SETTLEMENTS_LIMIT = 20;
 
+export interface WalletFlags {
+  tutorialRewarded: boolean;
+  luckySeed: number;
+  importedTo?: string;
+  /** Hadiah khas Lucky Box yang dimiliki (id dari src/config/luckyExclusives.ts). */
+  collection: string[];
+  /** Nomor hari WIB saat Lucky Box gratis terakhir dibuka (0 = belum pernah). */
+  luckyFreeDay: number;
+}
+
+/** Rapikan flags dompet dari data luar (penyimpanan, server). */
+export function sanitizeFlags(raw: unknown): WalletFlags {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<WalletFlags>;
+  return {
+    tutorialRewarded: r.tutorialRewarded === true,
+    luckySeed: Math.max(1, nat(r.luckySeed)),
+    ...(typeof r.importedTo === 'string' ? { importedTo: r.importedTo } : {}),
+    collection: Array.isArray(r.collection) ? [...new Set(r.collection.filter(isExclusiveId))] : [],
+    luckyFreeDay: nat(r.luckyFreeDay),
+  };
+}
+
 export interface ProfileData {
   version: number;
   wallet: { diamonds: number; nextTxId: number; ledger: DiamondTx[] };
@@ -185,7 +210,7 @@ export interface ProfileData {
   daily: DailyState;
   entitlements: Entitlements;
   payments: { records: PaymentRecord[]; claimedGrants: string[] };
-  flags: { tutorialRewarded: boolean; luckySeed: number; importedTo?: string };
+  flags: WalletFlags;
   /**
    * Dompet AKUN (0.26.1): saat login & server pembayaran aktif, diamond/item/hadiah harian dibaca dari sini
    * (salinan dari server), bukan dari wallet/items/daily di atas (itu dompet TAMU perangkat ini).
@@ -202,9 +227,9 @@ export function createProfile(): ProfileData {
     items: Object.fromEntries(ITEM_IDS.map((id) => [id, 0])) as Record<ItemId, number>,
     boosters: createBoosterWallet(),
     daily: { streak: 0, lastDayNo: 0, lastCycleDay: 0, maxSeenMs: 0, history: [] },
-    entitlements: { pass: null, perms: [], themes: [], activeTheme: DEFAULT_THEME },
+    entitlements: { pass: null, perms: [], themes: [], activeTheme: DEFAULT_THEME, cosmetics: { cart: null, canopy: null } },
     payments: { records: [], claimedGrants: [] },
-    flags: { tutorialRewarded: false, luckySeed: 1 },
+    flags: { tutorialRewarded: false, luckySeed: 1, collection: [], luckyFreeDay: 0 },
     account: null,
   };
 }
@@ -242,6 +267,8 @@ export function sanitizeProfile(raw: unknown): ProfileData {
   const themes = Array.isArray(e.themes) ? [...new Set(e.themes.filter(isTheme))] : [];
   const perms = Array.isArray(e.perms) ? [...new Set(e.perms.filter(isBoosterKind))] : [];
   const activeTheme = isTheme(e.activeTheme) ? e.activeTheme : DEFAULT_THEME;
+  const cosmetic = (v: unknown, kind: 'cart' | 'canopy'): string | null => (isExclusiveId(v) && exclusiveDef(v)?.kind === kind ? v : null);
+  const cosmetics = { cart: cosmetic(e.cosmetics?.cart, 'cart'), canopy: cosmetic(e.cosmetics?.canopy, 'canopy') };
   const payments = r.payments ?? base.payments;
   return {
     version: PROFILE_VERSION,
@@ -255,16 +282,12 @@ export function sanitizeProfile(raw: unknown): ProfileData {
       maxSeenMs: nat(d.maxSeenMs),
       history: Array.isArray(d.history) ? d.history.slice(-DAILY_RULES.historyLimit) : [],
     },
-    entitlements: { pass, perms, themes, activeTheme },
+    entitlements: { pass, perms, themes, activeTheme, cosmetics },
     payments: {
       records: Array.isArray(payments.records) ? payments.records.filter((p) => p && typeof p.orderId === 'string').slice(-PAYMENT_HISTORY_LIMIT) : [],
       claimedGrants: Array.isArray(payments.claimedGrants) ? payments.claimedGrants.filter((g) => typeof g === 'string') : [],
     },
-    flags: {
-      tutorialRewarded: r.flags?.tutorialRewarded === true,
-      luckySeed: Math.max(1, nat(r.flags?.luckySeed)),
-      ...(typeof r.flags?.importedTo === 'string' ? { importedTo: r.flags.importedTo } : {}),
-    },
+    flags: sanitizeFlags(r.flags),
     account: sanitizeAccount(r.account),
     ...(r.tampered ? { tampered: true } : {}),
   };
@@ -285,7 +308,7 @@ function sanitizeAccount(raw: unknown): AccountCache | null {
       items: w.items,
       boosters: w.boosters,
       daily: w.daily,
-      flags: { tutorialRewarded: w.flags.tutorialRewarded, luckySeed: w.flags.luckySeed },
+      flags: { tutorialRewarded: w.flags.tutorialRewarded, luckySeed: w.flags.luckySeed, collection: w.flags.collection, luckyFreeDay: w.flags.luckyFreeDay },
       pass: sn.pass === true,
       perms: Array.isArray(sn.perms) ? [...new Set(sn.perms.filter(isBoosterKind))] : [],
       themes: Array.isArray(sn.themes) ? sn.themes.filter(isTheme) : [],

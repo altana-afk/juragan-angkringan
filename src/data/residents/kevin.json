@@ -1,0 +1,152 @@
+{
+  "id": "kevin",
+  "name": "Kevin",
+  "role": "Konten kreator",
+  "gender": "m",
+  "look": "penasaran_0",
+  "personality": [
+    "percaya teori aneh",
+    "heboh"
+  ],
+  "about": "Konten kreator yang menganggap semua hal bisa jadi video, termasuk algoritma yang \"mengawasi\".",
+  "dialogues": [
+    {
+      "id": "daily_konten",
+      "category": "daily",
+      "label": "konten",
+      "cooldownDays": 4,
+      "lines": [
+        "Video saya kemarin ditonton tiga belas orang. Yang sebelas akun saya sendiri.",
+        "Tapi algoritma itu kayak cuaca. Besok bisa meledak."
+      ]
+    },
+    {
+      "id": "daily_video_angkringan",
+      "category": "daily",
+      "label": "video angkringan",
+      "cooldownDays": 5,
+      "lines": [
+        "Boleh saya bikin video di sini? Judulnya \"Angkringan Paling Jujur Se-Kampung\"."
+      ],
+      "responses": [
+        {
+          "id": "boleh",
+          "text": "Boleh.",
+          "lines": [
+            "Siap. Kalau nanti ramai ditonton, jangan lupa saya, ya."
+          ]
+        },
+        {
+          "id": "judul",
+          "text": "Judulnya biasa saja.",
+          "lines": [
+            "Oke, judulnya \"Angkringan Biasa\". Pasti tidak ada yang nonton."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_bianglala",
+      "category": "conspiracy",
+      "label": "bianglala",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "pasar-malam"
+        ]
+      },
+      "lines": [
+        "Bianglala itu berputar sedikit lebih cepat kalau ada pasangan baru di atas.",
+        "Operatornya bilang tidak. Tapi operatornya juga senyum-senyum."
+      ]
+    },
+    {
+      "id": "kon_kucing_mata",
+      "category": "conspiracy",
+      "label": "kucing mata-mata",
+      "cooldownDays": 4,
+      "conditions": {
+        "pet": true
+      },
+      "lines": [
+        "Kucing-kucing liar itu mata-mata warung sebelah.",
+        "Mereka hafal menu kita. Lihat, yang dicuri selalu yang paling laris."
+      ],
+      "responses": [
+        {
+          "id": "lapar",
+          "text": "Mungkin cuma lapar.",
+          "lines": [
+            "Lapar kok pilih-pilih? Itu riset pasar."
+          ]
+        },
+        {
+          "id": "kucing_kita",
+          "text": "Kita punya kucing juga.",
+          "lines": [
+            "Bagus. Itu agen ganda kita."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kevin_algoritma",
+      "category": "conspiracy",
+      "label": "algoritma",
+      "cooldownDays": 5,
+      "lines": [
+        "Algoritma tahu saya lagi di angkringan. Iklan yang muncul sekarang iklan teh.",
+        "Ini bukan kebetulan. Ini pengawasan yang rasanya manis."
+      ],
+      "responses": [
+        {
+          "id": "kebetulan",
+          "text": "Kebetulan saja.",
+          "lines": [
+            "Kebetulan itu cuma nama lain dari algoritma."
+          ]
+        },
+        {
+          "id": "teh",
+          "text": "Mau teh lagi?",
+          "lines": [
+            "Nah, kan. Kamu juga bagian dari sistemnya."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kevin_judul",
+      "category": "humor",
+      "label": "judul video",
+      "cooldownDays": 5,
+      "lines": [
+        "Saya lagi cari judul video yang bikin orang penasaran.",
+        "\"Saya Minum Teh Tiap Malam Selama Seminggu, Ini yang Terjadi.\" Bocorannya: saya jadi sering ke toilet."
+      ]
+    },
+    {
+      "id": "kevin_lampu",
+      "category": "daily",
+      "label": "lampu rekam",
+      "cooldownDays": 5,
+      "lines": [
+        "Lampu ring saya rusak. Sekarang saya rekam pakai senter HP teman.",
+        "Hasilnya kayak video uji nyali. Penontonnya malah naik."
+      ]
+    },
+    {
+      "id": "kevin_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Eh, kamu! Obrolan soal {lastTopic} kemarin mau saya jadikan konten.",
+        "Boleh, kan? Nanti namamu saya samarkan."
+      ]
+    }
+  ]
+}

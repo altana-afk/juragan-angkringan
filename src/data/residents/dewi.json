@@ -1,0 +1,106 @@
+{
+  "id": "dewi",
+  "name": "Mbak Dewi",
+  "role": "Penjahit",
+  "gender": "f",
+  "look": "keluarga_2",
+  "personality": [
+    "ramah",
+    "lembut"
+  ],
+  "about": "Penjahit muda. Melihat kenangan di balik setiap baju yang dijahitnya.",
+  "dialogues": [
+    {
+      "id": "daily_jahit",
+      "category": "daily",
+      "label": "jahitan",
+      "cooldownDays": 4,
+      "lines": [
+        "Musim kondangan, jahitan numpuk. Semua mau kebaya selesai kemarin.",
+        "Saya jahit sampai mimpi pun masih pegang jarum."
+      ]
+    },
+    {
+      "id": "daily_kebaya",
+      "category": "daily",
+      "label": "kebaya pengantin",
+      "cooldownDays": 5,
+      "lines": [
+        "Tadi calon pengantin minta kebayanya dikecilkan dua senti. Katanya mau diet seminggu.",
+        "Diam-diam saya jahit pakai ukuran lama. Biar nanti tetap muat."
+      ]
+    },
+    {
+      "id": "gos_pengantin",
+      "category": "gossip",
+      "label": "pengantin",
+      "cooldownDays": 4,
+      "lines": [
+        "Anak Pak Dul mau nikah bulan depan. Tendanya katanya sampai ujung gang.",
+        "Siap-siap, pasti banyak tamu mampir ke sini habis kondangan."
+      ]
+    },
+    {
+      "id": "lok_pasar_malam",
+      "category": "location",
+      "label": "pasar malam",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "pasar-malam"
+        ]
+      },
+      "lines": [
+        "Saya habis naik komidi putar tiga kali. Kepala masih muter.",
+        "Teh manis dulu biar dunia berhenti."
+      ]
+    },
+    {
+      "id": "dewi_kancing",
+      "category": "daily",
+      "label": "kancing di plastik",
+      "cooldownDays": 5,
+      "lines": [
+        "Pelanggan tadi bawa celana yang kancingnya copot. Kancingnya dia simpan di plastik, rapi sekali.",
+        "Orang yang menyimpan kancing biasanya juga menyimpan kenangan."
+      ]
+    },
+    {
+      "id": "dewi_mesin",
+      "category": "daily",
+      "label": "menjahit malam",
+      "cooldownDays": 5,
+      "lines": [
+        "Saya suka menjahit malam-malam. Suara mesin jahit itu kayak orang mengobrol pelan."
+      ],
+      "responses": [
+        {
+          "id": "rapi",
+          "text": "Pantas jahitanmu rapi.",
+          "lines": [
+            "Ah, bisa saja. Makasih, ya."
+          ]
+        },
+        {
+          "id": "istirahat",
+          "text": "Jangan lupa istirahat.",
+          "lines": [
+            "Iya, makanya sekarang saya di sini."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dewi_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Hai! Obrolan kita soal {lastTopic} kemarin bikin saya senyum terus sambil menjahit."
+      ]
+    }
+  ]
+}

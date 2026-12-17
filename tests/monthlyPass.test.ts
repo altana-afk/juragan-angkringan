@@ -101,10 +101,10 @@ describe('Monthly Pass: server', () => {
       expect((await svc.settle('u1', body(d))).status).toBe('counted');
     }
     clock.t += 3 * MIN;
-    expect((await svc.settle('u1', body(50))).status).toBe('capped');
+    expect((await svc.settle('u1', body(1000))).status).toBe('capped');
     clock.t += REAL_DAY_MS;
-    expect((await svc.settle('u1', body(51, { tampered: true }))).points).toBe(0);
-    expect((await svc.settle('u1', body(52))).status).toBe('counted');
+    expect((await svc.settle('u1', body(1001, { tampered: true }))).points).toBe(0);
+    expect((await svc.settle('u1', body(1002))).status).toBe('counted');
   });
 
   it('penutupan sebelum season pertama tidak memberi poin', async () => {

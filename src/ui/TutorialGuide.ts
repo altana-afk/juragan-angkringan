@@ -332,7 +332,7 @@ export class TutorialGuide implements UIComponent {
               tr('Belanja bahan sesuai kebutuhan'),
               tr('Masak, lalu buka angkringan'),
               tr('Layani pelanggan sampai tutup'),
-              tr('Baca laporan: pendapatan − biaya = laba'),
+              tr('Baca laporan: laba adalah pendapatan dikurangi biaya'),
               tr('Kembangkan usaha: upgrade, promosi, bank, online, cabang'),
             ].map((t) => el('li', { text: t })),
           }),

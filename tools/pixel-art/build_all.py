@@ -325,7 +325,39 @@ def export_decor() -> None:
     _sheet('buildings', 'stadium', big, 'Tribun stadion (Dekat Stadion Bola).', keys_b, {k: v for k, v in metas.items() if k in keys_b}, 1)
 
 
+def export_lucky_cosmetics() -> None:
+    """Kosmetik hadiah khas Lucky Box: lembar sendiri supaya lembar gerobak & tenda lama tidak tersentuh."""
+    import street as s
+    carts = [(v, *props.paint_cart(v)) for v in ('lurik', 'keraton')]
+    frames, anchors = pad_all(carts)
+    meta = {f'obj_cart_{v}': {'lights': [{'x': 16, 'y': 13.5, 'z': 33, 'radius': props.CART_LIGHT_RADIUS[v], 'color': props.CART_LAMP[v], 'intensity': 1, 'flicker': 0.05, 'glow': True, 'glowScale': 1}]} for v, *_ in carts}
+    export_sheet('props', 'cart_lucky', frames, {
+        'usage': 'Gerobak kosmetik hadiah khas Lucky Box (lurik, keraton). Alas 32x14 unit, sama dengan props/cart.',
+        'anchors': anchors, 'palette': 'cozy-night',
+        'sprites': {f'obj_cart_{v}': v for v, *_ in carts}, 'spriteMeta': meta,
+    }, columns=2, force=FORCE)
+    items, metas = [], {}
+    for v in ('batik', 'senja'):
+        art, m = s.paint_canopy(v)
+        items.append((v, art))
+        if m:
+            metas[f'obj_canopy_{v}'] = m
+    import icons
+    menu = [(f'item_{k}', icons.menu_icon(k), 18, 18) for k in icons.MENU_LUCKY]
+    frames, anchors = pad_all(menu)
+    export_sheet('fx', 'icons_lucky', frames, {
+        'usage': 'Ikon gelembung pesanan untuk resep hadiah khas Lucky Box.',
+        'anchors': anchors, 'palette': 'cozy-night',
+        'sprites': {n: n for n, *_ in menu},
+    }, columns=2, force=FORCE)
+    _sheet('props', 'canopy_lucky', items, 'Tenda kosmetik hadiah khas Lucky Box (batik, senja).', {f'obj_canopy_{v}': v for v in ('batik', 'senja')}, metas, 2)
+
+
 if __name__ == '__main__':
+    if '--lucky' in sys.argv:
+        export_lucky_cosmetics()
+        sys.exit(0)
+    export_lucky_cosmetics()
     export_world()
     export_decor()
     export_humans()

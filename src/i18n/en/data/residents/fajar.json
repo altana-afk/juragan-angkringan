@@ -1,0 +1,101 @@
+{
+  "id": "fajar",
+  "name": "Fajar",
+  "role": "Philosophy student",
+  "dialogues": [
+    {
+      "id": "daily_skripsi",
+      "label": "the thesis",
+      "lines": [
+        "My thesis has been stuck on chapter two since last year.",
+        "My supervisor keeps saying \"go deeper\". I have reached the earth's core already."
+      ],
+      "responses": [
+        {
+          "id": "semangat",
+          "text": "Hang in there, you will finish.",
+          "lines": [
+            "Amen. I am holding you to that."
+          ]
+        },
+        {
+          "id": "santai",
+          "text": "Take it easy for now.",
+          "lines": [
+            "Now that is the support I needed. One more fritter."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_filsafat_teh",
+      "label": "tea and life",
+      "lines": [
+        "Life is like unfiltered coffee. Don't stir the grounds.",
+        "Stir them up and everything turns bitter."
+      ],
+      "responses": [
+        {
+          "id": "dalam",
+          "text": "That is deep.",
+          "lines": [
+            "I only realized it as I said it."
+          ]
+        },
+        {
+          "id": "kopi",
+          "text": "That is coffee, not tea.",
+          "lines": [
+            "Lesson two: never trust a philosopher on an empty stomach."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_waktu",
+      "label": "time",
+      "lines": [
+        "Why does night at an angkringan always feel slower?",
+        "Maybe the clock sits down too."
+      ]
+    },
+    {
+      "id": "ang_teh",
+      "label": "sweet tea",
+      "lines": [
+        "The tea here is honestly sweet.",
+        "Not the polite sweetness of bottled tea."
+      ]
+    },
+    {
+      "id": "ang_gorengan",
+      "label": "fritters",
+      "lines": [
+        "Fritters have to be eaten warm. Once cold, they become memories."
+      ]
+    },
+    {
+      "id": "kon_jam_gang",
+      "label": "the night breeze",
+      "lines": [
+        "The wind in this alley keeps a schedule. Every night at 10:05, a cold breeze.",
+        "I think it's wind from the next town coming home from work."
+      ]
+    },
+    {
+      "id": "cuaca_mendung",
+      "label": "cloudy",
+      "lines": [
+        "Cloudy but no rain. Like someone who wants to say something but hesitates."
+      ]
+    },
+    {
+      "id": "fajar_ingat",
+      "label": "our last chat",
+      "lines": [
+        "We once talked about {lastTopic}. Or did {lastTopic} talk about us?",
+        "A good question for tonight."
+      ]
+    }
+  ]
+}

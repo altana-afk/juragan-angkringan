@@ -99,6 +99,17 @@
         "VITE_PAYMENT_API_URL": "http://localhost:8790"
       },
       "port": 5173
+    },
+    {
+      "name": "game-dev-lucky",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5191",
+        "--strictPort"
+      ],
+      "port": 5191
     }
   ]
 }

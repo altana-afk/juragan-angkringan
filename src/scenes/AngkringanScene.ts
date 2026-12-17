@@ -94,7 +94,7 @@ export class AngkringanScene extends Phaser.Scene {
     const ui = getUI(this);
     const state = this.ctx.store.get();
 
-    this.world = buildWorld(this, getMap(this.ctx.store.get().mapId), getContext(this).store.get().upgrades, { liveSeller: true });
+    this.world = buildWorld(this, getMap(this.ctx.store.get().mapId), getContext(this).store.get().upgrades, { liveSeller: true, cosmetics: this.ctx.premium.cosmeticVariants() });
     this.lighting = new LightingSystem(this, this.world.lights, { minZoom: GAME_CONFIG.camera.minZoom });
     this.lighting.setTimeOfDay(state.calendar.clockMinutes);
     this.lighting.setThemeTint(currentTheme().lightTint);
@@ -424,7 +424,7 @@ export class AngkringanScene extends Phaser.Scene {
     const state = this.ctx.store.get();
     this.world.destroy();
     this.lighting.destroy();
-    this.world = buildWorld(this, getMap(state.mapId), state.upgrades, { liveSeller: true });
+    this.world = buildWorld(this, getMap(state.mapId), state.upgrades, { liveSeller: true, cosmetics: this.ctx.premium.cosmeticVariants() });
     this.sales?.refreshLife();
     this.lighting = new LightingSystem(this, this.world.lights, { minZoom: GAME_CONFIG.camera.minZoom });
     this.lighting.setTimeOfDay(state.calendar.clockMinutes);

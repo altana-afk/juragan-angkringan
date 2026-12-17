@@ -124,8 +124,8 @@ export function renderReport(ctx: GameContext, r: DayReport, ui?: UIManager): HT
           r.challenges?.cost ? row(tr('Uang keamanan ormas'), money(r.challenges.cost, '−'), 'is-bad') : null,
           row(tr('Keuntungan bersih'), money(r.netProfit, r.netProfit >= 0 ? '+' : '−'), r.netProfit >= 0 ? 'is-good' : 'is-bad', 'rep-net'),
           r.premiumCash ? row(tr('Uang dari diamond & hadiah (di luar laba)'), money(r.premiumCash, '+')) : null,
-          r.bankMatured ? row(tr('Deposito jatuh tempo cair ke kas'), money(r.bankMatured, '+'), 'is-good') : null,
-          r.loanAutoPaid ? row(tr('Pinjaman jatuh tempo dipotong dari kas'), money(r.loanAutoPaid, '−'), 'is-bad') : null,
+          r.bankMatured ? row(tr('Deposito selesai, uang masuk ke kas'), money(r.bankMatured, '+'), 'is-good') : null,
+          r.loanAutoPaid ? row(tr('Waktu pinjaman habis, utang diambil dari kas'), money(r.loanAutoPaid, '−'), 'is-bad') : null,
           r.depositsUsed ? row(tr('Deposito dicairkan untuk menutup kas minus'), money(r.depositsUsed, '+')) : null,
           r.event ? row(tr('Event hari ini'), tr('{icon} {name}{2}', { icon: eventById(r.event.id).icon, name: eventById(r.event.id).name, 2: r.event.bulk ? tr(' · borongan {status}', { status: r.event.bulk.status }) : '' })) : null,
           r.reviewDelta ? row(tr('Ulasan food vlogger'), tr('{0}{reviewDelta} popularitas', { 0: r.reviewDelta > 0 ? '+' : '', reviewDelta: r.reviewDelta }), r.reviewDelta > 0 ? 'is-good' : 'is-bad') : null,
@@ -216,10 +216,10 @@ function branchSection(ctx: GameContext, r: DayReport, ui?: UIManager): HTMLElem
         text: b.staffQuit
           ? tr('{name}: karyawan keluar karena gaji telat 3× berturut-turut. Rekrut lagi di panel Cabang.', { name: b.name })
           : b.wageLate
-            ? tr('{name}: gaji telat karena kas kurang — kinerja karyawan turun.', { name: b.name })
+            ? tr('{name}: gaji telat karena kas kurang, jadi karyawan bekerja kurang baik.', { name: b.name })
             : b.status === 'tanpa_produk'
-              ? tr('{name}: buka tanpa produk — popularitas cabang turun. Kirim stok besok.', { name: b.name })
-              : tr('{name}: buka tanpa karyawan — tidak ada yang berjualan.', { name: b.name }),
+              ? tr('{name}: buka tanpa makanan, jadi popularitas cabang turun. Kirim stok besok.', { name: b.name })
+              : tr('{name}: buka tanpa karyawan, jadi tidak ada yang berjualan.', { name: b.name }),
       }),
     ),
     ui

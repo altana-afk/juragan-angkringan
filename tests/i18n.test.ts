@@ -126,7 +126,9 @@ const TEXT_OBJECT_KEYS = new Set(['talk', 'lastPage']);
 const isTextKey = (k: string, v: J): boolean => TEXT_KEYS.has(k) && (!isRec(v) || TEXT_OBJECT_KEYS.has(k));
 const DATA_FILES = [
   'advertising', 'branchStaff', 'branchUpgrades', 'branches', 'customers', 'deliveryModes', 'events', 'ingredients', 'locations',
-  'gardiStory', 'namedCustomers', 'news', 'npcDialogue', 'npcResidents', 'onlineEvents', 'onlineOrders', 'recipes', 'storyChapters', 'upgrades',
+  'gardiStory', 'namedCustomers', 'news', 'onlineEvents', 'onlineOrders', 'recipes', 'storyChapters', 'upgrades',
+  // Satu file per warga (src/data/residents/<id>.json).
+  ...readdirSync(join(SRC, 'data', 'residents')).filter((f) => f.endsWith('.json')).map((f) => `residents/${f.slice(0, -5)}`),
 ];
 
 type J = unknown;
@@ -245,6 +247,12 @@ describe('mode bahasa Inggris (modul dimuat ulang)', () => {
     expect(CHAPTERS[0]?.title).toBe('Hot Ginger Drink');
     expect(CHOICES.find((c) => c.id === 'jual')?.title).toBe('Sell the cart to Pak Hendra');
     expect(BRANCH_SLOTS[0]?.name).toBe('Branch 1');
+    // Warga: file terjemahan per warga ikut dimuat, data non-teks tetap sama.
+    const { residentDef, dialogueDef } = await import('../src/data/npc');
+    expect(residentDef('broto')?.role).toBe('Retired headmaster');
+    expect(residentDef('broto')?.look).toBe('royal_1');
+    expect(dialogueDef('broto_teh')?.lines).toEqual(['Plain tea.', '...Sugar is for the young.']);
+    expect(dialogueDef('broto_teh')?.cooldownDays).toBe(5);
   });
 
   it('teks sistem ikut berbahasa Inggris', async () => {

@@ -1,0 +1,174 @@
+{
+  "id": "dimas",
+  "name": "Dimas",
+  "role": "Mahasiswa teknik",
+  "gender": "m",
+  "look": "mahasiswa_0",
+  "personality": [
+    "sok tahu",
+    "penasaran"
+  ],
+  "about": "Mahasiswa teknik yang merasa bisa menjelaskan apa saja pakai \"ilmu\" dari internet.",
+  "dialogues": [
+    {
+      "id": "kon_sok_tahu_bukti",
+      "category": "conspiracy",
+      "label": "bukti ilmiah",
+      "cooldownDays": 4,
+      "lines": [
+        "Semua teori di kampung ini bisa dijelaskan pakai ilmu. Saya baca di internet.",
+        "Misalnya teh Mbah Kardi enak karena airnya dari sumur yang menghadap timur. Arah itu penting."
+      ],
+      "responses": [
+        {
+          "id": "sumber",
+          "text": "Baca di mana?",
+          "lines": [
+            "Di grup keluarga. Itu sumber paling terpercaya kedua setelah Bu Surti."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Coba kamu minum air menghadap barat. Beda, kan? Beda."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_nasi_kucing",
+      "category": "conspiracy",
+      "label": "asal nasi kucing",
+      "cooldownDays": 4,
+      "lines": [
+        "Kamu tahu kenapa namanya nasi kucing?",
+        "Konon dulu ini makanan kucing-kucing kerajaan. Manusia cuma ikut-ikutan."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Lihat saja kucing kampung. Jalannya kayak bangsawan semua."
+          ]
+        },
+        {
+          "id": "porsi",
+          "text": "Karena porsinya kecil, kan?",
+          "lines": [
+            "Itu versi yang mereka mau kita percaya."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_ayam_jam",
+      "category": "conspiracy",
+      "label": "ayam Pak Lurah",
+      "cooldownDays": 4,
+      "lines": [
+        "Ayam jago Pak Lurah bisa baca jam. Saya serius.",
+        "Tiap kali jam dinding mati, dia berkokok ke arah jam itu."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Kemarin jamnya mati jam empat. Dia berkokok empat kali. Hitung sendiri."
+          ]
+        },
+        {
+          "id": "kebetulan",
+          "text": "Kebetulan saja.",
+          "lines": [
+            "Kebetulan yang terjadi tiga kali itu namanya jadwal."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hum_mahasiswa",
+      "category": "humor",
+      "label": "IPK",
+      "cooldownDays": 4,
+      "lines": [
+        "IPK saya stabil. Stabil di bawah.",
+        "Kata dosen, konsisten itu penting."
+      ]
+    },
+    {
+      "id": "ang_arang",
+      "category": "angkringan",
+      "label": "arang",
+      "cooldownDays": 4,
+      "lines": [
+        "Kamu masih pakai arang? Bagus. Kopi joss tanpa arang itu cuma kopi."
+      ]
+    },
+    {
+      "id": "daily_ujian",
+      "category": "daily",
+      "label": "ujian besok",
+      "cooldownDays": 5,
+      "lines": [
+        "Besok ujian. Saya ke sini katanya mau belajar.",
+        "Bukunya sudah saya buka, kok. Halaman pertama."
+      ],
+      "responses": [
+        {
+          "id": "belajar",
+          "text": "Belajar dulu, ya.",
+          "lines": [
+            "Iya, habis teh ini. Atau habis teh berikutnya."
+          ]
+        },
+        {
+          "id": "teh",
+          "text": "Teh manis bikin pintar.",
+          "lines": [
+            "Nah, itu jawaban paling ilmiah yang saya dengar hari ini."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_kampus",
+      "category": "conspiracy",
+      "label": "gedung kampus",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "kampus"
+        ]
+      },
+      "lines": [
+        "Lantai empat gedung kampus itu tidak ada di denah. Tapi lampunya selalu nyala.",
+        "Katanya itu tempat dosen menyimpan nilai yang belum keluar."
+      ],
+      "responses": [
+        {
+          "id": "nilai",
+          "text": "Nilai saya ada di sana?",
+          "lines": [
+            "Pasti. Bersama nilai saya dari tiga semester lalu."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dimas_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Eh, soal {lastTopic} kemarin, saya sudah baca lagi di internet.",
+        "Ternyata saya benar. Hampir."
+      ]
+    }
+  ]
+}

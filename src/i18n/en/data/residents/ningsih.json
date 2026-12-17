@@ -1,0 +1,102 @@
+{
+  "id": "ningsih",
+  "name": "Bu Ningsih",
+  "role": "Homemaker",
+  "dialogues": [
+    {
+      "id": "daily_anak",
+      "label": "the kids",
+      "lines": [
+        "My kid asked why the moon follows our car.",
+        "I said the moon likes her. Tomorrow she will ask why, I just know it."
+      ]
+    },
+    {
+      "id": "gos_tetangga_baru",
+      "label": "the new neighbor",
+      "lines": [
+        "There's a new neighbor in the blue house. Sings opera while watering plants every morning.",
+        "The plants are thriving. The chickens are confused."
+      ]
+    },
+    {
+      "id": "gos_jodoh",
+      "label": "matchmaking",
+      "lines": [
+        "Are you seeing anyone? I have a niece, she cooks well too."
+      ],
+      "responses": [
+        {
+          "id": "nanti",
+          "text": "Not yet, thanks.",
+          "lines": [
+            "Fine. But the offer stands until the holidays."
+          ]
+        },
+        {
+          "id": "fokus",
+          "text": "Focusing on the business.",
+          "lines": [
+            "Good, good. My niece likes hard workers too."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_kerupuk",
+      "label": "the cracker jar",
+      "lines": [
+        "The crackers in my jar always go down on Thursday nights.",
+        "Nobody admits it. So there must be a creature that loves crackers."
+      ],
+      "responses": [
+        {
+          "id": "anak",
+          "text": "Maybe your kid?",
+          "lines": [
+            "My kid is allergic to crackers. That's what makes it weirder."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "I tied a thread to the lid. By morning it was snapped. Very neatly."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acara_hajatan",
+      "label": "the celebration",
+      "lines": [
+        "Took home three rice boxes from the celebration. Still had to stop by here.",
+        "The boxes are for tomorrow. Tonight belongs to the angkringan."
+      ]
+    },
+    {
+      "id": "acara_cabai",
+      "label": "pricey chilies",
+      "lines": [
+        "Chilies are so expensive. At home our sambal is now pale orange.",
+        "Glad yours is still red."
+      ]
+    },
+    {
+      "id": "ningsih_sayur",
+      "label": "the vegetable seller",
+      "lines": [
+        "My vegetable seller uses a loudspeaker now. The whole alley knows I bought water spinach.",
+        "Fine, I might as well announce what I am cooking too."
+      ]
+    },
+    {
+      "id": "ningsih_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Oh, it is you! I told the ladies at the savings club about {lastTopic}.",
+        "Relax, I did not mention your name. Probably."
+      ]
+    }
+  ]
+}

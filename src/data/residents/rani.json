@@ -1,0 +1,109 @@
+{
+  "id": "rani",
+  "name": "Rani",
+  "role": "Fotografer lepas",
+  "gender": "f",
+  "look": "penasaran_1",
+  "personality": [
+    "skeptis",
+    "jeli"
+  ],
+  "about": "Fotografer lepas. Membongkar foto \"penampakan\" dan mengamati orang lewat lensa.",
+  "dialogues": [
+    {
+      "id": "daily_foto",
+      "category": "daily",
+      "label": "memotret",
+      "cooldownDays": 4,
+      "lines": [
+        "Lampu gerobakmu bagus buat difoto. Kuningnya pas.",
+        "Boleh nanti saya foto? Janji tidak pakai filter aneh."
+      ],
+      "responses": [
+        {
+          "id": "boleh",
+          "text": "Boleh, silakan.",
+          "lines": [
+            "Makasih. Nanti saya kirim, buat dipajang."
+          ]
+        },
+        {
+          "id": "gaya",
+          "text": "Asal saya kelihatan keren.",
+          "lines": [
+            "Itu di luar kemampuan kamera saya. Hehe bercanda."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_foto_malam",
+      "category": "daily",
+      "label": "foto malam",
+      "cooldownDays": 5,
+      "lines": [
+        "Saya suka memotret malam hari. Di bawah lampu jalan, orang kelihatan lebih tenang.",
+        "Kecuali orang yang sedang menunggu ojol. Mereka tetap kelihatan gelisah."
+      ]
+    },
+    {
+      "id": "rani_lensa",
+      "category": "daily",
+      "label": "lensa jamuran",
+      "cooldownDays": 5,
+      "lines": [
+        "Lensa saya jamuran gara-gara disimpan di lemari lembap.",
+        "Fotonya jadi kabur kayak mimpi. Ada klien yang malah suka."
+      ]
+    },
+    {
+      "id": "rani_klien",
+      "category": "daily",
+      "label": "permintaan klien",
+      "cooldownDays": 5,
+      "lines": [
+        "Klien minta foto prewedding dengan latar \"senja tapi malam\".",
+        "Saya iyakan saja. Nanti saya cari caranya."
+      ],
+      "responses": [
+        {
+          "id": "bisa",
+          "text": "Memangnya bisa?",
+          "lines": [
+            "Bisa. Namanya edit."
+          ]
+        },
+        {
+          "id": "semangat",
+          "text": "Semangat, Mbak.",
+          "lines": [
+            "Makasih. Doakan senjanya mau diajak kerja sama."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rani_penampakan",
+      "category": "conspiracy",
+      "label": "foto penampakan",
+      "cooldownDays": 5,
+      "lines": [
+        "Ada yang kirim foto ke saya, katanya ada penampakan.",
+        "Saya perbesar. Itu kantong plastik nyangkut di pohon. Hantunya ramah lingkungan."
+      ]
+    },
+    {
+      "id": "rani_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Hai. Soal {lastTopic} kemarin, saya cari datanya.",
+        "Hasilnya: kamu benar separuh."
+      ]
+    }
+  ]
+}

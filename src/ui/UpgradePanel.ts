@@ -29,7 +29,7 @@ export class UpgradePanel {
       closeButton: true,
       body: el('div', {
         children: [
-          el('p', { className: 'panel-note', text: tr('Investasi dibayar sekali dan langsung berlaku. Gerobak yang lebih baik menaikkan level usaha dan membuka menu spesial.') }),
+          el('p', { className: 'panel-note', text: tr('Upgrade cukup dibayar sekali dan langsung berlaku. Gerobak yang lebih baik menaikkan level usaha dan membuka menu spesial.') }),
           this.voucherRow,
           this.tabs,
           this.list,

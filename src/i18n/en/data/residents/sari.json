@@ -1,0 +1,103 @@
+{
+  "id": "sari",
+  "name": "Mbak Sari",
+  "role": "Village office clerk",
+  "dialogues": [
+    {
+      "id": "daily_antre_ktp",
+      "label": "the ID card queue",
+      "lines": [
+        "The queue for ID cards at the village office was so long today.",
+        "One man brought a packed lunch. Clearly experienced."
+      ]
+    },
+    {
+      "id": "gos_kelurahan",
+      "label": "the village office",
+      "lines": [
+        "At the office, our printer only works if you pat it first.",
+        "I reported it. The reply: \"pat it more lovingly\"."
+      ]
+    },
+    {
+      "id": "gos_rt",
+      "label": "the neighborhood head",
+      "lines": [
+        "They say the neighborhood head is buying a goat for a contest. What contest?",
+        "I asked, he just smiled. Suspicious."
+      ],
+      "responses": [
+        {
+          "id": "kambing",
+          "text": "Most handsome goat contest?",
+          "lines": [
+            "If so, his goat will lose. It always looks grumpy."
+          ]
+        },
+        {
+          "id": "tanya",
+          "text": "I'll ask him myself.",
+          "lines": [
+            "Don't! He'll know I told you."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gos_jemuran",
+      "label": "the laundry",
+      "lines": [
+        "Bu Tini lost one item from her clothesline. A left sock.",
+        "Three weeks of searching. The greatest mystery of our alley this year."
+      ]
+    },
+    {
+      "id": "gos_arisan",
+      "label": "the savings club",
+      "lines": [
+        "Last savings club meeting was wild. The winner had only joined once.",
+        "Everyone got suspicious, even though the draw was in a clear glass."
+      ]
+    },
+    {
+      "id": "gos_surti",
+      "label": "Bu Surti",
+      "lines": [
+        "Bu Surti is the fastest news source in the village. Faster than the internet.",
+        "Yesterday she knew I'd had a haircut before I even got home from the barber."
+      ]
+    },
+    {
+      "id": "kon_genteng_surti",
+      "label": "Bu Surti's roof",
+      "lines": [
+        "Why does Bu Surti know everything? I have a theory.",
+        "There's a little antenna on her roof. It catches gossip."
+      ],
+      "responses": [
+        {
+          "id": "tv",
+          "text": "Probably a TV antenna.",
+          "lines": [
+            "Her TV has been broken since last year. The antenna still moves by itself."
+          ]
+        },
+        {
+          "id": "jangan",
+          "text": "Don't let her hear that.",
+          "lines": [
+            "Too late. She definitely knows already."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sari_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Hey, you! About {lastTopic}, there is fresh news.",
+        "But do not say you heard it from me."
+      ]
+    }
+  ]
+}

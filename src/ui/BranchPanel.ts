@@ -235,7 +235,7 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
       className: 'about-list',
       children: [
         tr('Event hari ini di {name}: {1}', { name: loc.name, 1: evId ? tr('{icon} {name}', { icon: eventById(evId).icon, name: eventById(evId).name }) : tr('tidak ada') }),
-        tr('Biaya operasional: {b}/hari (sewa {1} + dasar){2}', { b: formatRupiah(branchOperational(b)), 1: formatRupiah(b.open ? loc.rent : 0), 2: b.open ? '' : tr(' — tutup, tidak dibayar') }),
+        tr('Biaya operasional: {b}/hari (sewa {1} + dasar){2}', { b: formatRupiah(branchOperational(b)), 1: formatRupiah(b.open ? loc.rent : 0), 2: b.open ? '' : tr(' (tutup, tidak dibayar)') }),
         st === 'penuh' ? tr('Perkiraan laku hari ini: ±{0} porsi (dibatasi stok)', { 0: Math.round(branchDemand(s, ctx.catalog, b)) }) : null,
         tr('Popularitas cabang: {popularity}/100', { popularity: Math.round(b.popularity) }),
       ]
@@ -314,7 +314,7 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
             }),
             el('div', {
               className: 'branch-line',
-              text: tr('Kinerja {0}%{1}', { 0: Math.round(staffPerformance(b) * 100), 1: staff.lateStreak ? tr(' · gaji telat {lateStreak}× berturut-turut (keluar jika {quitAfterLate}×)', { lateStreak: staff.lateStreak, quitAfterLate: STAFF_RULES.quitAfterLate }) : '' }),
+              text: tr('Kinerja {0}%{1}', { 0: Math.round(staffPerformance(b) * 100), 1: staff.lateStreak ? tr(' · gaji telat {lateStreak} kali berturut-turut (keluar setelah {quitAfterLate} kali)', { lateStreak: staff.lateStreak, quitAfterLate: STAFF_RULES.quitAfterLate }) : '' }),
             }),
             staff.plan !== 'harian'
               ? el('div', {
@@ -325,7 +325,7 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
             staff.lateStreak
               ? el('p', {
                   className: 'panel-warning branch-small',
-                  text: tr('Gaji telat: penyajian memburuk, stok kurang diawasi, selisih kas naik. Jaga kas cukup saat tutup.'),
+                  text: tr('Kalau gaji telat, karyawan bekerja kurang baik: pelayanan memburuk, stok kurang dijaga, dan lebih banyak uang yang hilang. Sisakan kas yang cukup saat tutup.'),
                 })
               : null,
           ],
@@ -619,7 +619,7 @@ export function openBranchPanel(ctx: GameContext, ui: UIManager, startSlot: numb
       el('p', {
         className: 'guide-text',
         text: b
-          ? tr('Pilih lokasi baru untuk {name}. Popularitas cabang turun sebagian karena pelanggan tetap tertinggal.', { name: b.name })
+          ? tr('Pilih lokasi baru untuk {name}. Popularitas cabang turun sedikit karena sebagian pelanggan setia tidak ikut pindah.', { name: b.name })
           : tr('Pilih lokasi {0}. Satu lokasi hanya untuk satu angkringan yang buka.', { 0: def?.name ?? tr('cabang') }),
       }),
       !b && s.premium.vouchers.branch > 0 ? voucherToggle(s.premium.vouchers.branch) : null,
@@ -732,7 +732,7 @@ export function openBranchReportDetail(ctx: GameContext, ui: UIManager, reports:
           }),
           el('p', {
             className: 'panel-note',
-            text: tr('{0} · {portions} porsi · pendapatan {revenue} · selisih kas {shrink} · operasional {operational} · gaji {wage}{6} · bersih {7}{net}', { 0: BRANCH_STATUS_LABEL[r.status], portions: r.portions, revenue: formatRupiah(r.revenue), shrink: formatRupiah(r.shrink), operational: formatRupiah(r.operational), wage: formatRupiah(r.wage), 6: r.wageLate ? tr(' (telat!)') : '', 7: r.net < 0 ? '−' : '+', net: formatRupiah(Math.abs(r.net)) }),
+            text: tr('{0} · {portions} porsi · pendapatan {revenue} · uang hilang {shrink} · operasional {operational} · gaji {wage}{6} · bersih {7}{net}', { 0: BRANCH_STATUS_LABEL[r.status], portions: r.portions, revenue: formatRupiah(r.revenue), shrink: formatRupiah(r.shrink), operational: formatRupiah(r.operational), wage: formatRupiah(r.wage), 6: r.wageLate ? tr(' (telat!)') : '', 7: r.net < 0 ? '−' : '+', net: formatRupiah(Math.abs(r.net)) }),
           }),
           ids.length
             ? el('div', {

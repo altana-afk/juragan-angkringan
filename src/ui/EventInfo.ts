@@ -19,7 +19,7 @@ export function bulkText(ctx: GameContext): { text: string; short: boolean } | n
   if (bulk.status === 'terkirim') return { text: tr('Borongan {qty} {name} terkirim ✓', { qty: bulk.qty, name }), short: false };
   if (bulk.status === 'gagal') return { text: tr('Borongan {qty} {name} batal (stok kurang)', { qty: bulk.qty, name }), short: true };
   return {
-    text: tr('Pesanan borongan: {qty} {name} @ {unitPrice} — siapkan sebelum buka (stok {have}/{qty})', { qty: bulk.qty, name, unitPrice: formatRupiah(bulk.unitPrice), have }),
+    text: tr('Pesanan borongan: {qty} {name}, {unitPrice} per porsi. Siapkan sebelum buka (stok {have}/{qty})', { qty: bulk.qty, name, unitPrice: formatRupiah(bulk.unitPrice), have }),
     short: have < bulk.qty,
   };
 }

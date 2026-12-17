@@ -62,7 +62,7 @@ export class LocationPanel {
                 ? tr('Pindah lokasi hanya bisa saat persiapan (sebelum buka).')
                 : !canMove
                   ? tr('Gerobak sudah dipindah hari ini. Kamu bisa pindah lagi besok.')
-                  : tr('Hari ini {0}. Pindah maksimal sekali sehari; stok, upgrade & tabungan ikut, tapi sebagian pelanggan tetap tertinggal (loyalitas ×{MOVE_LOYALTY_KEEP}).', { 0: isWeekend(s.calendar.day) ? tr('akhir pekan') : tr('hari kerja'), MOVE_LOYALTY_KEEP }),
+                  : tr('Hari ini {0}. Kamu hanya bisa pindah sekali sehari. Stok, upgrade, dan tabungan ikut pindah, tapi sebagian pelanggan setia tertinggal (kesetiaan ×{MOVE_LOYALTY_KEEP}).', { 0: isWeekend(s.calendar.day) ? tr('akhir pekan') : tr('hari kerja'), MOVE_LOYALTY_KEEP }),
           }),
           el('div', { className: 'location-grid', children: cards }),
         ],

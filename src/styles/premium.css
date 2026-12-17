@@ -511,3 +511,48 @@ body.tut-focus .action-bar .action-btn:not(.tut-target) { opacity: 0.38; pointer
 .redeem-input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--font-mono, monospace); }
 .redeem-msg.is-good { color: var(--c-good); }
 .redeem-form [hidden] { display: none; }
+
+/* ---------- Lucky Box: buka kotak & koleksi hadiah khas ----------
+ * Warna tingkat hadiah dipakai sebagai PETUNJUK sebelum isi terlihat (satu-satunya glow di layar ini):
+ * biasa = krem, hadiah besar = jingga, langka = biru, sangat langka = emas. */
+.pm-reveal { --tier: #efe3c8; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; min-width: min(300px, 80vw); }
+.pm-reveal.tier-besar { --tier: #ff9f5a; }
+.pm-reveal.tier-langka { --tier: #56c3f0; }
+.pm-reveal.tier-sangat_langka { --tier: #f6c453; }
+.pm-reveal-stage { position: relative; display: grid; place-items: center; width: 160px; height: 140px; transition: height 0.3s ease; }
+.pm-reveal.is-open .pm-reveal-stage { height: 90px; }
+.pm-reveal-glow { position: absolute; inset: 10px; border-radius: 50%; background: radial-gradient(circle, var(--tier) 0%, transparent 68%); opacity: 0; transform: scale(0.6); transition: opacity 0.4s ease, transform 0.5s ease; }
+.pm-reveal-box { position: relative; image-rendering: pixelated; }
+.pm-reveal.is-shaking .pm-reveal-box { animation: pm-box-shake 0.5s steps(6) infinite; }
+.pm-reveal.is-glowing .pm-reveal-glow { opacity: 0.85; transform: scale(1); }
+.pm-reveal.is-open .pm-reveal-box { transform: translateY(-10px) scale(0.8); opacity: 0.35; transition: transform 0.3s ease, opacity 0.3s ease; }
+.pm-reveal-status { margin: 0; font-weight: 700; color: var(--tier); min-height: 1.4em; }
+.pm-reveal-result { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 34ch; }
+.pm-reveal-result[hidden] { display: none; }
+.pm-reveal.is-open .pm-reveal-result { animation: pm-reveal-in 0.35s ease-out; }
+.pm-reveal-prize { display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--radius-sm); border: 2px solid var(--tier); background: rgba(0, 0, 0, 0.4); }
+.pm-reveal-title { font-size: 1.15rem; color: var(--c-text); }
+.pm-reveal-text { margin: 0; color: var(--c-muted); line-height: 1.45; }
+.pm-reveal-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.pm-reveal-actions .btn, .pm-reveal-skip { min-height: 44px; }
+@keyframes pm-box-shake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  20% { transform: translate(-3px, 0) rotate(-4deg); }
+  40% { transform: translate(3px, -2px) rotate(3deg); }
+  60% { transform: translate(-2px, 0) rotate(-2deg); }
+  80% { transform: translate(2px, -1px) rotate(2deg); }
+}
+@keyframes pm-reveal-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pm-reveal.is-shaking .pm-reveal-box, .pm-reveal.is-open .pm-reveal-result { animation: none; }
+  .pm-reveal-glow, .pm-reveal-stage, .pm-reveal.is-open .pm-reveal-box { transition: none; }
+}
+
+.pm-lucky-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.pm-lucky-head .panel-note { flex: 1 1 240px; margin: 0; }
+.pm-lucky-head .btn { min-height: 44px; }
+.pm-rarity { font-size: 0.78rem; font-weight: 700; color: #efe3c8; }
+.pm-collect-card.rarity-langka .pm-rarity { color: #7fd3f5; }
+.pm-collect-card.rarity-sangat_langka .pm-rarity { color: #f6c453; }
+.pm-collect-card.is-locked .item-name, .pm-collect-card.is-locked .pm-card-info .item-meta:not(.pm-rarity) { opacity: 0.8; }
+.pm-collect-card.rarity-sangat_langka.is-owned { border-color: #f6c453; }

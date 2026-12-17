@@ -1,0 +1,88 @@
+{
+  "id": "karto",
+  "name": "Mbah Karto",
+  "role": "Pensiunan tukang kayu",
+  "gender": "m",
+  "look": "tetap_1",
+  "personality": [
+    "pendiam"
+  ],
+  "about": "Pensiunan tukang kayu. Bicaranya pendek-pendek dan banyak jeda \"...\".",
+  "dialogues": [
+    {
+      "id": "daily_kayu",
+      "category": "daily",
+      "label": "kayu jati",
+      "cooldownDays": 4,
+      "lines": [
+        "Bangku ini kayunya bagus. Tapi pakunya kurang dalam.",
+        "Nanti kalau sempat saya betulkan. Tangan tua ini masih ingat caranya."
+      ]
+    },
+    {
+      "id": "daily_diam",
+      "category": "daily",
+      "label": "sepi",
+      "cooldownDays": 4,
+      "lines": [
+        "...",
+        "Maaf, saya memang tidak banyak bicara. Tapi saya suka di sini."
+      ]
+    },
+    {
+      "id": "ang_ramai_cabang",
+      "category": "angkringan",
+      "label": "cabang",
+      "cooldownDays": 4,
+      "conditions": {
+        "branches": true
+      },
+      "lines": [
+        "Katanya kamu sudah buka cabang? Hebat. Mbah Kardi pasti bangga."
+      ]
+    },
+    {
+      "id": "ingat_pendiam",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Malam.",
+        "...Teh yang kemarin enak."
+      ]
+    },
+    {
+      "id": "karto_serut",
+      "category": "daily",
+      "label": "kayu jati",
+      "cooldownDays": 5,
+      "lines": [
+        "Kayu jati itu sabar. Diserut pelan-pelan, baru kelihatan seratnya.",
+        "...Orang juga begitu."
+      ]
+    },
+    {
+      "id": "karto_cucu",
+      "category": "daily",
+      "label": "mainan cucu",
+      "cooldownDays": 5,
+      "lines": [
+        "...Cucu saya minta dibuatkan kuda-kudaan kayu.",
+        "Sudah jadi. Dia malah main kardusnya."
+      ]
+    },
+    {
+      "id": "karto_teh",
+      "category": "angkringan",
+      "label": "teh kental",
+      "cooldownDays": 5,
+      "lines": [
+        "Teh.",
+        "...Yang kental, seperti biasa."
+      ]
+    }
+  ]
+}

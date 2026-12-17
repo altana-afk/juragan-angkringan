@@ -1,0 +1,138 @@
+{
+  "id": "ningsih",
+  "name": "Bu Ningsih",
+  "role": "Ibu rumah tangga",
+  "gender": "f",
+  "look": "keluarga_0",
+  "personality": [
+    "suka bergosip",
+    "keibuan"
+  ],
+  "about": "Ibu rumah tangga, ikut arisan, tahu kabar tetangga lebih dulu dari siapa pun.",
+  "dialogues": [
+    {
+      "id": "daily_anak",
+      "category": "daily",
+      "label": "anak sekolah",
+      "cooldownDays": 4,
+      "lines": [
+        "Anak saya tadi tanya kenapa bulan ngikutin mobil.",
+        "Saya jawab bulannya sayang sama dia. Besok pasti ditanya lagi kenapa."
+      ]
+    },
+    {
+      "id": "gos_tetangga_baru",
+      "category": "gossip",
+      "label": "tetangga baru",
+      "cooldownDays": 4,
+      "lines": [
+        "Ada tetangga baru di rumah biru. Tiap pagi dia nyiram tanaman sambil nyanyi opera.",
+        "Tanamannya tumbuh subur. Ayam-ayam jadi bingung."
+      ]
+    },
+    {
+      "id": "gos_jodoh",
+      "category": "gossip",
+      "label": "perjodohan",
+      "cooldownDays": 10,
+      "lines": [
+        "Kamu sudah punya pasangan? Saya punya keponakan, pintar masak juga."
+      ],
+      "responses": [
+        {
+          "id": "nanti",
+          "text": "Nanti dulu, ya.",
+          "lines": [
+            "Ya sudah. Tapi tawaran ini berlaku sampai lebaran."
+          ]
+        },
+        {
+          "id": "fokus",
+          "text": "Lagi fokus usaha.",
+          "lines": [
+            "Bagus, bagus. Keponakan saya juga suka orang yang rajin."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_kerupuk",
+      "category": "conspiracy",
+      "label": "toples kerupuk",
+      "cooldownDays": 4,
+      "lines": [
+        "Kerupuk di toples rumah saya selalu berkurang tiap malam Jumat.",
+        "Tidak ada yang mengaku. Jadi pasti ada makhluk yang suka kerupuk."
+      ],
+      "responses": [
+        {
+          "id": "anak",
+          "text": "Mungkin anakmu?",
+          "lines": [
+            "Anak saya alergi kerupuk. Itu yang bikin makin aneh."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Saya pasang benang di tutupnya. Pagi-pagi benangnya putus. Rapi sekali."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acara_hajatan",
+      "category": "event",
+      "label": "hajatan",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "hajatan"
+        ]
+      },
+      "lines": [
+        "Dari hajatan tadi saya bawa pulang tiga kotak nasi. Tapi tetap mampir ke sini.",
+        "Nasi kotak itu buat besok. Malam ini milik angkringan."
+      ]
+    },
+    {
+      "id": "acara_cabai",
+      "category": "event",
+      "label": "cabai mahal",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "cabai_mahal"
+        ]
+      },
+      "lines": [
+        "Cabai mahal sekali. Di rumah sambalnya sekarang warna oranye muda.",
+        "Untung sambal di sini masih merah."
+      ]
+    },
+    {
+      "id": "ningsih_sayur",
+      "category": "gossip",
+      "label": "tukang sayur",
+      "cooldownDays": 5,
+      "lines": [
+        "Tukang sayur langganan saya sekarang pakai pengeras suara. Satu gang tahu saya beli kangkung.",
+        "Ya sudah, sekalian saja saya umumkan mau masak apa."
+      ]
+    },
+    {
+      "id": "ningsih_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Eh, kamu! Yang kemarin soal {lastTopic}, sudah saya ceritakan ke ibu-ibu arisan.",
+        "Tenang, namamu tidak saya sebut. Mungkin."
+      ]
+    }
+  ]
+}

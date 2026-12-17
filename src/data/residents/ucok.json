@@ -1,0 +1,167 @@
+{
+  "id": "ucok",
+  "name": "Bang Ucok",
+  "role": "Pengemudi ojol dari Medan",
+  "gender": "m",
+  "look": "ojol_1",
+  "personality": [
+    "perantau",
+    "blak-blakan"
+  ],
+  "about": "Pengemudi ojol dari Medan. Suaranya keras tapi hatinya lembut. Memanggil \"Bang\".",
+  "dialogues": [
+    {
+      "id": "daily_lelah",
+      "category": "daily",
+      "label": "capek kerja",
+      "cooldownDays": 4,
+      "lines": [
+        "Hari ini capek banget. Duduk di sini rasanya kayak tombol pause.",
+        "Teh hangat dulu dah, urusan besok dipikirin nanti."
+      ]
+    },
+    {
+      "id": "ang_resep",
+      "category": "angkringan",
+      "label": "resep rahasia",
+      "cooldownDays": 4,
+      "lines": [
+        "Apa rahasia sambalmu? Kasih tahu sedikit saja."
+      ],
+      "responses": [
+        {
+          "id": "rahasia",
+          "text": "Rahasia dong.",
+          "lines": [
+            "Ya sudah. Saya akan datang tiap malam sampai saya bisa menebaknya."
+          ]
+        },
+        {
+          "id": "cinta",
+          "text": "Dibuat pakai perasaan.",
+          "lines": [
+            "Wah, kalau itu saya tidak bisa beli di pasar."
+          ]
+        },
+        {
+          "id": "cabai",
+          "text": "Cabai, garam, sabar.",
+          "lines": [
+            "Dua yang pertama saya punya. Yang ketiga yang susah."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lok_stasiun",
+      "category": "location",
+      "label": "stasiun",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "stasiun"
+        ]
+      },
+      "lines": [
+        "Saya baru turun kereta. Angkringan dekat stasiun itu seperti ucapan selamat datang."
+      ]
+    },
+    {
+      "id": "cuaca_hujan",
+      "category": "weather",
+      "label": "hujan",
+      "cooldownDays": 4,
+      "conditions": {
+        "weather": [
+          "hujan"
+        ]
+      },
+      "lines": [
+        "Hujan begini paling enak minum yang hangat sambil dengar air jatuh di terpal."
+      ]
+    },
+    {
+      "id": "acara_akhir_pekan",
+      "category": "weather",
+      "label": "akhir pekan",
+      "cooldownDays": 4,
+      "conditions": {
+        "weekend": true
+      },
+      "lines": [
+        "Akhir pekan begini, rasanya sah begadang."
+      ]
+    },
+    {
+      "id": "ang_sepi",
+      "category": "angkringan",
+      "label": "sepi",
+      "cooldownDays": 4,
+      "conditions": {
+        "busy": false
+      },
+      "lines": [
+        "Sepi ya malam ini. Tidak apa-apa, malam sepi itu buat ngobrol."
+      ]
+    },
+    {
+      "id": "ucok_bika",
+      "category": "daily",
+      "label": "kiriman bika ambon",
+      "cooldownDays": 5,
+      "lines": [
+        "Ibu saya kirim bika ambon dari Medan. Sampai di sini tinggal setengah.",
+        "Kurirnya tidak salah. Saya yang makan setengahnya di lampu merah."
+      ]
+    },
+    {
+      "id": "ucok_mangkal",
+      "category": "daily",
+      "label": "tempat mangkal",
+      "cooldownDays": 5,
+      "lines": [
+        "Tempat mangkal saya di depan minimarket sudah ramai sekali. Ojolnya lebih banyak dari pembelinya.",
+        "Makanya saya pindah mangkal ke sini. Dekat teh manis."
+      ]
+    },
+    {
+      "id": "ucok_marga",
+      "category": "daily",
+      "label": "saudara semarga",
+      "cooldownDays": 5,
+      "lines": [
+        "Di Medan, kalau ketemu orang satu marga, langsung jadi saudara.",
+        "Di sini saya belum ketemu yang semarga. Jadi kamu saja saudara saya."
+      ],
+      "responses": [
+        {
+          "id": "boleh",
+          "text": "Boleh, Bang.",
+          "lines": [
+            "Mantap! Berarti teh saya dapat diskon saudara, kan?"
+          ]
+        },
+        {
+          "id": "marga",
+          "text": "Marganya apa?",
+          "lines": [
+            "Panjang ceritanya. Pesan teh dulu, nanti saya ceritakan."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ucok_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Horas! Masih ingat soal {lastTopic}?",
+        "Saya masih ketawa sendiri di jalan."
+      ]
+    }
+  ]
+}

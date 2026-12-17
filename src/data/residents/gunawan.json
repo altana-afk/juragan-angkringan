@@ -1,0 +1,109 @@
+{
+  "id": "gunawan",
+  "name": "Pak Gunawan",
+  "role": "Juragan toko bangunan",
+  "gender": "m",
+  "look": "royal_0",
+  "personality": [
+    "sok tahu",
+    "royal"
+  ],
+  "about": "Juragan toko bangunan. Suka memberi saran, apalagi kalau bisa sekalian jualan.",
+  "dialogues": [
+    {
+      "id": "daily_toko",
+      "category": "daily",
+      "label": "toko bangunan",
+      "cooldownDays": 4,
+      "lines": [
+        "Semen naik lagi. Orang mau bangun rumah sekarang harus nabung dua kali.",
+        "Saya bilang sama pembeli, bangun pelan-pelan saja, kayak bikin teh tarik."
+      ]
+    },
+    {
+      "id": "kon_lumut",
+      "category": "conspiracy",
+      "label": "peta di tembok",
+      "cooldownDays": 4,
+      "lines": [
+        "Lumut di tembok pos ronda membentuk peta. Saya yakin itu peta harta.",
+        "Tanda silangnya tepat di bawah pohon jambu Pak RW."
+      ],
+      "responses": [
+        {
+          "id": "gali",
+          "text": "Mau digali?",
+          "lines": [
+            "Belum berani. Pak RW tidur siang di bawah pohon itu."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Lumutnya tumbuh lagi persis sama setelah dicat. Itu bukan kebetulan."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gunawan_cat",
+      "category": "daily",
+      "label": "cat putih",
+      "cooldownDays": 5,
+      "lines": [
+        "Cat paling laris di toko saya warna putih. Orang bilang biar netral.",
+        "Padahal saya tahu, mereka cuma bingung pilih warna."
+      ]
+    },
+    {
+      "id": "gunawan_tukang",
+      "category": "daily",
+      "label": "tukang bangunan",
+      "cooldownDays": 5,
+      "lines": [
+        "Tukang zaman sekarang kerjanya cepat. Cepat datang, cepat pulang.",
+        "Temboknya yang lambat jadi."
+      ]
+    },
+    {
+      "id": "gunawan_atap",
+      "category": "angkringan",
+      "label": "atap gerobak",
+      "cooldownDays": 5,
+      "lines": [
+        "Gerobakmu ini kalau dikasih atap seng gelombang, pasti lebih awet.",
+        "Saya ada stoknya. Harga teman."
+      ],
+      "responses": [
+        {
+          "id": "nanti",
+          "text": "Nanti saya pikirkan.",
+          "lines": [
+            "Jangan lama-lama. Harga teman itu ada masa berlakunya."
+          ]
+        },
+        {
+          "id": "cukup",
+          "text": "Atap ini sudah cukup.",
+          "lines": [
+            "Ya sudah. Tapi kalau bocor, ingat saya."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gunawan_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Nah! Soal {lastTopic} kemarin, saya sudah cari tahu.",
+        "Ternyata saya benar. Seperti biasa."
+      ]
+    }
+  ]
+}

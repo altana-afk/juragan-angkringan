@@ -1,0 +1,122 @@
+{
+  "id": "yohan",
+  "name": "Yohan",
+  "role": "Mahasiswa rantau dari Kupang",
+  "gender": "m",
+  "look": "mahasiswa_2",
+  "personality": [
+    "perantau",
+    "hangat"
+  ],
+  "about": "Mahasiswa rantau dari Kupang. Rindu laut dan ikan bakar. Kadang memanggil \"kaka\".",
+  "dialogues": [
+    {
+      "id": "daily_kangen",
+      "category": "daily",
+      "label": "rindu rumah",
+      "cooldownDays": 4,
+      "lines": [
+        "Di kampung saya, jam segini orang duduk di depan rumah sambil lihat laut.",
+        "Di sini tidak ada laut. Tapi ada angkringan. Lumayan lah."
+      ],
+      "responses": [
+        {
+          "id": "pulang",
+          "text": "Kapan pulang?",
+          "lines": [
+            "Kalau tiket murah. Jadi mungkin tahun depan, atau tahun depannya lagi."
+          ]
+        },
+        {
+          "id": "sini",
+          "text": "Anggap rumah sendiri.",
+          "lines": [
+            "Wah, kalau begitu saya mau nasi kucing dua porsi, gratis ya.",
+            "Hehe, bercanda."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_bahasa",
+      "category": "daily",
+      "label": "logat",
+      "cooldownDays": 4,
+      "lines": [
+        "Teman kos selalu ketawa kalau saya ngomong. Katanya logat saya kayak orang marah.",
+        "Padahal saya cuma tanya sudah makan belum."
+      ]
+    },
+    {
+      "id": "hum_kopi",
+      "category": "humor",
+      "label": "kopi joss",
+      "cooldownDays": 4,
+      "lines": [
+        "Pertama kali lihat kopi joss, saya kira kopinya marah. Kok dimasuki arang.",
+        "Sekarang saya ketagihan. Kopinya yang menang."
+      ]
+    },
+    {
+      "id": "daily_kos",
+      "category": "daily",
+      "label": "kos baru",
+      "cooldownDays": 4,
+      "lines": [
+        "Saya baru pindah kos. Kamarnya kecil, tapi jendelanya menghadap pohon mangga.",
+        "Kalau musim mangga, saya jadi orang paling kaya di gang."
+      ]
+    },
+    {
+      "id": "acara_larut",
+      "category": "weather",
+      "label": "larut malam",
+      "cooldownDays": 4,
+      "conditions": {
+        "after": 1440
+      },
+      "lines": [
+        "Sudah lewat tengah malam. Yang masih di sini pasti orang yang punya banyak pikiran.",
+        "Atau orang yang tidak mau pulang ke kos yang sepi."
+      ]
+    },
+    {
+      "id": "cuaca_hujan_keluh",
+      "category": "weather",
+      "label": "hujan",
+      "cooldownDays": 4,
+      "conditions": {
+        "weather": [
+          "hujan"
+        ]
+      },
+      "lines": [
+        "Hujan lagi. Celana saya basah sampai lutut.",
+        "Tapi sudah sampai sini. Masa pulang."
+      ]
+    },
+    {
+      "id": "yohan_ikan",
+      "category": "daily",
+      "label": "ikan bakar",
+      "cooldownDays": 5,
+      "lines": [
+        "Di Kupang, ikan bakar itu makanan sehari-hari. Di sini, ikan rasanya barang mewah.",
+        "Jadi saya pura-pura saja tempe ini ikan. Lama-lama percaya juga."
+      ]
+    },
+    {
+      "id": "yohan_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Eh, ketemu lagi, kaka. Soal {lastTopic} kemarin, saya cerita ke teman kos.",
+        "Mereka ketawa semua. Katanya saya pintar cerita."
+      ]
+    }
+  ]
+}

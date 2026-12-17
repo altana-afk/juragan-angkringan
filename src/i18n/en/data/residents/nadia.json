@@ -1,0 +1,62 @@
+{
+  "id": "nadia",
+  "name": "Nadia",
+  "role": "Law student",
+  "dialogues": [
+    {
+      "id": "daily_hukum",
+      "label": "law class",
+      "lines": [
+        "My lecturer says everyone is equal before the law.",
+        "Same at an angkringan. Except whoever comes first gets the warm fritters."
+      ]
+    },
+    {
+      "id": "kon_lampu_bantah",
+      "label": "the street lamps",
+      "lines": [
+        "Someone says the street lamps count night owls. It's an ordinary light sensor.",
+        "If it did count, the cats would have broken the numbers by now."
+      ]
+    },
+    {
+      "id": "kon_sate_bantah",
+      "label": "the satay and meatball sellers",
+      "lines": [
+        "People say the satay man and the meatball man are one person. I know both.",
+        "One comes up to my chest, the other ducks through doors. Changing hats doesn't make you taller."
+      ]
+    },
+    {
+      "id": "kon_lumut_bantah",
+      "label": "the map on the wall",
+      "lines": [
+        "Someone says the moss on the guard post is a treasure map. I photographed it and compared.",
+        "Rotate it a bit and it's a sleeping cat. Maybe the treasure is a cat."
+      ]
+    },
+    {
+      "id": "kon_kucing_bantah",
+      "label": "spy cats",
+      "lines": [
+        "The spy cat theory is funny, but cats just go for whatever smells best.",
+        "If they were spies, their reports would just say \"fish, fish, nap\"."
+      ]
+    },
+    {
+      "id": "daily_zodiak",
+      "label": "the horoscope",
+      "lines": [
+        "My friend believes in horoscopes. Apparently I am lucky this week.",
+        "I missed my bus today. Maybe my luck missed it too."
+      ]
+    },
+    {
+      "id": "ingat_skeptis",
+      "label": "last time",
+      "lines": [
+        "Someone asked me about {lastTopic} yesterday. I answered with logic. They were disappointed."
+      ]
+    }
+  ]
+}

@@ -151,7 +151,7 @@ export class KitchenPanel {
               el('div', { className: 'item-name', text: recipe.name }),
               el('div', { className: 'item-meta', text: CATEGORY_LABEL[recipe.category] }),
               unlocked
-                ? el('div', { className: 'item-meta', text: tr('Modal ±{cost} · untung {margin}%', { cost: formatRupiah(cost), margin }) })
+                ? el('div', { className: 'item-meta', text: tr('Biaya bahan ±{cost} · untung {margin}%', { cost: formatRupiah(cost), margin }) })
                 : el('div', { className: 'item-meta lock-text', text: tr('🔒 {unlock}', { unlock: describeUnlock(recipe.unlock) }) }),
               unlocked ? el('div', { className: `item-meta ${can === 0 ? 'is-bad' : ''}`, text: can > 0 ? tr('Bahan cukup untuk {can} porsi', { can }) : tr('Bahan belum ada') }) : null,
               unlocked ? this.priceControl(state, recipe) : null,
@@ -299,7 +299,7 @@ export class KitchenPanel {
     const portions = orders.reduce((s, o) => s + o.portions, 0);
     const cost = orders.reduce((s, o) => s + estimatedPortionCost(catalog, catalog.recipe(o.recipeId), state.calendar.day) * o.portions, 0);
     const revenue = orders.reduce((s, o) => s + salePriceOf(state, catalog.recipe(o.recipeId)) * o.portions, 0);
-    setText(this.summaryEl, portions > 0 ? tr('Total {portions} porsi · modal ±{cost} · potensi penjualan {revenue}', { portions, cost: formatRupiah(cost), revenue: formatRupiah(revenue) }) : tr('Daftar persiapan kosong.'));
+    setText(this.summaryEl, portions > 0 ? tr('Total {portions} porsi · biaya bahan ±{cost} · bisa terjual {revenue}', { portions, cost: formatRupiah(cost), revenue: formatRupiah(revenue) }) : tr('Daftar persiapan kosong.'));
     setText(
       this.warning,
       shortages.length

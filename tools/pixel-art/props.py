@@ -68,9 +68,12 @@ CART_STYLES = {
     'standar': dict(top='green2', left='green1', right='green0', groove='green0', counter=('wood4', 'wood3', 'wood2'), pole=('yellow1', 'yellow0'), ring='wood1', trim='cream', sign='WEDANG'),
     'modern': dict(top='blue2', left='blue1', right='blue0', groove='blue0', counter=('steel3', 'steel2', 'steel1'), pole=('steel2', 'steel1'), ring='steel0', trim='whiteHi', sign='MODERN'),
     'premium': dict(top='wood2', left='wood1', right='wood0', groove='wood0', counter=('wood3', 'wood2', 'wood1'), pole=('wood2', 'wood1'), ring='yellow1', trim='yellow1', sign='JURAGAN'),
+    # Kosmetik hadiah khas Lucky Box (src/config/luckyExclusives.ts): lembar terpisah props/cart_lucky.
+    'lurik': dict(top='olive1', left='green0', right='ink2', groove='ink2', counter=('wood4', 'wood3', 'wood2'), pole=('yellow1', 'yellow0'), ring='wood1', trim='yellow1', sign=None, stripes='yellow0'),
+    'keraton': dict(top='ink3', left='ink2', right='ink', groove='ink', counter=('wood2', 'wood1', 'wood0'), pole=('ink3', 'ink2'), ring='yellow1', trim='yellow2', sign='NDALEM'),
 }
-CART_LIGHT_RADIUS = {'basic': 112, 'standar': 120, 'modern': 136, 'premium': 136}
-CART_LAMP = {'basic': '#ffcf7a', 'standar': '#ffcf7a', 'modern': '#ffe9bf', 'premium': '#ffcf7a'}
+CART_LIGHT_RADIUS = {'basic': 112, 'standar': 120, 'modern': 136, 'premium': 136, 'lurik': 124, 'keraton': 150}
+CART_LAMP = {'basic': '#ffcf7a', 'standar': '#ffcf7a', 'modern': '#ffe9bf', 'premium': '#ffcf7a', 'lurik': '#ffd27a', 'keraton': '#ffe2a0'}
 
 
 def pole(iso: Iso, u, v, z0, z1, col, ring):
@@ -102,6 +105,8 @@ def paint_cart(variant: str) -> tuple[Canvas, int, int]:
             return st['groove']
         if 2 <= u < 7 and 7.5 <= z < 15.5:
             return st['right'] if (u < 2.5 or u >= 6.5 or z < 8 or z >= 15) else st['left']
+        if st.get('stripes') and int(u * 2) % 5 == 0:
+            return st['stripes']
         return st['left']
 
     def right_face(v, z):

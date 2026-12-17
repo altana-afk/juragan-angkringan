@@ -1,0 +1,133 @@
+{
+  "id": "andre",
+  "name": "Mas Andre",
+  "role": "Programmer",
+  "dialogues": [
+    {
+      "id": "daily_program",
+      "label": "the bug",
+      "lines": [
+        "My program crashed all day. Turns out it was one missing semicolon.",
+        "One semicolon. All day."
+      ]
+    },
+    {
+      "id": "kon_lampu_jalan",
+      "label": "the street lamps",
+      "lines": [
+        "Ever notice the street lamps switch on exactly when I walk by?",
+        "I'm sure they count who's staying up late. The data goes to the village office."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Walk by at 1 am tomorrow. It blinks twice. That's a code."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Huh, that kind of makes sense.",
+          "lines": [
+            "Right! That's why I wear a hat. So I don't get counted."
+          ]
+        },
+        {
+          "id": "bukti",
+          "text": "Any proof?",
+          "lines": [
+            "The proof is Mbak Sari at the office always knows when I got home."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sinyal",
+      "label": "the lost signal",
+      "lines": [
+        "Signal in this alley always drops at 9 pm. Exactly.",
+        "I suspect that's when the owls call their families."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Ever heard an owl after nine? They're busy talking."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Huh, that kind of makes sense.",
+          "lines": [
+            "I asked them to switch times. No reply yet."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_menara_air",
+      "label": "the water tower",
+      "lines": [
+        "The moon over our village is bigger than over the next one.",
+        "My theory: the water tower is secretly a giant magnifying glass."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Ever seen that water tower actually hold water? Thought not."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Huh, that kind of makes sense.",
+          "lines": [
+            "That's why full moons are so bright here. I measured with a ruler."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_fotokopi",
+      "label": "the photocopy shop",
+      "lines": [
+        "The photocopy shop at the corner is open 24 hours, but nobody has seen the owner.",
+        "I think he's a photocopy himself."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "The paper is always warm. Even when the machine is off."
+          ]
+        },
+        {
+          "id": "takut",
+          "text": "That's creepy.",
+          "lines": [
+            "Relax, he's friendly. Just a bit pale, like printer paper."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_wifi",
+      "label": "the Wi-Fi",
+      "lines": [
+        "The Wi-Fi is fast. I could work from here.",
+        "My office is moving to that end of the bench."
+      ]
+    },
+    {
+      "id": "ingat_teori",
+      "label": "last time",
+      "lines": [
+        "You! I looked into {lastTopic} again. Even more convinced now."
+      ]
+    }
+  ]
+}

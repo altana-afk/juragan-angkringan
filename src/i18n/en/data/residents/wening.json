@@ -1,0 +1,123 @@
+{
+  "id": "wening",
+  "name": "Bu Wening",
+  "role": "Primary school teacher",
+  "dialogues": [
+    {
+      "id": "daily_murid",
+      "label": "the pupils",
+      "lines": [
+        "A pupil told me today he wants to run an angkringan when he grows up.",
+        "So he can talk to lots of people every night. I was strangely touched."
+      ]
+    },
+    {
+      "id": "daily_kerja_rumah",
+      "label": "homework",
+      "lines": [
+        "My kid's homework is hard now. The math uses new methods.",
+        "I teach the old way and she says it's wrong. Same answer though."
+      ]
+    },
+    {
+      "id": "ang_ramai",
+      "label": "busy night",
+      "lines": [
+        "Busy tonight. Aren't you tired?"
+      ],
+      "responses": [
+        {
+          "id": "capek",
+          "text": "Tired, but happy.",
+          "lines": [
+            "That's the best kind of tired."
+          ]
+        },
+        {
+          "id": "belum",
+          "text": "Not yet, still going.",
+          "lines": [
+            "Nice. I'll help wash glasses later. Kidding, I'm going home."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_langganan",
+      "label": "being a regular",
+      "lines": [
+        "How many times have I been here now? I know the sound of your kettle."
+      ]
+    },
+    {
+      "id": "acara_kembang_api",
+      "label": "fireworks",
+      "lines": [
+        "Great fireworks tonight. The cats all hid under the benches."
+      ]
+    },
+    {
+      "id": "ingat_lanjut",
+      "label": "last time",
+      "lines": [
+        "Oh, it's you again. Last time we talked about {lastTopic}, right?",
+        "Still thinking about it. Let's talk about something else tonight."
+      ]
+    },
+    {
+      "id": "wening_rapor",
+      "label": "writing report cards",
+      "lines": [
+        "This week I wrote report cards for thirty-two children. Every comment has to be different.",
+        "I ran out of words. For the last child I wrote: always greets the school cat."
+      ],
+      "responses": [
+        {
+          "id": "bagus",
+          "text": "That is a nice comment.",
+          "lines": [
+            "Yes, he really is diligent. The cat is happy too."
+          ]
+        },
+        {
+          "id": "kopi",
+          "text": "Need a coffee?",
+          "lines": [
+            "Tea, please. With coffee I would be writing report cards until dawn."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wening_upacara",
+      "label": "the Monday assembly",
+      "lines": [
+        "Next Monday I lead the school assembly. I have memorized my speech.",
+        "The children will still watch the birds flying by. That is fine, I did the same."
+      ]
+    },
+    {
+      "id": "wening_bekal",
+      "label": "the lunch box",
+      "lines": [
+        "My child wants nasi kucing in the lunch box tomorrow. Wants to show off to friends."
+      ],
+      "responses": [
+        {
+          "id": "bungkus",
+          "text": "I will wrap some for you.",
+          "lines": [
+            "Oh, thank you. My child will be so happy."
+          ]
+        },
+        {
+          "id": "sate",
+          "text": "Bring some satay too.",
+          "lines": [
+            "Better not, the whole class will ask for some."
+          ]
+        }
+      ]
+    }
+  ]
+}

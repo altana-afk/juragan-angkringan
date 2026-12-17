@@ -1,0 +1,122 @@
+{
+  "id": "hartono",
+  "name": "Pak Hartono",
+  "role": "Pegawai bank",
+  "gender": "m",
+  "look": "pekerja_0",
+  "personality": [
+    "suka mengeluh",
+    "bapak-bapak"
+  ],
+  "about": "Pegawai bank, ayah, warga lama. Mengeluh soal kerja dan macet, tapi tetap setia mampir.",
+  "dialogues": [
+    {
+      "id": "daily_lembur",
+      "category": "daily",
+      "label": "lembur",
+      "cooldownDays": 5,
+      "lines": [
+        "Lembur lagi. Atasan saya bilang \"sebentar saja\".",
+        "Sebentarnya atasan saya itu tiga jam. Jamnya beda sama jam kita."
+      ]
+    },
+    {
+      "id": "daily_gajian",
+      "category": "daily",
+      "label": "gajian",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "gajian"
+        ]
+      },
+      "lines": [
+        "Baru gajian. Malam ini saya mau sate dua tusuk, biar terasa kaya.",
+        "Besok balik lagi ke nasi kucing."
+      ]
+    },
+    {
+      "id": "daily_uang_buku",
+      "category": "daily",
+      "label": "uang buku",
+      "cooldownDays": 5,
+      "lines": [
+        "Anak saya minta uang buat beli buku sekolah.",
+        "Bukunya tipis, harganya tebal."
+      ]
+    },
+    {
+      "id": "ang_harga",
+      "category": "angkringan",
+      "label": "harga",
+      "cooldownDays": 4,
+      "lines": [
+        "Harga di sini masih masuk akal. Jangan dinaikkan terlalu cepat, ya.",
+        "Angkringan itu tempat semua orang bisa duduk sejajar."
+      ]
+    },
+    {
+      "id": "lok_mabes",
+      "category": "location",
+      "label": "dekat Mabes",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "dekat-mabes"
+        ]
+      },
+      "lines": [
+        "Di sini aman, ya. Tiap lima menit ada yang patroli.",
+        "Tapi saya jadi grogi makan gorengan. Rasanya diawasi."
+      ]
+    },
+    {
+      "id": "cuaca_panas",
+      "category": "weather",
+      "label": "gerah",
+      "cooldownDays": 4,
+      "conditions": {
+        "weather": [
+          "panas"
+        ]
+      },
+      "lines": [
+        "Panasnya hari ini bikin aspal kelihatan bergelombang.",
+        "Es teh di sini rasanya kayak hadiah."
+      ]
+    },
+    {
+      "id": "hartono_nasabah",
+      "category": "daily",
+      "label": "antrean nasabah",
+      "cooldownDays": 5,
+      "lines": [
+        "Hari ini nasabah antre sampai keluar pintu. Semua mau cetak buku tabungan.",
+        "Padahal isinya sama saja dengan bulan lalu. Saya tahu, saya yang cetak."
+      ]
+    },
+    {
+      "id": "hartono_macet",
+      "category": "daily",
+      "label": "jalan macet",
+      "cooldownDays": 5,
+      "lines": [
+        "Jalan pulang macet lagi. Satu jam untuk jarak yang bisa ditempuh jalan kaki.",
+        "Besok saya jalan kaki saja. Tapi besok saya pasti bilang begini lagi."
+      ]
+    },
+    {
+      "id": "hartono_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Malam. Yang kemarin soal {lastTopic} itu, saya pikir-pikir lagi di kantor.",
+        "Bukannya kerja, malah mikir itu. Gara-gara kamu."
+      ]
+    }
+  ]
+}

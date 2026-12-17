@@ -1,0 +1,95 @@
+{
+  "id": "wiryo",
+  "name": "Mbah Wiryo",
+  "role": "Shadow puppet master",
+  "dialogues": [
+    {
+      "id": "wiryo_semalam",
+      "label": "all-night shows",
+      "lines": [
+        "When I perform, it runs from nine at night until dawn.",
+        "The audience sleeps, wakes, sleeps again. I keep going."
+      ],
+      "responses": [
+        {
+          "id": "kuat",
+          "text": "You're very strong, Mbah.",
+          "lines": [
+            "The secret is nasgitel tea, son. Hot, sweet, thick."
+          ]
+        },
+        {
+          "id": "tidur",
+          "text": "Don't you get sleepy?",
+          "lines": [
+            "The puppets get sleepy. I just keep them company."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wiryo_semar",
+      "label": "Semar",
+      "lines": [
+        "My favourite character is Semar.",
+        "Short, round belly, yet even the gods come to him for advice."
+      ]
+    },
+    {
+      "id": "wiryo_gerobak",
+      "label": "cart and screen",
+      "lines": [
+        "Your cart is like a puppet screen, son. One lamp, and everyone gathers in front of it.",
+        "The difference is, here the audience eats too."
+      ]
+    },
+    {
+      "id": "wiryo_cucu",
+      "label": "grandson and puppets",
+      "lines": [
+        "My grandson knows game characters better than Arjuna.",
+        "That's fine. I told him Arjuna is a character he hasn't unlocked yet."
+      ],
+      "responses": [
+        {
+          "id": "pintar",
+          "text": "Clever trick, Mbah.",
+          "lines": [
+            "Now he knows all five Pandawa. Says he wants to finish the set."
+          ]
+        },
+        {
+          "id": "ajak",
+          "text": "Take him to a show.",
+          "lines": [
+            "I did. He fell asleep in act two, just like his grandfather."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wiryo_malam",
+      "label": "late hours",
+      "lines": [
+        "This hour is for stories, son. People are more honest after midnight.",
+        "I don't know why. Maybe because everyone sensible is asleep."
+      ]
+    },
+    {
+      "id": "wiryo_goro",
+      "label": "goro-goro",
+      "lines": [
+        "The goro-goro part is my favourite. The clowns come out and everyone wakes up.",
+        "The jokes can't repeat. Sometimes I steal them from this stall."
+      ]
+    },
+    {
+      "id": "wiryo_ingat",
+      "label": "last time",
+      "lines": [
+        "Son, about {lastTopic} the other day, I told it to the audience last night.",
+        "They laughed. I count you as part of the show."
+      ]
+    }
+  ]
+}

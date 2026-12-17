@@ -1,0 +1,184 @@
+{
+  "id": "rian",
+  "name": "Mas Rian",
+  "role": "Pengemudi ojol",
+  "gender": "m",
+  "look": "ojol_1",
+  "personality": [
+    "percaya teori aneh"
+  ],
+  "about": "Pengemudi ojol yang curiga pada aplikasi, GPS, dan cuaca.",
+  "dialogues": [
+    {
+      "id": "kon_ojol_hujan",
+      "category": "conspiracy",
+      "label": "motor tahu hujan",
+      "cooldownDays": 4,
+      "lines": [
+        "Motor saya bisa merasakan hujan. Sepuluh menit sebelum hujan, dia susah distarter.",
+        "Aplikasi cuaca kalah sama motor saya."
+      ],
+      "responses": [
+        {
+          "id": "aki",
+          "text": "Mungkin akinya lemah.",
+          "lines": [
+            "Aki itu cuma alasan motor. Dia sebenarnya peramal."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Besok kalau motor saya mogok, angkat jemuranmu."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_bebek",
+      "category": "conspiracy",
+      "label": "bebek sawah",
+      "cooldownDays": 4,
+      "lines": [
+        "Bebek di sawah belakang itu berbaris rapi sekali. Terlalu rapi.",
+        "Saya curiga mereka pensiunan tentara burung."
+      ],
+      "responses": [
+        {
+          "id": "angon",
+          "text": "Ada yang ngangon, kan?",
+          "lines": [
+            "Itu komandannya. Pakai topi caping supaya tidak ketahuan."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Wah, masuk akal juga.",
+          "lines": [
+            "Kalau lewat, beri hormat. Mereka balas, lho."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_pohon_beringin",
+      "category": "conspiracy",
+      "label": "beringin tua",
+      "cooldownDays": 4,
+      "lines": [
+        "Pohon beringin di lapangan itu bisa pindah sedikit tiap tahun.",
+        "Dulu dekat tiang listrik, sekarang dekat warung. Dia mendekati gorengan."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Akarnya itu kakinya. Pelan, tapi pasti."
+          ]
+        },
+        {
+          "id": "gorengan",
+          "text": "Siapa yang tidak?",
+          "lines": [
+            "Nah, kamu mengerti. Kita harus siapkan tempe satu untuk dia."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_stadion",
+      "category": "conspiracy",
+      "label": "lampu stadion",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "dekat-stadion-bola"
+        ]
+      },
+      "lines": [
+        "Lampu stadion itu sengaja dinyalakan biar burung-burung ikut nonton.",
+        "Pernah lihat burung tidur pas ada pertandingan? Tidak pernah."
+      ]
+    },
+    {
+      "id": "kon_stasiun",
+      "category": "conspiracy",
+      "label": "kereta terakhir",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "stasiun"
+        ]
+      },
+      "lines": [
+        "Kereta terakhir malam ini selalu telat tiga menit. Tiap hari.",
+        "Kalau tiap hari, itu bukan telat. Itu jadwal rahasia."
+      ]
+    },
+    {
+      "id": "lok_stadion",
+      "category": "location",
+      "label": "stadion",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "dekat-stadion-bola"
+        ]
+      },
+      "lines": [
+        "Suara penonton dari stadion sampai ke sini. Kayaknya tim tuan rumah menang."
+      ]
+    },
+    {
+      "id": "rian_aplikasi",
+      "category": "conspiracy",
+      "label": "aplikasi ojol",
+      "cooldownDays": 5,
+      "lines": [
+        "Aplikasi ojol saya selalu kasih orderan jauh tiap saya baru mau makan.",
+        "Saya yakin aplikasinya bisa mencium bau nasi."
+      ],
+      "responses": [
+        {
+          "id": "kebetulan",
+          "text": "Kebetulan saja.",
+          "lines": [
+            "Tiga kali seminggu itu bukan kebetulan."
+          ]
+        },
+        {
+          "id": "matikan",
+          "text": "Matikan dulu pas makan.",
+          "lines": [
+            "Nanti dia tersinggung."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rian_gps",
+      "category": "conspiracy",
+      "label": "GPS yang aneh",
+      "cooldownDays": 5,
+      "lines": [
+        "GPS saya selalu belok kiri di gang yang sama, padahal jalannya buntu.",
+        "Mungkin dulu di situ ada jalan. GPS-nya masih ingat, kita yang lupa."
+      ]
+    },
+    {
+      "id": "rian_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Nah, kamu! Soal {lastTopic}, saya punya bukti baru.",
+        "Tapi belum bisa saya ceritakan di sini. Banyak telinga."
+      ]
+    }
+  ]
+}

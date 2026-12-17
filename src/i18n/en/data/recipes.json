@@ -30,6 +30,8 @@
     { "id": "teh_tarik", "name": "Pulled milk tea" },
     { "id": "es_kopi_susu", "name": "Iced milk coffee" },
     { "id": "pisang_bakar", "name": "Choco-cheese grilled banana" },
-    { "id": "sego_sambal_sri", "name": "Sri's Sambal Rice" }
+    { "id": "sego_sambal_sri", "name": "Sri's Sambal Rice" },
+    { "id": "wedang_uwuh", "name": "Wedang uwuh (spiced red drink)" },
+    { "id": "bakmi_jawa", "name": "Javanese charcoal noodles" }
   ]
 }

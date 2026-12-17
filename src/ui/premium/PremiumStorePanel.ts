@@ -197,7 +197,7 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab?: Tab): Mo
     const id = seasonAt(now);
     if (id < 1) return tr('Season pertama belum dimulai.');
     const info = seasonInfo(id);
-    return tr('Berlaku untuk Season {id} saja, sampai {end} WIB (sisa {left}). Tidak diperpanjang otomatis dan tidak berlaku untuk season berikutnya. Semua hadiah Paid di level yang sudah kamu capai langsung terbuka.', {
+    return tr('Hanya berlaku untuk Season {id}, sampai {end} WIB (sisa {left}). Tidak diperpanjang otomatis. Hadiah Paid di level yang sudah kamu capai langsung terbuka.', {
       id,
       end: wib(info.endsAt),
       left: remainingText(info.endsAt - now),
@@ -219,7 +219,7 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab?: Tab): Mo
           el('p', { className: 'modal-body', text: tr('{name} · {price}', { name: product.name, price: formatRupiah(product.price) }) }),
           el('p', { className: 'modal-body muted', text: product.description }),
           product.kind === 'monthly_pass' ? el('p', { className: 'panel-note is-warn', text: monthlyNote() }) : null,
-          el('p', { className: 'panel-note', text: tr('Kamu akan mendapat kode QRIS. Produk aktif setelah pembayaran dikonfirmasi server, bukan saat tombol ditekan.') }),
+          el('p', { className: 'panel-note', text: tr('Kamu akan mendapat kode QRIS. Produk baru aktif setelah pembayaranmu diterima, bukan saat tombol ditekan.') }),
         ],
       }),
       actions: [
@@ -311,7 +311,7 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab?: Tab): Mo
           el('p', { className: 'modal-body', text: tr('{name} · {price}', { name, price: idr ? formatRupiah(o.price) : tr('{n} diamond', { n: o.price }) }) }),
           offerContents(o),
           cashNote(o),
-          el('p', { className: 'panel-note', text: idr ? tr('Kamu akan mendapat kode QRIS. Produk aktif setelah pembayaran dikonfirmasi server, bukan saat tombol ditekan.') : tr('Diamond dipotong dari akunmu setelah server menyetujui pembelian.') }),
+          el('p', { className: 'panel-note', text: idr ? tr('Kamu akan mendapat kode QRIS. Produk baru aktif setelah pembayaranmu diterima, bukan saat tombol ditekan.') : tr('Diamond dipotong dari akunmu setelah server menyetujui pembelian.') }),
         ],
       }),
       actions: [
@@ -504,12 +504,12 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab?: Tab): Mo
         children: [
           el('div', { className: 'pm-pass-head', children: [premiumArt('pass', 56), el('div', { children: [el('h3', { className: 'pm-pass-title', text: p.name }), el('p', { className: 'item-meta', text: p.description })] })] }),
           el('ul', { className: 'pm-pass-list', children: passBenefits().map((b) => el('li', { text: b })) }),
-          el('p', { className: 'panel-note', text: tr('Berlaku permanen untuk semua save di akun ini. Bonus stok diberikan sekali setiap pergantian hari game dan dibatasi kapasitas per menu.') }),
+          el('p', { className: 'panel-note', text: tr('Berlaku selamanya untuk semua save di akun ini. Bonus stok diberikan sekali setiap hari game baru, sesuai batas stok tiap menu.') }),
           el('div', { className: 'pm-pass-foot', children: [owned ? el('strong', { className: 'is-good', text: tr('✓ Sudah dimiliki') }) : priceButton(p, false)] }),
         ],
       }),
       el('h3', { className: 'section-title', text: tr('Booster Pass Permanen') }),
-      el('p', { className: 'panel-note muted', text: tr('Tambahan untuk Angkringan Pass (tidak menggantikannya). Efek permanen, tersimpan di akun, ikut pindah perangkat, dan dijumlahkan dengan Pass serta Booster Pass sementara.') }),
+      el('p', { className: 'panel-note muted', text: tr('Tambahan untuk Angkringan Pass, bukan pengganti. Berlaku selamanya, tersimpan di akun, dan ikut saat ganti perangkat. Efeknya dijumlahkan dengan Pass dan Booster Pass biasa.') }),
       el('div', {
         className: 'pm-grid',
         children: BOOSTER_PASS_KINDS.map((kind) => {
@@ -614,7 +614,7 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab?: Tab): Mo
     const reason = blockReason();
     const parts: HTMLElement[] = reason
       ? [el('p', { className: 'pm-store-note', text: reason })]
-      : [el('p', { className: 'pm-store-note is-ok', text: tr('Bayar dengan QRIS dari aplikasi bank atau e-wallet. Produk masuk ke akunmu setelah pembayaran terverifikasi, dan muncul di semua perangkat yang login dengan akun ini.') })];
+      : [el('p', { className: 'pm-store-note is-ok', text: tr('Bayar dengan QRIS dari aplikasi bank atau e-wallet. Produk masuk ke akunmu setelah pembayaran diterima, dan muncul di semua perangkat yang memakai akun ini.') })];
     if (reason && ctx.cloud?.available && !loggedIn()) parts.push(el('button', { className: 'btn btn-primary btn-sm', text: tr('Masuk akun'), attrs: { type: 'button' }, onClick: () => openAccountPanel(ui, ctx.cloud!) }));
     banner.replaceChildren(...parts);
     if (current === 'offers' && !hasOffers()) current = 'themes';

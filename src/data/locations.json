@@ -72,7 +72,7 @@
       "mapId": "pasar",
       "name": "Pinggir Pasar",
       "tagline": "Dekat pasar, bahan murah, ramai sore",
-      "description": "Di sebelah pasar tradisional. Bahan baku lebih murah karena tinggal ambil di pasar, dan sore sampai jam 21.00 sangat ramai keluarga & pedagang. Tantangannya: banyak pedagang pesaing, dan setelah pasar tutup (21.30) jalanan langsung sepi — stok harus laku cepat dan kursi harus cukup untuk lonjakan sore.",
+      "description": "Di sebelah pasar tradisional. Bahan lebih murah karena tinggal ambil di pasar. Sore sampai jam 21.00 sangat ramai keluarga dan pedagang. Tantangannya: banyak pesaing, dan jalanan langsung sepi setelah pasar tutup jam 21.30. Stok harus cepat laku dan kursi harus cukup untuk ramainya sore.",
       "rent": 14000,
       "moveCost": 25000,
       "weekday": [
@@ -120,7 +120,7 @@
       "mapId": "stasiun",
       "name": "Depan Stasiun",
       "tagline": "Arus komuter, pelanggan buru-buru",
-      "description": "Di depan stasiun kereta. Dua gelombang besar: pekerja pulang kantor (17.00–19.30) dan penumpang kereta terakhir (23.00–01.00), plus banyak ojol menunggu. Uang pelanggan lebih tebal, tapi mereka buru-buru — cepat pergi kalau menunggu. Hari kerja ramai, akhir pekan biasa saja. Sewa paling mahal.",
+      "description": "Di depan stasiun kereta. Ada dua waktu ramai: pekerja pulang kantor (17.00–19.30) dan penumpang kereta terakhir (23.00–01.00). Banyak ojol juga menunggu di sini. Pelanggan berkantong tebal, tapi buru-buru dan cepat pergi kalau harus menunggu. Hari kerja ramai, akhir pekan biasa saja. Sewa paling mahal.",
       "rent": 20000,
       "moveCost": 40000,
       "weekday": [
@@ -173,7 +173,7 @@
       "mapId": "pasar-malam",
       "name": "Pasar Malam",
       "tagline": "Bianglala & lampu warna-warni sampai jam 2",
-      "description": "Di tepi lapangan pasar malam dengan bianglala dan komidi putar. Mulai ramai lepas Isya dan tetap padat sampai jam 02.00, puncaknya malam Minggu. Tantangannya: sore masih sepi, hari kerja jauh lebih lengang, kebanyakan pengunjung sekali datang (sedikit pelanggan tetap), lingkungan bising membuat pelanggan kurang sabar, bahan harus dibawa dari jauh, dan sewa lapak paling mahal.",
+      "description": "Di tepi lapangan pasar malam dengan bianglala dan komidi putar. Mulai ramai setelah Isya sampai jam 02.00, paling ramai malam Minggu. Tantangannya: sore masih sepi dan hari kerja jauh lebih sepi. Kebanyakan pengunjung hanya datang sekali. Suasana bising membuat pelanggan kurang sabar, bahan harus dibawa dari jauh, dan sewa tempatnya paling mahal.",
       "rent": 22000,
       "moveCost": 35000,
       "weekday": [

@@ -1,0 +1,142 @@
+{
+  "id": "rian",
+  "name": "Mas Rian",
+  "role": "Ride-hailing driver",
+  "dialogues": [
+    {
+      "id": "kon_ojol_hujan",
+      "label": "bikes that sense rain",
+      "lines": [
+        "My bike can sense rain. Ten minutes before it rains, it won't start.",
+        "My bike beats the weather app."
+      ],
+      "responses": [
+        {
+          "id": "aki",
+          "text": "Maybe the battery is weak.",
+          "lines": [
+            "The battery is just the bike's excuse. It's a fortune teller."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "If my bike won't start tomorrow, bring in your laundry."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_bebek",
+      "label": "the paddy ducks",
+      "lines": [
+        "The ducks in the back paddies march in perfect lines. Too perfect.",
+        "I suspect they're retired bird soldiers."
+      ],
+      "responses": [
+        {
+          "id": "angon",
+          "text": "Someone herds them, right?",
+          "lines": [
+            "That's their commander. Wears a farmer's hat to blend in."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Huh, that kind of makes sense.",
+          "lines": [
+            "Salute when you pass. They salute back."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_pohon_beringin",
+      "label": "the old banyan",
+      "lines": [
+        "The banyan tree in the field moves a little every year.",
+        "It used to be by the power pole, now it's near the stall. It's heading for the fritters."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "Its roots are its legs. Slow, but sure."
+          ]
+        },
+        {
+          "id": "gorengan",
+          "text": "Who wouldn't?",
+          "lines": [
+            "See, you get it. We should save one tempeh for it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_stadion",
+      "label": "the stadium lights",
+      "lines": [
+        "They switch on the stadium lights so the birds can watch too.",
+        "Ever see a bird sleeping during a match? Never."
+      ]
+    },
+    {
+      "id": "kon_stasiun",
+      "label": "the last train",
+      "lines": [
+        "The last train is always three minutes late. Every day.",
+        "If it's every day, it's not late. It's a secret schedule."
+      ]
+    },
+    {
+      "id": "lok_stadion",
+      "label": "the stadium",
+      "lines": [
+        "You can hear the crowd from here. Sounds like the home team won."
+      ]
+    },
+    {
+      "id": "rian_aplikasi",
+      "label": "the ride app",
+      "lines": [
+        "My ride app always sends a far order right when I am about to eat.",
+        "I am sure the app can smell rice."
+      ],
+      "responses": [
+        {
+          "id": "kebetulan",
+          "text": "Just a coincidence.",
+          "lines": [
+            "Three times a week is not a coincidence."
+          ]
+        },
+        {
+          "id": "matikan",
+          "text": "Turn it off while you eat.",
+          "lines": [
+            "Then it will get offended."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rian_gps",
+      "label": "the strange GPS",
+      "lines": [
+        "My GPS always turns left into the same alley, even though it is a dead end.",
+        "Maybe there used to be a road there. The GPS remembers, we forgot."
+      ]
+    },
+    {
+      "id": "rian_ingat",
+      "label": "our last chat",
+      "lines": [
+        "There you are! About {lastTopic}, I have new evidence.",
+        "But I cannot tell you here. Too many ears."
+      ]
+    }
+  ]
+}

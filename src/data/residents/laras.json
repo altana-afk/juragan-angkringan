@@ -1,0 +1,137 @@
+{
+  "id": "laras",
+  "name": "Laras",
+  "role": "Mahasiswi sastra",
+  "gender": "f",
+  "look": "mahasiswa_1",
+  "personality": [
+    "ramah",
+    "romantis"
+  ],
+  "about": "Mahasiswi sastra. Suka menulis puisi dan melihat sisi indah angkringan. Memakai \"aku\".",
+  "dialogues": [
+    {
+      "id": "daily_puisi",
+      "category": "daily",
+      "label": "puisi",
+      "cooldownDays": 5,
+      "lines": [
+        "Saya sedang menulis puisi tentang angkringan. Baru dapat satu baris.",
+        "\"Ceret berbunyi, malam pun mengalah.\" Bagus, tidak?"
+      ],
+      "responses": [
+        {
+          "id": "bagus",
+          "text": "Bagus sekali.",
+          "lines": [
+            "Terima kasih. Tinggal tiga belas baris lagi."
+          ]
+        },
+        {
+          "id": "lanjut",
+          "text": "Lanjutkan.",
+          "lines": [
+            "Nanti, kalau tehnya sudah habis. Ide saya datang dari gula."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_bangku",
+      "category": "angkringan",
+      "label": "bangku panjang",
+      "cooldownDays": 4,
+      "lines": [
+        "Saya suka bangku panjang. Orang asing jadi duduk bersebelahan.",
+        "Lima menit kemudian sudah tukar cerita soal tetangga."
+      ]
+    },
+    {
+      "id": "ang_lampu",
+      "category": "angkringan",
+      "label": "lampu teplok",
+      "cooldownDays": 4,
+      "lines": [
+        "Dari ujung jalan, lampu gerobakmu kelihatan kayak mercusuar kecil.",
+        "Orang lapar itu kapal yang tersesat."
+      ]
+    },
+    {
+      "id": "daily_tanaman",
+      "category": "daily",
+      "label": "tanaman cabai",
+      "cooldownDays": 4,
+      "lines": [
+        "Pohon cabai di pot saya akhirnya berbuah. Satu biji.",
+        "Saya foto dari tujuh sudut. Belum tega dipetik."
+      ]
+    },
+    {
+      "id": "lok_kampus",
+      "category": "location",
+      "label": "kampus",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "kampus"
+        ]
+      },
+      "lines": [
+        "Dekat kampus, angkringan itu perpustakaan kedua. Bedanya di sini boleh ribut."
+      ]
+    },
+    {
+      "id": "cuaca_cerah",
+      "category": "weather",
+      "label": "langit cerah",
+      "cooldownDays": 4,
+      "conditions": {
+        "weather": [
+          "cerah"
+        ]
+      },
+      "lines": [
+        "Langit cerah begini, bintangnya kelihatan. Jarang-jarang."
+      ]
+    },
+    {
+      "id": "laras_novel",
+      "category": "daily",
+      "label": "novel tebal",
+      "cooldownDays": 5,
+      "lines": [
+        "Aku lagi baca novel tebal sekali. Sudah tiga minggu, baru sampai setengah.",
+        "Tokohnya juga suka duduk di angkringan. Makanya aku bacanya di sini, biar ikut suasananya."
+      ],
+      "responses": [
+        {
+          "id": "judul",
+          "text": "Novel apa?",
+          "lines": [
+            "Rahasia. Nanti kamu malah baca duluan dan cerita akhirnya."
+          ]
+        },
+        {
+          "id": "tamat",
+          "text": "Semoga cepat tamat.",
+          "lines": [
+            "Jangan. Kalau tamat, aku kehilangan teman."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laras_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Hai lagi! Aku masih ingat obrolan kita soal {lastTopic}.",
+        "Sampai aku tulis di buku catatan, lho."
+      ]
+    }
+  ]
+}

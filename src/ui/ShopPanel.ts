@@ -360,9 +360,9 @@ export class ShopPanel {
     setText(
       this.emptyNote,
       shown === 0
-        ? `${this.chips.has('dipakai') && PREP_PLAN.size === 0 ? tr('Daftar persiapan masih kosong — tambahkan menu di Persiapan Dapur dulu.') : (this.query.trim() ? tr('Tidak ada bahan bernama "{0}".', { 0: this.query.trim() }) : tr('Tidak ada bahan yang cocok dengan filter ini.'))}${hiddenInCart ? tr(' {hiddenInCart} bahan di keranjang tersembunyi.', { hiddenInCart }) : ''}`
+        ? `${this.chips.has('dipakai') && PREP_PLAN.size === 0 ? tr('Daftar persiapan masih kosong. Tambahkan menu di Persiapan Dapur dulu.') : (this.query.trim() ? tr('Tidak ada bahan bernama "{0}".', { 0: this.query.trim() }) : tr('Tidak ada bahan yang cocok dengan filter ini.'))}${hiddenInCart ? tr(' {hiddenInCart} bahan di keranjang tersembunyi.', { hiddenInCart }) : ''}`
         : hiddenInCart
-          ? tr('{hiddenInCart} bahan di keranjang tidak terlihat karena filter — tetap ikut dibeli.', { hiddenInCart })
+          ? tr('{hiddenInCart} bahan di keranjang tersembunyi oleh filter, tapi tetap ikut dibeli.', { hiddenInCart })
           : '',
     );
     this.emptyNote.hidden = shown > 0 && hiddenInCart === 0;

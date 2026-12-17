@@ -12,7 +12,9 @@ Ketuk gelembung "…" di atas rombongan yang sedang antre atau makan.
 
 ## 3. Cara kerja di dalam kode (penjelasan teknis)
 
-`residentFor()` (NpcSocialSystem.ts:34) memetakan tampilan pemimpin rombongan ke salah satu 24 warga. `pickDialogue()` memilih dari 117 obrolan sesuai kondisi & cooldown. `recordTalk()` mencatat lewat `ctx.actions.npcTalk()` (riwayat dibatasi `NPC_RECENT_LIMIT` 60 dan `NPC_RESIDENT_LIMIT` 24 agar save kecil). Maksimal 2 gelembung tampil bersamaan (`SalesController.MAX_RESIDENT_MARKS`).
+Setiap warga punya file sendiri di `src/data/residents/<id>.json` berisi profil dan **semua obrolan miliknya** (terjemahan Inggris di `src/i18n/en/data/residents/<id>.json`). Obrolan hanya diucapkan pemiliknya, mirip NPC cerita. `npc.ts` memuat semua file di folder itu otomatis (`import.meta.glob`), jadi menambah warga cukup menambah file. Warga boleh punya gambar sendiri `src/data/residents/<id>.png` (12 frame 32×56, template di `residents/template/`); `src/graphics/residentArt.ts` memuatnya saat loading, dan `CustomerLayer` memakainya untuk pemimpin rombongan yang adalah warga itu. Hanya tampilan; simulasi tidak berubah. Panduan menulis: [`src/data/residents/README.md`](../../src/data/residents/README.md).
+
+`residentFor()` (NpcSocialSystem.ts:34) memetakan tampilan pemimpin rombongan ke salah satu warga. `pickDialogue()` memilih salah satu obrolan milik warga itu yang cocok dengan suasana & tidak sedang cooldown; sapaan `returning` ("ingat obrolan kemarin") didahulukan. `recordTalk()` mencatat lewat `ctx.actions.npcTalk()` (riwayat dibatasi `NPC_RECENT_LIMIT` 60 dan `NPC_RESIDENT_LIMIT` 24 agar save kecil). Maksimal 2 gelembung tampil bersamaan (`SalesController.MAX_RESIDENT_MARKS`).
 
 ## 5. Data yang dipakai & dihasilkan
 
@@ -42,8 +44,8 @@ Rendah.
 |---|---|---|---|
 | `src/systems/NpcSocialSystem.ts` | 150 | — | GameActions, SalesController, npc.test |
 | `src/data/npc.ts` | 95 | — | NpcSocialSystem, SalesController, npc.test |
-| `src/data/npcResidents.json` | — | data/aset (lihat 09/08) | — |
-| `src/data/npcDialogue.json` | — | data/aset (lihat 09/08) | — |
+| `src/data/residents/*.json` | — | satu file per warga: profil + obrolan | npc.ts |
+| `src/i18n/en/data/residents/*.json` | — | terjemahan Inggris per warga | npc.ts |
 
 ### Function utama
 

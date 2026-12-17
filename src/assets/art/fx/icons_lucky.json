@@ -1,0 +1,29 @@
+{
+ "name": "icons_lucky",
+ "group": "fx",
+ "frameWidth": 36,
+ "frameHeight": 36,
+ "columns": 2,
+ "density": 2,
+ "frames": [
+  "item_wedang_uwuh",
+  "item_bakmi_jawa"
+ ],
+ "usage": "Ikon gelembung pesanan untuk resep hadiah khas Lucky Box.",
+ "anchors": {
+  "item_wedang_uwuh": [
+   18,
+   18
+  ],
+  "item_bakmi_jawa": [
+   18,
+   18
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "item_wedang_uwuh": "item_wedang_uwuh",
+  "item_bakmi_jawa": "item_bakmi_jawa"
+ },
+ "exportHash": "839e60f671adc51b"
+}

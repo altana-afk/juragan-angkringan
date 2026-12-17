@@ -46,7 +46,7 @@ export const MONTHLY_POINTS = {
   profit: { scale: 50_000, weight: 5, cap: 20 },
   satisfaction: { from: 40, weight: 16 },
   /** Hanya sekian hari game PERTAMA per hari WIB (waktu server) yang memberi poin. */
-  settlementsPerRealDay: 8,
+  settlementsPerRealDay: 50,
   /** Jeda minimum antar penutupan hari yang dihitung (detik nyata). Satu hari game tercepat ±2 menit. */
   minSecondsBetween: 60,
 } as const;

@@ -31,6 +31,7 @@ export const ART_JOBS: readonly ArtJob[] = [
   { label: 'Gerobak angkringan', build: () => [paintCart('basic'), paintCart('standar')] },
   { label: 'Gerobak modern', build: () => [paintCart('modern'), paintCart('premium')] },
   { label: 'Tenda terpal', build: () => [paintCanopy('orange'), paintCanopy('lights')] },
+  { label: 'Kosmetik Lucky Box', build: () => [paintCart('lurik'), paintCart('keraton'), paintCanopy('batik'), paintCanopy('senja')] },
   { label: 'Anglo & ceret', build: () => [paintStove(), ...paintStoveFireFrames()] },
   { label: 'Bangku & tikar', build: () => [...paintBenches('wood'), ...paintBenches('premium'), paintMat(), paintLowTable()] },
   { label: 'Perabot jalan', build: () => [paintTrashBin(), paintPlantPot(), paintSignBoard(), ...paintMotorbikes()] },

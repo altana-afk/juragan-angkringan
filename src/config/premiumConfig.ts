@@ -13,6 +13,7 @@
  * harganya sendiri (server/payments/src/catalog.ts) dan harus disamakan bila diubah.
  */
 import { isEnglish, tr } from '../i18n/i18n';
+import type { ExclusiveRarity } from './luckyExclusives';
 import { SEASON_THEMES, type SeasonThemeCategory, type SeasonThemeId, type SeasonThemeInput, type SeasonWorldInput } from './seasonThemes';
 
 /** Teks dua bahasa dari file konfigurasi season. */
@@ -51,8 +52,11 @@ export const DIAMOND_SHOP = {
   massStockDiamonds: 30,
   /** Lucky Box biasa. */
   luckyBoxDiamonds: 25,
-  luckyBoxSpecialDiamonds: 100
+  luckyBoxSpecialDiamonds: 100,
 } as const;
+
+/** Lucky Box gratis: satu Lucky Box biasa per hari kalender WIB (reset 00.00 WIB, sama dengan Hadiah Harian). */
+export const LUCKY_FREE_PER_DAY = 1;
 
 // ---------------------------------------------------------------- Booster lama (hari game)
 
@@ -233,7 +237,9 @@ export const ITEM_DIAMOND_VALUE: Readonly<Record<ItemId, number>> = {
 export type LuckyPrize =
   | { readonly kind: 'cash'; readonly min: number; readonly max: number; readonly weight: number }
   | { readonly kind: 'diamonds'; readonly min: number; readonly max: number; readonly weight: number }
-  | { readonly kind: 'item'; readonly item: ItemId; readonly qty: number; readonly weight: number };
+  | { readonly kind: 'item'; readonly item: ItemId; readonly qty: number; readonly weight: number }
+  /** Hadiah khas Lucky Box (src/config/luckyExclusives.ts) dengan kelangkaan ini, yang belum dimiliki. */
+  | { readonly kind: 'exclusive'; readonly rarity: ExclusiveRarity; readonly weight: number };
 
 export type LuckyBoxId = 'lucky_box' | 'lucky_box_special' | 'lucky_box_premium';
 
@@ -245,6 +251,8 @@ export const LUCKY_BOX_TABLE: Readonly<Record<LuckyBoxId, readonly LuckyPrize[]>
     { kind: 'item', item: 'booster_customer', qty: 1, weight: 15 },
     { kind: 'item', item: 'booster_revenue', qty: 1, weight: 10 },
     { kind: 'item', item: 'ingredient_pack', qty: 1, weight: 10 },
+    { kind: 'exclusive', rarity: 'langka', weight: 4 },
+    { kind: 'exclusive', rarity: 'sangat_langka', weight: 1 },
   ],
   lucky_box_special: [
     { kind: 'cash', min: 150_000, max: 300_000, weight: 35 },
@@ -254,6 +262,8 @@ export const LUCKY_BOX_TABLE: Readonly<Record<LuckyBoxId, readonly LuckyPrize[]>
     { kind: 'item', item: 'booster_customer', qty: 2, weight: 15 },
     { kind: 'item', item: 'booster_revenue', qty: 2, weight: 10 },
     { kind: 'item', item: 'ingredient_pack', qty: 2, weight: 10 },
+    { kind: 'exclusive', rarity: 'langka', weight: 8 },
+    { kind: 'exclusive', rarity: 'sangat_langka', weight: 2 },
   ],
   /** Lucky Box Premium (hadiah Monthly Pass Paid). */
   lucky_box_premium: [
@@ -265,6 +275,8 @@ export const LUCKY_BOX_TABLE: Readonly<Record<LuckyBoxId, readonly LuckyPrize[]>
     { kind: 'item', item: 'ingredient_pack_premium', qty: 1, weight: 12 },
     { kind: 'item', item: 'voucher_upgrade', qty: 1, weight: 8 },
     { kind: 'item', item: 'voucher_branch', qty: 1, weight: 4 },
+    { kind: 'exclusive', rarity: 'langka', weight: 10 },
+    { kind: 'exclusive', rarity: 'sangat_langka', weight: 4 },
   ],
 };
 

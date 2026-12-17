@@ -133,7 +133,7 @@ export class BankPanel {
               el('div', { className: 'item-meta', text: tr('Bunga terkumpul {interest} (+{1}/hari)', { interest: formatRupiah(d.interest), 1: formatRupiah(Math.round(d.principal * BANK_RULES.depositDailyRate)) }) }),
               el('div', {
                 className: 'item-meta',
-                text: left <= 0 ? tr('Cair malam ini saat tutup') : tr('Jatuh tempo Hari {due} ({left} hari lagi) · bonus {bonus}', { due, left, bonus: formatRupiah(bonus) }),
+                text: left <= 0 ? tr('Cair malam ini saat tutup') : tr('Selesai Hari {due} ({left} hari lagi) · bonus {bonus}', { due, left, bonus: formatRupiah(bonus) }),
               }),
             ],
           }),
@@ -148,7 +148,7 @@ export class BankPanel {
         el('h3', { className: 'settings-heading', text: tr('Deposito') }),
         el('p', {
           className: 'panel-note',
-          text: tr('Bunga 0,5% per hari dari pokok, masuk ke saldo deposito tiap tutup. Bisa ditarik kapan saja (pokok + bunga). Jika ditahan sampai jatuh tempo, otomatis cair ke kas dengan bonus: 1 minggu +1%, 2 minggu +3%, 4 minggu +8%. Minimal {minDeposit}.', { minDeposit: formatRupiah(BANK_RULES.minDeposit) }),
+          text: tr('Uang yang disimpan dapat bunga 0,5% per hari, ditambahkan setiap tutup. Kamu bisa mengambilnya kapan saja beserta bunganya. Kalau disimpan sampai waktunya habis, uangnya otomatis masuk ke kas dengan bonus: 1 minggu +1%, 2 minggu +3%, 4 minggu +8%. Minimal {minDeposit}.', { minDeposit: formatRupiah(BANK_RULES.minDeposit) }),
         }),
         amount.root,
         term.root,
@@ -185,7 +185,7 @@ export class BankPanel {
                 children: [
                   el('div', { className: 'item-name', text: tr('Sisa utang {outstanding}', { outstanding: formatRupiah(outstanding) }) }),
                   el('div', { className: 'item-meta', text: tr('Pokok {principal} · bunga {interest} (+{2}/hari)', { principal: formatRupiah(loan.principal), interest: formatRupiah(loan.interest), 2: formatRupiah(Math.round(loan.principal * BANK_RULES.loanDailyRate)) }) }),
-                  el('div', { className: `item-meta${due - s.calendar.day <= 1 ? ' is-bad' : ''}`, text: tr('Jatuh tempo Hari {due}: sisa utang dipotong otomatis dari kas.', { due }) }),
+                  el('div', { className: `item-meta${due - s.calendar.day <= 1 ? ' is-bad' : ''}`, text: tr('Batas waktu Hari {due}: sisa utang diambil otomatis dari kas.', { due }) }),
                 ],
               }),
             ],
@@ -211,7 +211,7 @@ export class BankPanel {
         el('h3', { className: 'settings-heading', text: tr('Pinjaman') }),
         el('p', {
           className: 'panel-note',
-          text: tr('Plafon {limit} (naik dengan level usaha & popularitas). Bunga 1% per hari dari sisa pokok. Bisa dicicil/dilunasi kapan saja; saat jatuh tempo sisa utang dipotong otomatis dari kas.', { limit: formatRupiah(limit) }),
+          text: tr('Kamu bisa meminjam sampai {limit}. Batas ini naik seiring level usaha dan popularitas. Bunganya 1% per hari dari sisa utang. Utang bisa dicicil atau dilunasi kapan saja. Saat waktunya habis, sisa utang diambil otomatis dari kas.', { limit: formatRupiah(limit) }),
         }),
         amount.root,
         term.root,
@@ -225,7 +225,7 @@ export class BankPanel {
       title: tr('Tarik deposito?'),
       body:
         daysLeft > 0
-          ? tr('Kamu menerima {total} sekarang. Bonus jatuh tempo {bonus} tidak didapat karena belum jatuh tempo ({daysLeft} hari lagi).', { total: formatRupiah(total), bonus: formatRupiah(bonus), daysLeft })
+          ? tr('Kamu menerima {total} sekarang. Bonus {bonus} tidak kamu dapat karena waktunya belum habis ({daysLeft} hari lagi).', { total: formatRupiah(total), bonus: formatRupiah(bonus), daysLeft })
           : tr('Kamu menerima {total} sekarang.', { total: formatRupiah(total) }),
       actions: [{ label: tr('Batal') }, { label: tr('Tarik'), variant: 'primary', onClick: () => this.act(this.ctx.actions.withdrawDeposit(id)) }],
     });

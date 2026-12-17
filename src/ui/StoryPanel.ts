@@ -84,10 +84,10 @@ export function openStoryPanel(ctx: GameContext, ui: UIManager, initial: StoryTa
   const renderNews = (s: Readonly<GameState>): HTMLElement[] => {
     const log = newsLog(s);
     if (!log.length) {
-      return [el('p', { className: 'guide-text', text: tr('Belum ada kabar. Kabar datang lewat pelanggan bernama yang mampir saat berjualan — ketuk gelembung "..." di atas kepala mereka.') })];
+      return [el('p', { className: 'guide-text', text: tr('Belum ada kabar. Kabar datang dari pelanggan bernama yang mampir saat berjualan. Ketuk gelembung "..." di atas kepala mereka.') })];
     }
     return [
-      el('p', { className: 'panel-note', text: tr('Kabar yang tidak dibaca selama {SUMMARY_AFTER_DAYS} hari akan didengar dari warga dalam bentuk ringkasan. Kabar penting (⭐) harus didengar dulu sebelum cerita berlanjut.', { SUMMARY_AFTER_DAYS }) }),
+      el('p', { className: 'panel-note', text: tr('Kabar yang tidak dibaca selama {SUMMARY_AFTER_DAYS} hari akan diceritakan singkat oleh warga. Kabar penting (⭐) harus didengar dulu supaya cerita bisa berlanjut.', { SUMMARY_AFTER_DAYS }) }),
       ...log.map(({ def, rec }) => {
         const open = expanded === def.id;
         const who = namedById(def.speaker);
@@ -258,7 +258,7 @@ export function openStoryPanel(ctx: GameContext, ui: UIManager, initial: StoryTa
     }
     const selling = s.phase === 'berjualan';
     return [
-      el('p', { className: 'guide-text', text: tr('Pak Hendra menunggu jawabanmu. Pilihan ini menentukan akhir cerita dan tidak bisa diubah. Ambil keputusan kapan pun kamu siap — permainan tidak akan menunggu, tapi ceritanya menunggu.') }),
+      el('p', { className: 'guide-text', text: tr('Pak Hendra menunggu jawabanmu. Pilihan ini menentukan akhir cerita dan tidak bisa diubah. Jawab kapan pun kamu siap. Permainan tetap berjalan, tapi ceritanya menunggu jawabanmu.') }),
       selling ? el('p', { className: 'panel-note', text: tr('Keputusan bisa diambil saat persiapan atau setelah tutup.') }) : null,
       ...CHOICES.map((c) => {
         const blocker = choiceBlocker(s, c.id);

@@ -9,13 +9,18 @@ import {
   INGREDIENT_PACK,
   INGREDIENT_PACK_PREMIUM,
   ITEM_IDS,
-  LUCKY_BOX_TABLE,
   PERMANENT_BOOSTER_EFFECTS,
   VOUCHERS,
   type BoosterPassKind,
   type EffectSet,
   type ItemId,
+  type LuckyBoxId,
+  type LuckyPrize,
 } from '../../config/premiumConfig';
+import { LUCKY_EXCLUSIVES, exclusiveDescription, exclusiveName, type ExclusiveDef } from '../../config/luckyExclusives';
+import { luckyOdds, type LuckyResult } from '../../premium/lucky';
+import { nextWibMidnight } from '../../premium/profile';
+import { EXCLUSIVE_ART, revealLucky, tierLabel } from './LuckyReveal';
 import type { GameContext } from '../../core/GameContext';
 import { loanOutstanding } from '../../systems/BankSystem';
 import { debtEraserCost, massStockPreview } from '../../premium/effects';
@@ -28,7 +33,27 @@ import { premiumArt, type PremiumArt } from './art';
 import { monthlyClaimable } from './MonthlyPassPanel';
 import { tr } from '../../i18n/i18n';
 
-type Tab = 'toko' | 'item' | 'riwayat';
+type Tab = 'toko' | 'item' | 'koleksi' | 'riwayat';
+
+const isLuckyItem = (id: ItemId): id is LuckyBoxId => id === 'lucky_box' || id === 'lucky_box_special' || id === 'lucky_box_premium';
+
+function oddsLabel(p: LuckyPrize): string {
+  if (p.kind === 'cash') return tr('kas');
+  if (p.kind === 'diamonds') return tr('diamond');
+  if (p.kind === 'item') return itemName(p.item);
+  return p.rarity === 'langka' ? tr('hadiah khas langka') : tr('hadiah khas sangat langka');
+}
+
+/** Peluang isi kotak dalam persen (dijumlah per jenis hadiah, total 100%). */
+export function luckyOddsText(box: LuckyBoxId): string {
+  const sums = new Map<string, number>();
+  for (const { prize, pct } of luckyOdds(box)) {
+    const label = oddsLabel(prize);
+    sums.set(label, (sums.get(label) ?? 0) + pct);
+  }
+  const fmt = (n: number): string => (n >= 10 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/, ''));
+  return [...sums].map(([label, pct]) => `${label} ${fmt(pct)}%`).join(' · ');
+}
 
 export const ITEM_ART: Record<ItemId, PremiumArt> = {
   booster_customer: 'bolt',
@@ -75,11 +100,11 @@ export function itemDescription(id: ItemId): string {
   if (kind) return tr('Aktifkan {name} 1 hari (24 jam nyata): {effects}. Memakai lagi saat masih aktif menambah durasi.', { name: boosterPassName(kind), effects: effectLines(BOOSTER_PASS_EFFECTS[kind]).join(', ') });
   switch (id) {
     case 'lucky_box':
-      return tr('Isi acak: uang kas, diamond, booster, atau paket bahan.');
+      return tr('Isi acak: uang kas, diamond, booster, paket bahan, atau hadiah khas yang hanya ada di Lucky Box.');
     case 'lucky_box_special':
-      return tr('Isi acak lebih besar: uang kas, diamond, 2 booster, atau 2 paket bahan.');
+      return tr('Isi acak lebih besar: uang kas, diamond, 2 booster, 2 paket bahan, atau hadiah khas (peluang 2× Lucky Box biasa).');
     case 'lucky_box_premium':
-      return tr('Isi acak terbesar: uang kas besar, diamond, booster gudang, paket eksklusif, atau voucher.');
+      return tr('Isi acak terbesar: uang kas besar, diamond, booster gudang, paket eksklusif, voucher, atau hadiah khas (peluang terbesar).');
     case 'ingredient_pack':
       return tr('{units} satuan bahan menu awal (beras, telur, tempe, tahu, teh, gula, ...). Butuh ruang gudang.', { units: Object.values(INGREDIENT_PACK).reduce((s, n) => s + n, 0) });
     case 'ingredient_pack_premium':
@@ -106,6 +131,7 @@ export function txSourceLabel(tx: DiamondTx): string {
   if (s === 'shop:debt') return tr('Debt Eraser');
   if (s === 'shop:stock') return tr('Mass Food Stock');
   if (s === 'shop:lucky') return tr('Lucky Box');
+  if (s === 'lucky:free') return tr('Lucky Box gratis');
   if (s.startsWith('shop:cash')) return tr('Tukar ke kas');
   if (s.startsWith('shop:boosterpass')) return tr('Booster Pass');
   if (s.startsWith('shop:booster')) return tr('Booster');
@@ -217,6 +243,23 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
       });
   };
 
+  /** Buka Lucky Box: hasilnya ditampilkan dengan animasi buka kotak, bukan toast. */
+  const executeLucky = (box: LuckyBoxId, run: () => Promise<PremiumResult<LuckyResult>>): void => {
+    if (busy) return;
+    busy = true;
+    render();
+    run()
+      .then((res) => {
+        if (res.ok) revealLucky(ctx, ui, box, res.value);
+        else notifyResult(ctx, res);
+      })
+      .catch(() => ctx.notify(tr('Transaksi gagal diproses. Coba lagi.'), 'error', 5000))
+      .finally(() => {
+        busy = false;
+        render();
+      });
+  };
+
   const card = (opts: { art: PremiumArt; title: string; text: string; meta?: string; price: number | null; label?: string; disabled?: string | null; onClick: () => void }): HTMLElement => {
     const btn = el('button', {
       className: 'btn btn-primary btn-sm pm-price-btn',
@@ -278,7 +321,7 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
     const eraser = card({
       art: 'eraser',
       title: tr('Debt Eraser'),
-      text: tr('Hapus seluruh utang bank aktif (pokok + bunga). Deposito tidak tersentuh.'),
+      text: tr('Lunasi seluruh utang bank beserta bunganya. Deposito tidak ikut terpakai.'),
       meta: debt ? tr('Utang sekarang {debt}', { debt: formatRupiah(debt) }) : undefined,
       price: debtCost || null,
       label: tr('Tidak ada utang'),
@@ -293,7 +336,7 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
       art: 'pot',
       title: tr('Mass Food Stock'),
       text: tr('+{n} porsi untuk setiap menu terbuka, langsung siap dijual.', { n: DIAMOND_SHOP.massStockPortions }),
-      meta: portions ? tr('Kamu akan menerima {portions} porsi untuk {menus} menu (dibatasi kapasitas per menu).', { portions, menus }) : undefined,
+      meta: portions ? tr('Kamu akan menerima {portions} porsi untuk {menus} menu (sesuai batas stok tiap menu).', { portions, menus }) : undefined,
       price: DIAMOND_SHOP.massStockDiamonds,
       disabled: noGame ?? (s.phase === 'evaluasi' ? tr('Angkringan sudah tutup hari ini.') : !portions ? tr('Semua menu sudah penuh.') : short(DIAMOND_SHOP.massStockDiamonds)),
       onClick: () => buy(tr('Mass Food Stock'), DIAMOND_SHOP.massStockDiamonds, tr('{portions} porsi gratis ({menus} menu) masuk papan Siap Dijual.', { portions, menus }), () => ctx.premium.massStock()),
@@ -318,7 +361,7 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
               tr('{name} · {days} hari', { name, days }),
               price,
               until
-                ? tr('Masih aktif sampai {at}. Membeli lagi menambah {days} hari setelah waktu itu (efek tidak dobel).', { at: new Date(until).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), days })
+                ? tr('Masih aktif sampai {at}. Membeli lagi menambah {days} hari setelah itu. Efeknya tidak menjadi dua kali lipat.', { at: new Date(until).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), days })
                 : tr('Aktif {days}×24 jam dunia nyata mulai sekarang (jam server): {effects}.', { days, effects: effectLines(BOOSTER_PASS_EFFECTS[kind]).join(', ') }),
               () => ctx.premium.buyBoosterPass(kind, days),
             ),
@@ -344,27 +387,95 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
       });
     };
 
+    const odds = tr('Peluang: {odds}', { odds: luckyOddsText('lucky_box') });
+    const freeReady = ctx.premium.luckyFreeReady();
+    const free = card({
+      art: 'gift',
+      title: tr('Lucky Box gratis'),
+      text: tr('Satu Lucky Box biasa gratis setiap hari. Isi dan peluangnya sama dengan yang dibeli.'),
+      meta: freeReady ? tr('Siap dibuka hari ini') : tr('Gratis lagi dalam {left} (00.00 WIB)', { left: remainingText(nextWibMidnight(now) - now) }),
+      price: null,
+      label: freeReady ? tr('Buka gratis') : tr('Sudah dibuka'),
+      disabled: noGame ?? (freeReady ? null : tr('Lucky Box gratis hari ini sudah dibuka.')),
+      onClick: () => executeLucky('lucky_box', () => ctx.premium.openLuckyFree()),
+    });
     const lucky = card({
       art: 'box',
       title: tr('Lucky Box'),
       text: itemDescription('lucky_box'),
-      meta: tr('Peluang: {odds}', { odds: LUCKY_BOX_TABLE.lucky_box.map((p) => `${p.kind === 'cash' ? tr('kas') : p.kind === 'diamonds' ? tr('diamond') : itemName(p.item)} ${p.weight}%`).join(' · ') }),
+      meta: odds,
       price: DIAMOND_SHOP.luckyBoxDiamonds,
       disabled: noGame ?? short(DIAMOND_SHOP.luckyBoxDiamonds),
-      onClick: () => buy(tr('Lucky Box'), DIAMOND_SHOP.luckyBoxDiamonds, tr('Kotak langsung dibuka. Isinya diundi sekali dan tidak berubah walau game dimuat ulang.'), () => ctx.premium.buyLuckyBox()),
+      onClick: () => confirmSpend(ui, { title: tr('Lucky Box'), cost: DIAMOND_SHOP.luckyBoxDiamonds, effect: tr('Kotak langsung dibuka. Isinya diundi sekali dan tidak berubah walau game dimuat ulang.'), balance: ctx.premium.diamonds, onConfirm: () => executeLucky('lucky_box', () => ctx.premium.buyLuckyBox()) }),
+    });
+    const owned = ctx.premium.collection.length;
+    const collectionLink = el('button', {
+      className: 'btn btn-secondary btn-sm',
+      text: tr('Lihat koleksi ({n}/{total})', { n: owned, total: LUCKY_EXCLUSIVES.length }),
+      attrs: { type: 'button' },
+      onClick: () => {
+        current = 'koleksi';
+        render();
+      },
     });
 
     return [
       activeStrip(),
       el('h3', { className: 'section-title', text: tr('Booster Pass') }),
-      el('p', { className: 'panel-note muted', text: tr('Berlaku 1 / 3 / 7 hari dunia nyata menurut jam server, juga saat game ditutup. Booster berbeda bisa aktif bersamaan; efeknya dijumlahkan.') }),
+      el('p', { className: 'panel-note muted', text: tr('Berlaku 1, 3, atau 7 hari sungguhan dan tetap berjalan walau game ditutup. Booster yang berbeda bisa aktif bersamaan, dan efeknya dijumlahkan.') }),
       el('div', { className: 'pm-grid pm-grid-boosters', children: BOOSTER_PASS_KINDS.map(boosterCard) }),
       el('h3', { className: 'section-title', text: tr('Tukar ke kas') }),
       el('div', { className: 'pm-grid', children: cash }),
       el('h3', { className: 'section-title', text: tr('Bantuan usaha') }),
       el('div', { className: 'pm-grid', children: [eraser, stock] }),
       el('h3', { className: 'section-title', text: tr('Lucky Box') }),
-      el('div', { className: 'pm-grid', children: [lucky] }),
+      el('div', { className: 'pm-lucky-head', children: [el('p', { className: 'panel-note muted', text: tr('Hadiah khas (gerobak, tenda, resep, dan warga tamu) hanya ada di Lucky Box. Kotak selalu memberi hadiah khas yang belum kamu miliki.') }), collectionLink] }),
+      el('div', { className: 'pm-grid', children: [free, lucky] }),
+    ];
+  };
+
+  /** Koleksi hadiah khas: yang dimiliki bisa dipakai (kosmetik); yang belum tetap terlihat sebagai target. */
+  const renderCollection = (): HTMLElement[] => {
+    const owned = ctx.premium.collection;
+    const item = (def: ExclusiveDef): HTMLElement => {
+      const has = owned.includes(def.id);
+      const cosmetic = def.kind === 'cart' || def.kind === 'canopy' ? def.kind : null;
+      const equipped = cosmetic ? ctx.premium.equippedCosmetic(cosmetic)?.id === def.id : false;
+      let action: HTMLElement | null = null;
+      if (has && cosmetic) {
+        action = el('button', {
+          className: `btn btn-sm ${equipped ? 'btn-secondary' : 'btn-primary'}`,
+          text: equipped ? tr('Lepas') : tr('Pakai'),
+          attrs: { type: 'button', 'aria-pressed': String(equipped), 'aria-label': equipped ? tr('Lepas {name}', { name: exclusiveName(def) }) : tr('Pakai {name}', { name: exclusiveName(def) }) },
+          onClick: () => {
+            const res = ctx.premium.setCosmetic(cosmetic, equipped ? null : def.id);
+            ctx.notify(res.message, res.ok ? 'success' : 'error', 3000);
+            if (res.ok) ctx.bus.emit('world:rebuild', { inPlace: true });
+            render();
+          },
+        });
+      }
+      const state = !has ? tr('Belum dimiliki') : equipped ? tr('Sedang dipakai') : def.kind === 'recipe' ? tr('Ada di daftar menu') : def.kind === 'guest' ? tr('Bisa mampir ke angkringan') : tr('Dimiliki');
+      return el('div', {
+        className: `pm-card pm-collect-card rarity-${def.rarity}${has ? ' is-owned' : ' is-locked'}${equipped ? ' is-active' : ''}`,
+        children: [
+          el('div', { className: 'pm-card-art', children: [premiumArt(has ? EXCLUSIVE_ART[def.kind] : 'lock', 30)] }),
+          el('div', {
+            className: 'pm-card-info',
+            children: [
+              el('strong', { className: 'item-name', text: exclusiveName(def) }),
+              el('span', { className: 'pm-rarity', text: tierLabel(def.rarity) }),
+              el('span', { className: 'item-meta', text: exclusiveDescription(def) }),
+              el('span', { className: `item-meta${has ? ' is-good' : ''}`, text: state }),
+            ],
+          }),
+          action,
+        ],
+      });
+    };
+    return [
+      el('p', { className: 'panel-note muted', text: tr('Terkumpul {n} dari {total}. Setiap hadiah khas hanya bisa didapat sekali; kalau semuanya sudah terkumpul, kotak memberi diamond sebagai gantinya.', { n: owned.length, total: LUCKY_EXCLUSIVES.length }) }),
+      el('div', { className: 'pm-grid', children: LUCKY_EXCLUSIVES.map(item) }),
     ];
   };
 
@@ -400,7 +511,8 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
             price: null,
             label: id.startsWith('lucky') || id.startsWith('ingredient') ? tr('Buka') : tr('Pakai'),
             disabled: ctx.store.get().bankrupt ? tr('Usaha sudah bangkrut.') : walletBlock(ctx),
-            onClick: () => execute(() => ctx.premium.useItem(id)),
+            meta: isLuckyItem(id) ? tr('Peluang: {odds}', { odds: luckyOddsText(id) }) : undefined,
+            onClick: () => (isLuckyItem(id) ? executeLucky(id, () => ctx.premium.openLuckyItem(id)) : execute(() => ctx.premium.useItem(id))),
           }),
         ),
       }),
@@ -440,6 +552,7 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
     const defs: [Tab, string][] = [
       ['toko', tr('Toko')],
       ['item', items ? tr('Item ({n})', { n: items }) : tr('Item')],
+      ['koleksi', tr('Koleksi')],
       ['riwayat', tr('Riwayat')],
     ];
     tabs.replaceChildren(
@@ -457,7 +570,7 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
     );
     const scroller = body.closest('.modal-content');
     const top = scroller?.scrollTop ?? 0;
-    body.replaceChildren(...(current === 'toko' ? renderShop() : current === 'item' ? renderItems() : renderHistory()));
+    body.replaceChildren(...(current === 'toko' ? renderShop() : current === 'item' ? renderItems() : current === 'koleksi' ? renderCollection() : renderHistory()));
     if (scroller) scroller.scrollTop = top;
   };
 

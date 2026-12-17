@@ -75,6 +75,9 @@ export function isUnlockMet(condition: UnlockCondition, state: Readonly<GameStat
       return effectsOf(state).businessLevel >= condition.min;
     case 'story':
       return (state.story?.chapters[condition.chapter] ?? 0) > 0;
+    case 'lucky':
+      // Dibuka PremiumService dari koleksi dompet, bukan dari kemajuan permainan.
+      return false;
   }
 }
 
@@ -90,6 +93,8 @@ export function describeUnlock(condition: UnlockCondition): string {
       return tr('Butuh level usaha {min} (upgrade gerobak)', { min: condition.min });
     case 'story':
       return tr('Terbuka dari Buku Dapur Kardi bab {chapter}', { chapter: condition.chapter });
+    case 'lucky':
+      return tr('Hadiah khas Lucky Box');
   }
 }
 

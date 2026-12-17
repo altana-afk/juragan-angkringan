@@ -1,0 +1,95 @@
+{
+  "id": "laksmi",
+  "name": "Mbak Laksmi",
+  "role": "Keroncong singer",
+  "dialogues": [
+    {
+      "id": "laksmi_manggung",
+      "label": "the wedding gig",
+      "lines": [
+        "Just sang at a wedding three villages away.",
+        "The guests went home. I was still singing to empty chairs."
+      ],
+      "responses": [
+        {
+          "id": "hebat",
+          "text": "Professional to the end.",
+          "lines": [
+            "Empty chairs are the politest audience, Mas."
+          ]
+        },
+        {
+          "id": "capek",
+          "text": "You must be tired.",
+          "lines": [
+            "It goes away once I'm holding a hot tea."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laksmi_suara",
+      "label": "saving my voice",
+      "lines": [
+        "Not too sweet on the tea, Mas. I need my voice tomorrow.",
+        "If it goes hoarse, I can only watch."
+      ]
+    },
+    {
+      "id": "laksmi_lagu",
+      "label": "a song for the stall",
+      "lines": [
+        "I'm writing a song about angkringan.",
+        "So far it's one line: yellow lamp, pandan mat, hot tea in hand."
+      ],
+      "responses": [
+        {
+          "id": "lanjut",
+          "text": "Keep going, it's good.",
+          "lines": [
+            "When it's done, you hear it first."
+          ]
+        },
+        {
+          "id": "masuk",
+          "text": "Put this stall's name in it.",
+          "lines": [
+            "Sure. The fee is free tea for a week."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laksmi_keroncong",
+      "label": "keroncong",
+      "lines": [
+        "People say keroncong is old people's music.",
+        "But the ones dancing hardest tonight were primary school kids."
+      ]
+    },
+    {
+      "id": "laksmi_hujan",
+      "label": "rain and trills",
+      "lines": [
+        "Rain like this makes me want to sing slowly.",
+        "The trills get wetter. Don't ask what that means, it just sounds nice."
+      ]
+    },
+    {
+      "id": "laksmi_ukulele",
+      "label": "cak and cuk",
+      "lines": [
+        "The two ukulele players in my band argued about who matters most.",
+        "The cello player won. He hadn't said a word all night."
+      ]
+    },
+    {
+      "id": "laksmi_ingat",
+      "label": "last time",
+      "lines": [
+        "Mas, about {lastTopic} the other day, I keep thinking about it.",
+        "Maybe it becomes my second verse."
+      ]
+    }
+  ]
+}

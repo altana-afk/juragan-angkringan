@@ -1,28 +1,19 @@
-import residentsRawBase from './npcResidents.json';
-import residentsRawEn from '../i18n/en/data/npcResidents.json';
-import dialogueRawBase from './npcDialogue.json';
-import dialogueRawEn from '../i18n/en/data/npcDialogue.json';
 import { localizeData } from '../i18n/i18n';
 
 /**
- * Warga kampung yang bisa diajak bicara (Milestone 5) & database obrolan mereka.
- * Teks Indonesia di `src/data/npc*.json`, terjemahan Inggris per `id` di `src/i18n/en/data/`.
+ * Warga kampung yang bisa diajak bicara (Milestone 5).
+ *
+ * Setiap warga punya file sendiri di `src/data/residents/<id>.json`: profil + semua obrolannya.
+ * Obrolan hanya diucapkan oleh pemiliknya, jadi tidak ada lagi kalimat yang "salah mulut".
+ * Terjemahan Inggris ada di `src/i18n/en/data/residents/<id>.json` (dicocokkan per `id`).
+ * Menambah warga = menambah satu file; tidak perlu mengubah kode. Panduan: `src/data/residents/README.md`.
  * Obrolan tidak pernah memengaruhi ekonomi; hanya cerita & suasana.
  */
 
-export type PersonalityId = 'ramah' | 'pendiam' | 'penggosip' | 'pengeluh' | 'humoris' | 'filsuf' | 'penganut_teori' | 'skeptis' | 'sok_tahu' | 'perantau';
-export type DialogueCategory = 'daily' | 'angkringan' | 'gossip' | 'humor' | 'conspiracy' | 'weather' | 'event' | 'location' | 'returning';
+export type Gender = 'm' | 'f';
 
-export interface ResidentDef {
-  readonly id: string;
-  readonly name: string;
-  readonly role: string;
-  /** Tampilan pelanggan `<tipe>_<indeks palet>`; warga muncul sebagai pelanggan dengan tampilan ini. */
-  readonly look: string;
-  readonly personality: PersonalityId;
-  /** Kategori obrolan favorit (lebih sering muncul). */
-  readonly topics: readonly DialogueCategory[];
-}
+export const DIALOGUE_CATEGORIES = ['daily', 'angkringan', 'gossip', 'humor', 'conspiracy', 'weather', 'event', 'location', 'returning'] as const;
+export type DialogueCategory = (typeof DIALOGUE_CATEGORIES)[number];
 
 export interface DialogueConditions {
   readonly weather?: readonly string[];
@@ -46,9 +37,13 @@ export interface DialogueConditions {
   readonly branches?: boolean;
   /** Warga ini sudah pernah diajak bicara minimal n kali. */
   readonly minTalks?: number;
-  /** Hanya untuk warga yang kembali setelah obrolan di hari sebelumnya. */
+  /** Hanya saat warga kembali setelah obrolan di hari sebelumnya (sapaan "ingat"). */
   readonly returning?: boolean;
 }
+
+export const DIALOGUE_CONDITION_KEYS: readonly (keyof DialogueConditions)[] = [
+  'weather', 'after', 'before', 'locations', 'event', 'weekend', 'monthEnd', 'busy', 'pet', 'upgrade', 'branches', 'minTalks', 'returning',
+];
 
 export interface DialogueResponse {
   readonly id: string;
@@ -59,31 +54,50 @@ export interface DialogueResponse {
 }
 
 export interface DialogueEntry {
+  /** Unik di seluruh warga (dipakai di save). Untuk obrolan baru: `<idWarga>_<topik>`. */
   readonly id: string;
   readonly category: DialogueCategory;
-  /** Kepribadian yang boleh mengucapkan ini (kosong = semua). */
-  readonly personality: readonly PersonalityId[];
   /** Topik singkat, dipakai warga saat mengingat obrolan ("{lastTopic}"). */
   readonly label: string;
-  /** Hari sebelum obrolan ini boleh muncul lagi (siapa pun warganya). */
+  /** Hari sebelum obrolan ini boleh muncul lagi. */
   readonly cooldownDays: number;
   readonly conditions?: DialogueConditions;
   readonly lines: readonly string[];
   readonly responses?: readonly DialogueResponse[];
 }
 
-const residentsRaw = localizeData(residentsRawBase, residentsRawEn) as unknown as {
-  personalities: { id: PersonalityId; label: string }[];
-  residents: ResidentDef[];
-};
-const dialogueRaw = localizeData(dialogueRawBase, dialogueRawEn) as unknown as { dialogues: DialogueEntry[] };
+export interface ResidentDef {
+  readonly id: string;
+  readonly name: string;
+  readonly role: string;
+  readonly gender: Gender;
+  /** Tampilan pelanggan `<tipe>_<indeks palet>`; warga muncul sebagai pelanggan dengan tampilan ini. */
+  readonly look: string;
+  /** Catatan kepribadian untuk penulis (tidak tampil di game). */
+  readonly personality: readonly string[];
+  /** Catatan latar belakang untuk penulis (tidak tampil di game). */
+  readonly about: string;
+  /** Semua obrolan milik warga ini. */
+  readonly dialogues: readonly DialogueEntry[];
+}
 
-export const PERSONALITIES: readonly { readonly id: PersonalityId; readonly label: string }[] = residentsRaw.personalities;
-export const RESIDENTS: readonly ResidentDef[] = residentsRaw.residents;
-export const DIALOGUES: readonly DialogueEntry[] = dialogueRaw.dialogues;
+const BASE_FILES = import.meta.glob<ResidentDef>('./residents/*.json', { eager: true, import: 'default' });
+const EN_FILES = import.meta.glob<unknown>('../i18n/en/data/residents/*.json', { eager: true, import: 'default' });
+
+const fileName = (p: string): string => p.slice(p.lastIndexOf('/') + 1);
+const enByFile = new Map(Object.entries(EN_FILES).map(([p, v]) => [fileName(p), v]));
+
+/** Urut nama file supaya urutan tetap sama di semua mesin. */
+export const RESIDENTS: readonly ResidentDef[] = Object.keys(BASE_FILES)
+  .sort((a, b) => fileName(a).localeCompare(fileName(b)))
+  .map((p) => localizeData(BASE_FILES[p] as ResidentDef, enByFile.get(fileName(p))));
+
+/** Semua obrolan dari semua warga (untuk mencari obrolan dari id di save). */
+export const DIALOGUES: readonly DialogueEntry[] = RESIDENTS.flatMap((r) => r.dialogues);
 
 const residentById = new Map(RESIDENTS.map((r) => [r.id, r]));
 const dialogueById = new Map(DIALOGUES.map((d) => [d.id, d]));
+const ownerByDialogue = new Map(RESIDENTS.flatMap((r) => r.dialogues.map((d) => [d.id, r.id] as const)));
 
 export function residentDef(id: string): ResidentDef | undefined {
   return residentById.get(id);
@@ -91,4 +105,9 @@ export function residentDef(id: string): ResidentDef | undefined {
 
 export function dialogueDef(id: string): DialogueEntry | undefined {
   return dialogueById.get(id);
+}
+
+/** Id warga pemilik obrolan ini. */
+export function dialogueOwner(id: string): string | undefined {
+  return ownerByDialogue.get(id);
 }

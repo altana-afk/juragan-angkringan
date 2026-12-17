@@ -1,0 +1,108 @@
+{
+  "id": "slamet",
+  "name": "Pak Slamet",
+  "role": "Minibus driver",
+  "dialogues": [
+    {
+      "id": "daily_angkot",
+      "label": "the minibus route",
+      "lines": [
+        "Fewer people take the minibus now. Everyone uses ride apps.",
+        "But a bike can't carry nine aunties back from the market. A minibus can."
+      ]
+    },
+    {
+      "id": "daily_hp",
+      "label": "the broken phone",
+      "lines": [
+        "My phone screen is cracked like a river map.",
+        "But it still works. Just like me, cracked but still going."
+      ]
+    },
+    {
+      "id": "kon_pasar",
+      "label": "the market scales",
+      "lines": [
+        "The market scales have feelings. Smile at them and they weigh more."
+      ],
+      "responses": [
+        {
+          "id": "coba",
+          "text": "I'll try that tomorrow.",
+          "lines": [
+            "A sincere smile, though. The scales can tell."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lok_pasar",
+      "label": "the market",
+      "lines": [
+        "Market traders are already setting up at 3 am. When do they even sleep?"
+      ]
+    },
+    {
+      "id": "ang_kipas",
+      "label": "the fan",
+      "lines": [
+        "This fan is a lifesaver. Still sticky at night."
+      ]
+    },
+    {
+      "id": "acara_listrik",
+      "label": "the blackout",
+      "lines": [
+        "Power's out, but your cart is still lit. You're tonight's hero."
+      ]
+    },
+    {
+      "id": "slamet_setoran",
+      "label": "the minibus fee",
+      "lines": [
+        "The minibus rental fee went up again. So did fuel.",
+        "The only thing that did not go up is passengers."
+      ]
+    },
+    {
+      "id": "slamet_klakson",
+      "label": "the broken horn",
+      "lines": [
+        "My minibus horn is broken. It sounds like a coughing duck.",
+        "But passengers like it. They say it is easy to recognize."
+      ]
+    },
+    {
+      "id": "slamet_istri",
+      "label": "my wife's message",
+      "lines": [
+        "My wife left a message: do not come home after ten.",
+        "What time is it now? Do not tell anyone."
+      ],
+      "responses": [
+        {
+          "id": "aman",
+          "text": "Your secret is safe.",
+          "lines": [
+            "Now that is a real friend."
+          ]
+        },
+        {
+          "id": "pulang",
+          "text": "Go home now, sir.",
+          "lines": [
+            "Yes, yes. Let me finish this tea first."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slamet_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Evening. I told a passenger about {lastTopic}.",
+        "He got off at the wrong stop because he was so into it."
+      ]
+    }
+  ]
+}

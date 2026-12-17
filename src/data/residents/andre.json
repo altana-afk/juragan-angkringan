@@ -1,0 +1,159 @@
+{
+  "id": "andre",
+  "name": "Mas Andre",
+  "role": "Programmer",
+  "gender": "m",
+  "look": "pekerja_1",
+  "personality": [
+    "percaya teori aneh"
+  ],
+  "about": "Programmer yang yakin ada pola rahasia di balik segala hal di kampung.",
+  "dialogues": [
+    {
+      "id": "daily_program",
+      "category": "daily",
+      "label": "program error",
+      "cooldownDays": 5,
+      "lines": [
+        "Program saya error seharian. Ternyata cuma kurang satu titik koma.",
+        "Satu titik koma, Mas. Seharian."
+      ]
+    },
+    {
+      "id": "kon_lampu_jalan",
+      "category": "conspiracy",
+      "label": "lampu jalan",
+      "cooldownDays": 4,
+      "lines": [
+        "Kamu sadar tidak, lampu jalan di sini menyala tepat saat saya lewat?",
+        "Saya yakin lampunya menghitung orang yang begadang. Datanya dikirim ke kelurahan."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Coba saja besok lewat jam satu. Lampunya kedip dua kali. Itu kode."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Wah, masuk akal juga.",
+          "lines": [
+            "Kan! Makanya saya pakai topi kalau lewat. Biar tidak terhitung."
+          ]
+        },
+        {
+          "id": "bukti",
+          "text": "Ada buktinya?",
+          "lines": [
+            "Buktinya Mbak Sari di kelurahan selalu tahu saya pulang jam berapa."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_sinyal",
+      "category": "conspiracy",
+      "label": "sinyal hilang",
+      "cooldownDays": 4,
+      "lines": [
+        "Sinyal di gang ini selalu hilang jam sembilan malam. Tepat.",
+        "Saya curiga itu jam burung hantu nelepon keluarganya."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Kamu pernah dengar burung hantu sesudah jam sembilan? Mereka sibuk ngobrol."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Wah, masuk akal juga.",
+          "lines": [
+            "Saya sudah minta mereka gantian jam. Belum dibalas."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_menara_air",
+      "category": "conspiracy",
+      "label": "menara air",
+      "cooldownDays": 4,
+      "lines": [
+        "Bulan di atas kampung kita lebih besar dari di kampung sebelah.",
+        "Teori saya: menara air itu sebenarnya kaca pembesar raksasa."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Kamu pernah lihat menara air yang isinya air beneran? Belum, kan?"
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Wah, masuk akal juga.",
+          "lines": [
+            "Makanya bulan purnama di sini terang sekali. Saya sudah ukur pakai penggaris."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_fotokopi",
+      "category": "conspiracy",
+      "label": "tukang fotokopi",
+      "cooldownDays": 4,
+      "lines": [
+        "Toko fotokopi di ujung itu buka dua puluh empat jam tapi tidak pernah ada yang lihat pemiliknya.",
+        "Saya rasa dia sendiri juga hasil fotokopi."
+      ],
+      "responses": [
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Kertasnya selalu hangat. Padahal mesinnya mati."
+          ]
+        },
+        {
+          "id": "takut",
+          "text": "Serem juga.",
+          "lines": [
+            "Tenang, dia ramah. Cuma agak pucat, kayak kertas HVS."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_wifi",
+      "category": "angkringan",
+      "label": "Wi-Fi",
+      "cooldownDays": 4,
+      "conditions": {
+        "upgrade": "wifi_gratis"
+      },
+      "lines": [
+        "Wi-Fi-nya kencang juga. Saya bisa kerja dari sini.",
+        "Kantor saya pindah ke bangku ujung itu, ya."
+      ]
+    },
+    {
+      "id": "ingat_teori",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Kamu! Saya sudah selidiki lagi soal {lastTopic}. Makin yakin."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "id": "bagus",
+  "name": "Mas Bagus",
+  "role": "Minimarket cashier",
+  "dialogues": [
+    {
+      "id": "daily_kasir",
+      "label": "cashier life",
+      "lines": [
+        "Someone paid with five-hundred coins today. Guess how many?",
+        "FORTY OF THEM!!",
+        "The line behind him could have started a savings club."
+      ]
+    },
+    {
+      "id": "hum_kasir",
+      "label": "the receipt",
+      "lines": [
+        "Someone's receipt today reached the floor. One candy, the rest was promos."
+      ]
+    },
+    {
+      "id": "hum_diet",
+      "label": "the diet",
+      "lines": [
+        "I'm on a diet. That's why only four fritters."
+      ]
+    },
+    {
+      "id": "daily_lari",
+      "label": "exercise",
+      "lines": [
+        "I started running in the mornings. Three days now.",
+        "Day four, I came here instead. Got to replace the calories, right?"
+      ]
+    },
+    {
+      "id": "gos_kontes",
+      "label": "the Independence Day games",
+      "lines": [
+        "Last year the greased pole was won by the aunties' team.",
+        "The men still refuse to talk about it."
+      ]
+    },
+    {
+      "id": "acara_konser",
+      "label": "the dangdut concert",
+      "lines": [
+        "The dangdut concert made my feet dance all the way here."
+      ]
+    },
+    {
+      "id": "bagus_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Evening! I told the customers at my till about {lastTopic}.",
+        "The queue got long because everyone was laughing."
+      ]
+    }
+  ]
+}

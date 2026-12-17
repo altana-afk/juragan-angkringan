@@ -163,7 +163,7 @@ export class HUD implements UIComponent {
     const renderGem = (): void => {
       const n = ctx.premium.diamonds;
       setText(this.gemValue, n >= 10_000 ? `${Math.floor(n / 1000)}k` : String(n));
-      const claim = ctx.premium.dailyStatus().canClaim || monthlyClaimable(ctx) > 0;
+      const claim = ctx.premium.dailyStatus().canClaim || monthlyClaimable(ctx) > 0 || (ctx.premium.luckyFreeReady() && ctx.premium.online);
       this.gemButton.classList.toggle('has-dot', claim);
       this.gemButton.setAttribute('aria-label', claim ? tr('Diamond {n}, ada hadiah yang bisa diklaim', { n }) : tr('Diamond {n}', { n }));
     };

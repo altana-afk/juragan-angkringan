@@ -1,0 +1,87 @@
+{
+  "id": "rani",
+  "name": "Rani",
+  "role": "Freelance photographer",
+  "dialogues": [
+    {
+      "id": "daily_foto",
+      "label": "taking photos",
+      "lines": [
+        "Your cart light is great for photos. Just the right yellow.",
+        "Mind if I take a picture later? No weird filters, I promise."
+      ],
+      "responses": [
+        {
+          "id": "boleh",
+          "text": "Sure, go ahead.",
+          "lines": [
+            "Thanks. I'll send it to you, you can hang it up."
+          ]
+        },
+        {
+          "id": "gaya",
+          "text": "As long as I look cool.",
+          "lines": [
+            "That is beyond my camera's abilities. Kidding."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_foto_malam",
+      "label": "night photos",
+      "lines": [
+        "I like taking photos at night. Under the street lights, people look calmer.",
+        "Except people waiting for a ride. They still look nervous."
+      ]
+    },
+    {
+      "id": "rani_lensa",
+      "label": "the moldy lens",
+      "lines": [
+        "My lens got moldy from sitting in a damp cupboard.",
+        "The photos look blurry like a dream. One client actually loves it."
+      ]
+    },
+    {
+      "id": "rani_klien",
+      "label": "the client request",
+      "lines": [
+        "A client wants prewedding photos with a \"sunset, but at night\" background.",
+        "I said yes. I will figure it out."
+      ],
+      "responses": [
+        {
+          "id": "bisa",
+          "text": "Is that even possible?",
+          "lines": [
+            "Sure. It is called editing."
+          ]
+        },
+        {
+          "id": "semangat",
+          "text": "Good luck with it.",
+          "lines": [
+            "Thanks. Pray the sunset cooperates."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rani_penampakan",
+      "label": "the ghost photo",
+      "lines": [
+        "Someone sent me a photo, said there was a ghost in it.",
+        "I zoomed in. It was a plastic bag stuck in a tree. An eco-friendly ghost."
+      ]
+    },
+    {
+      "id": "rani_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Hi. I looked up the facts on {lastTopic}.",
+        "Result: you were half right."
+      ]
+    }
+  ]
+}

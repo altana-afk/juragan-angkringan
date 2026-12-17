@@ -1,0 +1,86 @@
+{
+  "id": "nadia",
+  "name": "Nadia",
+  "role": "Mahasiswi hukum",
+  "gender": "f",
+  "look": "mahasiswa_1",
+  "personality": [
+    "skeptis",
+    "kritis"
+  ],
+  "about": "Mahasiswi hukum yang selalu membantah teori aneh warga dengan logika.",
+  "dialogues": [
+    {
+      "id": "daily_hukum",
+      "category": "daily",
+      "label": "kuliah hukum",
+      "cooldownDays": 5,
+      "lines": [
+        "Kata dosen saya, semua orang sama di depan hukum.",
+        "Di angkringan juga begitu. Bedanya, yang datang duluan dapat gorengan yang masih hangat."
+      ]
+    },
+    {
+      "id": "kon_lampu_bantah",
+      "category": "conspiracy",
+      "label": "lampu jalan",
+      "cooldownDays": 4,
+      "lines": [
+        "Ada yang bilang lampu jalan di sini menghitung orang begadang. Itu sensor cahaya biasa.",
+        "Kalau benar menghitung, angkanya pasti sudah rusak karena kucing."
+      ]
+    },
+    {
+      "id": "kon_sate_bantah",
+      "category": "conspiracy",
+      "label": "tukang sate & bakso",
+      "cooldownDays": 4,
+      "lines": [
+        "Katanya tukang sate dan tukang bakso itu orang yang sama. Saya sudah kenal dua-duanya.",
+        "Yang satu tingginya sedada saya, yang satu harus nunduk masuk pintu. Ganti topi tidak bikin tinggi."
+      ]
+    },
+    {
+      "id": "kon_lumut_bantah",
+      "category": "conspiracy",
+      "label": "peta di tembok",
+      "cooldownDays": 4,
+      "lines": [
+        "Ada yang bilang lumut pos ronda itu peta harta. Saya sudah foto dan bandingkan.",
+        "Kalau diputar sedikit, bentuknya kayak kucing tidur. Hartanya mungkin kucing."
+      ]
+    },
+    {
+      "id": "kon_kucing_bantah",
+      "category": "conspiracy",
+      "label": "kucing mata-mata",
+      "cooldownDays": 4,
+      "lines": [
+        "Teori kucing mata-mata itu lucu, tapi kucing cuma suka yang baunya paling enak.",
+        "Kalau mereka mata-mata, laporannya pasti cuma \"ikan, ikan, tidur\"."
+      ]
+    },
+    {
+      "id": "daily_zodiak",
+      "category": "daily",
+      "label": "ramalan zodiak",
+      "cooldownDays": 5,
+      "lines": [
+        "Teman saya percaya zodiak. Katanya minggu ini saya sedang beruntung.",
+        "Tadi saya ketinggalan bus. Mungkin keberuntungannya ikut ketinggalan."
+      ]
+    },
+    {
+      "id": "ingat_skeptis",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Kemarin ada yang tanya soal {lastTopic} ke saya. Saya jawab pakai logika. Mereka kecewa."
+      ]
+    }
+  ]
+}

@@ -63,7 +63,7 @@ Definisi: `src/core/GameState.ts` baris 481–527. Nilai awal: `createInitialSta
 | `onlineOrders.json`, `onlineEvents.json`, `deliveryModes.json` | Pesanan online | — | `online.ts` | ✓ |
 | `news.json`, `storyChapters.json` | Cerita kampung, keputusan, ending | — | `story.ts` | ✓ |
 | `challengeEvents.json`, `allies.json` | Tantangan & kenalan | — | `challenges.ts` | ✓ |
-| `npcResidents.json`, `npcDialogue.json` | Warga & obrolan | — | `npc.ts` | ✓ |
+| `residents/<id>.json` (satu file per warga) | Warga & obrolan miliknya | — | `npc.ts` | ✓ |
 | `adSlots.json` | Slot iklan billboard | 3 | `src/ads/billboard/BillboardConfig.ts` | — |
 | `customObjects.json` | Objek kustom editor | 0 | `src/world/customObjects.ts` | — |
 

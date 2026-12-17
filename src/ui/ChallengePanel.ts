@@ -192,10 +192,10 @@ export function openChallenge(ui: UIManager, options: ChallengeOptions): void {
       body.replaceChildren(
         el('p', {
           className: 'challenge-text',
-          text: tr('Dua orang berjaket ormas mendekati gerobak dan meminta {amount} ({percent}% dari hasil dagang kemarin).', { amount: formatRupiah(amount), percent: options.percent ?? 10 }),
+          text: tr('Dua orang berjaket ormas mendekati gerobak dan meminta {amount} ({percent}% dari hasil jualan kemarin).', { amount: formatRupiah(amount), percent: options.percent ?? 10 }),
         }),
         el('div', { className: 'challenge-actions', children: [a, b] }),
-        el('p', { className: 'challenge-note', text: tr('Usir = kumpulkan warga dalam 10 detik. Gagal: bayar 20% dari hasil dagang kemarin.') }),
+        el('p', { className: 'challenge-note', text: tr('Untuk mengusir, kumpulkan warga dalam 10 detik. Kalau gagal, kamu membayar 20% dari hasil jualan kemarin.') }),
         el('div', { className: 'challenge-links', children: [skip, later] }),
       );
       keyHandler = (e) => (e.key === '1' ? (finish({ kind: 'ormas', method: 'bayar' }), true) : e.key === '2' ? (startGather(), true) : false);

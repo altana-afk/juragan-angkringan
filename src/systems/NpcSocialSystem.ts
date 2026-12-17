@@ -1,10 +1,12 @@
 import { createNpcSocialState, type GameState, type NpcSocialState } from '../core/GameState';
-import { DIALOGUES, RESIDENTS, dialogueDef, type DialogueEntry, type ResidentDef } from '../data/npc';
+import { GUEST_RESIDENT_IDS } from '../config/luckyExclusives';
+import { RESIDENTS, dialogueDef, type DialogueEntry, type ResidentDef } from '../data/npc';
 import { hashString, type SeededRandom } from '../utils/random';
 
 /**
- * Obrolan warga acak (Milestone 5). Murni & tanpa efek ekonomi:
- * memilih warga untuk rombongan, memilih obrolan yang cocok, dan mencatat riwayat (cooldown & ingatan).
+ * Obrolan warga (Milestone 5). Murni & tanpa efek ekonomi:
+ * memilih warga untuk rombongan, memilih salah satu obrolan miliknya yang cocok dengan suasana,
+ * dan mencatat riwayat (cooldown & ingatan).
  */
 
 export const NPC_RECENT_LIMIT = 60;
@@ -30,10 +32,11 @@ export interface NpcContext {
 /**
  * Warga untuk rombongan acak, berdasarkan tampilan pemimpin rombongan (tipe + palet) agar wajah & nama selalu cocok.
  * Tampilan dengan dua warga dipilih bergantian secara deterministik dari hari & id rombongan.
+ * Warga tamu (hadiah khas Lucky Box) hanya ikut dipilih bila id-nya ada di `guests` (sudah dimiliki).
  */
-export function residentFor(typeId: string, paletteIndex: number, day: number, groupId: number): ResidentDef | null {
+export function residentFor(typeId: string, paletteIndex: number, day: number, groupId: number, guests: readonly string[] = []): ResidentDef | null {
   const look = `${typeId}_${paletteIndex}`;
-  const list = RESIDENTS.filter((r) => r.look === look);
+  const list = RESIDENTS.filter((r) => r.look === look && (!GUEST_RESIDENT_IDS.includes(r.id) || guests.includes(r.id)));
   if (list.length === 0) return null;
   return list[hashString(`${day}-${groupId}-${look}`) % list.length] ?? null;
 }
@@ -47,9 +50,8 @@ function onCooldown(social: NpcSocialState, entry: DialogueEntry, day: number): 
   return social.recent.some((r) => r.id === entry.id && day - r.day < entry.cooldownDays);
 }
 
-/** Obrolan ini boleh diucapkan warga ini sekarang? */
+/** Obrolan milik warga ini cocok dengan keadaan sekarang? */
 export function dialogueFits(entry: DialogueEntry, resident: ResidentDef, ctx: NpcContext, social: NpcSocialState): boolean {
-  if (entry.personality.length > 0 && !entry.personality.includes(resident.personality)) return false;
   const memory = social.residents[resident.id];
   const c = entry.conditions ?? {};
   if (c.returning !== undefined) {
@@ -71,20 +73,17 @@ export function dialogueFits(entry: DialogueEntry, resident: ResidentDef, ctx: N
   return true;
 }
 
-/** Semua obrolan yang boleh dipilih untuk warga ini sekarang (tanpa yang masih cooldown atau baru saja dibahas). */
+/** Obrolan milik warga ini yang boleh dipilih sekarang (tanpa yang masih cooldown atau baru saja dibahas). */
 export function availableDialogues(resident: ResidentDef, ctx: NpcContext, social: NpcSocialState): DialogueEntry[] {
   const last = social.residents[resident.id]?.lastTopic;
-  return DIALOGUES.filter((d) => d.id !== last && !onCooldown(social, d, ctx.day) && dialogueFits(d, resident, ctx, social));
+  return resident.dialogues.filter((d) => d.id !== last && !onCooldown(social, d, ctx.day) && dialogueFits(d, resident, ctx, social));
 }
 
-/** Bobot: obrolan sesuai suasana & topik favorit lebih sering. */
-export function dialogueWeight(entry: DialogueEntry, resident: ResidentDef): number {
-  let w = 1;
-  if (resident.topics.includes(entry.category)) w *= 2;
+/** Bobot: obrolan yang hanya cocok dengan suasana tertentu (cuaca, event, lokasi, dst.) lebih sering muncul saat suasananya pas. */
+export function dialogueWeight(entry: DialogueEntry): number {
   const c = entry.conditions ?? {};
-  if (c.weather || c.event || c.locations || c.upgrade || c.after !== undefined || c.monthEnd || c.branches) w *= 2.5;
-  if (entry.personality.length > 0) w *= 1.5;
-  return w;
+  if (c.weather || c.event || c.locations || c.upgrade || c.after !== undefined || c.monthEnd || c.branches) return 2.5;
+  return 1;
 }
 
 export function pickDialogue(resident: ResidentDef, ctx: NpcContext, social: NpcSocialState, rng: SeededRandom): DialogueEntry | null {
@@ -93,7 +92,7 @@ export function pickDialogue(resident: ResidentDef, ctx: NpcContext, social: Npc
   const returning = all.filter((d) => d.category === 'returning');
   const list = returning.length ? returning : all;
   if (list.length === 0) return null;
-  return rng.weightedPick(list.map((item) => ({ item, weight: dialogueWeight(item, resident) })));
+  return rng.weightedPick(list.map((item) => ({ item, weight: dialogueWeight(item) })));
 }
 
 /** Warga punya cerita baru (belum diajak bicara hari ini & ada obrolan yang cocok)? Dipakai untuk gelembung "…". */

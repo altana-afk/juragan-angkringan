@@ -1,0 +1,128 @@
+{
+  "id": "joko",
+  "name": "Mas Joko",
+  "role": "Pengemudi ojol",
+  "gender": "m",
+  "look": "ojol_0",
+  "personality": [
+    "humoris",
+    "ceria"
+  ],
+  "about": "Pengemudi ojol yang selalu punya cerita lucu soal penumpang.",
+  "dialogues": [
+    {
+      "id": "hum_ojol",
+      "category": "humor",
+      "label": "penumpang",
+      "cooldownDays": 4,
+      "lines": [
+        "Tadi penumpang saya minta ngebut. Pas sampai, dia bilang \"kok cepat sekali, saya belum siap\".",
+        "Ternyata dia mau ketemu calon mertua."
+      ]
+    },
+    {
+      "id": "daily_order",
+      "category": "daily",
+      "label": "orderan",
+      "cooldownDays": 4,
+      "lines": [
+        "Hari ini dapat penumpang yang minta mampir beli martabak, terus martabaknya buat saya.",
+        "Orang baik itu ada. Kadang pakai helm."
+      ]
+    },
+    {
+      "id": "daily_motor",
+      "category": "daily",
+      "label": "motor tua",
+      "cooldownDays": 4,
+      "lines": [
+        "Motor saya umurnya lebih tua dari adik saya.",
+        "Kalau distarter, satu gang ikut bangun."
+      ]
+    },
+    {
+      "id": "kon_sate_bakso",
+      "category": "conspiracy",
+      "label": "tukang sate & bakso",
+      "cooldownDays": 4,
+      "lines": [
+        "Tukang sate keliling dan tukang bakso keliling itu orang yang sama.",
+        "Coba perhatikan, mereka tidak pernah lewat bersamaan. Cuma ganti topi."
+      ],
+      "responses": [
+        {
+          "id": "bukti",
+          "text": "Ada buktinya?",
+          "lines": [
+            "Suara \"teng-teng\" dan \"sateee\" nadanya sama. Saya sudah rekam."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Masa sih?",
+          "lines": [
+            "Pernah lihat mereka berdua di satu tempat? Nah."
+          ]
+        },
+        {
+          "id": "kasihan",
+          "text": "Kasihan, capek dong.",
+          "lines": [
+            "Iya, makanya dia jual dua-duanya. Bisnis."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acara_nobar",
+      "category": "event",
+      "label": "nonton bareng",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "nobar_bola"
+        ]
+      },
+      "lines": [
+        "Habis nobar tadi seru sekali. Satu gang teriak bareng.",
+        "Wasitnya tetap salah, tapi kita senang."
+      ]
+    },
+    {
+      "id": "ang_kucing",
+      "category": "angkringan",
+      "label": "kucing gerobak",
+      "cooldownDays": 4,
+      "conditions": {
+        "pet": true
+      },
+      "lines": [
+        "Kucingmu itu dari tadi lihat saya kayak petugas pajak.",
+        "Saya sudah bayar, Pus. Tenang."
+      ]
+    },
+    {
+      "id": "joko_helm",
+      "category": "humor",
+      "label": "stiker helm",
+      "cooldownDays": 5,
+      "lines": [
+        "Helm saya ada stikernya: \"Jangan Diklakson, Sedang Melamun\".",
+        "Penumpang malah ngajak ngobrol terus. Katanya mau ikut melamun."
+      ]
+    },
+    {
+      "id": "joko_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Wah, ketemu lagi! Soal {lastTopic} kemarin, sudah saya ceritakan ke tiga penumpang.",
+        "Semua kasih bintang lima."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "id": "broto",
+  "name": "Pak Broto",
+  "role": "Pensiunan kepala sekolah",
+  "gender": "m",
+  "look": "royal_1",
+  "personality": [
+    "pendiam",
+    "berwibawa"
+  ],
+  "about": "Pensiunan kepala sekolah. Bicara sedikit, tapi setiap kalimatnya berbobot.",
+  "dialogues": [
+    {
+      "id": "daily_kepsek",
+      "category": "daily",
+      "label": "mengajar dulu",
+      "cooldownDays": 4,
+      "lines": [
+        "Dulu murid saya takut lihat saya. Sekarang mereka sudah jadi bapak-bapak dan masih takut.",
+        "Wibawa itu awet, Mas. Lebih awet dari gula."
+      ]
+    },
+    {
+      "id": "broto_senin",
+      "category": "daily",
+      "label": "kebiasaan Senin",
+      "cooldownDays": 5,
+      "lines": [
+        "Tiap Senin pagi saya masih bangun jam enam.",
+        "Badan saya belum tahu kalau sudah pensiun."
+      ]
+    },
+    {
+      "id": "broto_tulisan",
+      "category": "daily",
+      "label": "tulisan tangan",
+      "cooldownDays": 5,
+      "lines": [
+        "Tulisan tangan anak sekarang... kecil-kecil sekali.",
+        "Seperti takut dibaca."
+      ]
+    },
+    {
+      "id": "broto_teh",
+      "category": "angkringan",
+      "label": "teh tawar",
+      "cooldownDays": 5,
+      "lines": [
+        "Teh tawar.",
+        "...Gula itu untuk anak muda."
+      ]
+    },
+    {
+      "id": "broto_alumni",
+      "category": "daily",
+      "label": "bekas murid",
+      "cooldownDays": 5,
+      "lines": [
+        "Tadi ada bapak-bapak menyapa saya di pasar. Murid angkatan delapan puluh sembilan.",
+        "Dia masih memanggil saya \"Pak Kepala\". Saya senang, tapi tidak saya tunjukkan."
+      ]
+    },
+    {
+      "id": "broto_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Malam.",
+        "...Yang kemarin soal {lastTopic}. Masuk akal juga."
+      ]
+    }
+  ]
+}

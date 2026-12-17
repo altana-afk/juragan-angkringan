@@ -5,6 +5,7 @@ import { FX_KEYS } from '../graphics/art/effects';
 import { queueCustomImages, registerCustomArt } from '../graphics/customArt';
 import { registerArt } from '../graphics/TextureFactory';
 import { queueAtlases, registerAtlases } from '../graphics/assets/AtlasLoader';
+import { queueResidentImages, registerResidentArt } from '../graphics/residentArt';
 import { getMap } from '../world/maps';
 import { ensureGroundTexture, ensureWorldAnimations } from '../world/WorldBuilder';
 import { SCENES } from './sceneKeys';
@@ -28,12 +29,14 @@ export class LoadingScene extends Phaser.Scene {
   preload(): void {
     queueAtlases(this.load);
     queueCustomImages(this.load);
+    queueResidentImages(this.load);
   }
 
   create(): void {
     this.cameras.main.setBackgroundColor(GAME_CONFIG.backgroundColor);
     // Pixel art baru didaftarkan lebih dulu: generator lama melewati kunci yang sudah punya sprite atlas.
     registerAtlases(this.textures, this.anims);
+    registerResidentArt(this.textures, this.anims);
     this.bar = this.add.graphics();
     this.label = this.add
       .text(0, 0, tr('Menyiapkan angkringan…'), { fontFamily: 'system-ui, sans-serif', fontSize: '14px', color: '#f3e3c3' })

@@ -28,7 +28,17 @@ def lamp_hex(name: str) -> str:
 
 # ---------------- angkringan ----------------
 
+# Gaya tenda: upgrade (orange, lights) dan kosmetik hadiah khas Lucky Box (batik, senja).
+CANOPY_STYLES = {
+    'orange': dict(a=('tarp1', 'tarp2', 'tarp0'), b=('cream', 'whiteHi', 'wall1'), banner=('blue1', 'blue2'), text='cream', bulbs=None, motif=None),
+    'lights': dict(a=('tarp1', 'tarp2', 'tarp0'), b=('cream', 'whiteHi', 'wall1'), banner=('blue1', 'blue2'), text='cream', bulbs=BULBS, motif=None),
+    'batik': dict(a=('wood1', 'wood2', 'wood0'), b=('wall2', 'cream', 'wall0'), banner=('ink2', 'ink3'), text='yellow2', bulbs=['yellow1'], motif='wood1'),
+    'senja': dict(a=('tarp2', 'tarp3', 'tarp1'), b=('purple1', 'purple2', 'purple0'), banner=('night1', 'night2'), text='warm3', bulbs=['warm3', 'yellow1'], motif=None),
+}
+
+
 def paint_canopy(variant: str):
+    cs = CANOPY_STYLES[variant]
     w, d, zb, zf = 52, 34, 54, 48
     cv, iso = stage(w, d, 62, margin=10)
     sw = w / 8
@@ -38,36 +48,42 @@ def paint_canopy(variant: str):
     # terpal bergaris miring (belakang tinggi, depan rendah)
     for i in range(8):
         u0, u1 = i * sw, (i + 1) * sw
-        base = 'cream' if i % 2 else 'tarp1'
-        light = 'whiteHi' if i % 2 else 'tarp2'
+        base, light, _ = cs['b'] if i % 2 else cs['a']
         iso.quad([(u0, 0, zb), (u1, 0, zb), (u1, d, zf), (u0, d, zf)], base)
         # sorot di tepi kiri tiap garis (cahaya dari kiri)
         iso.quad([(u0, 0, zb), (u0 + 1, 0, zb), (u0 + 1, d, zf), (u0, d, zf)], light)
+        if cs['motif'] and i % 2:
+            # motif parang sederhana: titik miring di garis terang
+            for k in range(5):
+                t = 0.1 + k * 0.18
+                x, y = iso.p(u0 + 1.5 + (k % 2) * 2, d * t, zb - 6 * t)
+                cv.rect(int(x), int(y), 2, 1, cs['motif'])
     # lipatan di tengah: satu garis lebih gelap
     for i in range(8):
         u0, u1 = i * sw, (i + 1) * sw
-        dark = 'wall1' if i % 2 else 'tarp0'
+        dark = cs['b'][2] if i % 2 else cs['a'][2]
         t = 0.47
         iso.quad([(u0, d * t, zb - 6 * t), (u1, d * t, zb - 6 * t), (u1, d * (t + 0.04), zb - 6 * (t + 0.04)), (u0, d * (t + 0.04), zb - 6 * (t + 0.04))], dark)
     # ketebalan sisi kanan
-    iso.quad([(w, 0, zb), (w, d, zf), (w, d, zf - 1.5), (w, 0, zb - 1.5)], 'tarp0')
-    # spanduk biru bergerigi
+    iso.quad([(w, 0, zb), (w, d, zf), (w, d, zf - 1.5), (w, 0, zb - 1.5)], cs['a'][2])
+    # spanduk bergerigi
     bh = 7
-    iso.side_y(d, 0, w, zf - bh, zf, 'blue1')
-    iso.side_y(d + 0.01, 0, w, zf - 1, zf, 'blue2')
+    iso.side_y(d, 0, w, zf - bh, zf, cs['banner'][0])
+    iso.side_y(d + 0.01, 0, w, zf - 1, zf, cs['banner'][1])
     for u in range(0, w, 4):
-        iso.quad([(u, d, zf - bh), (u + 4, d, zf - bh), (u + 2, d, zf - bh - 2)], 'blue1')
-    text_on_y(iso, d, w / 2, zf - 1, 'ANGKRINGAN', 'cream')
+        iso.quad([(u, d, zf - bh), (u + 4, d, zf - bh), (u + 2, d, zf - bh - 2)], cs['banner'][0])
+    text_on_y(iso, d, w / 2, zf - 1, 'ANGKRINGAN', cs['text'])
     lights = []
-    if variant == 'lights':
+    bulbs = cs['bulbs']
+    if bulbs:
         for k, u in enumerate(range(2, w, 4)):
             sag = math.sin(((u % 16) / 16) * math.pi) * 1.6
             nxt = math.sin((((u + 4) % 16) / 16) * math.pi) * 1.6
             iso.line((u, d + 0.2, zf - bh - 2 - sag), (u + 4, d + 0.2, zf - bh - 2 - nxt), 'ink2')
             x, y = iso.p(u, d + 0.3, zf - bh - 3 - sag)
-            cv.rect(int(x), int(y), 2, 2, BULBS[(u // 4) % len(BULBS)])
+            cv.rect(int(x), int(y), 2, 2, bulbs[(u // 4) % len(bulbs)])
             cv.put(int(x), int(y), 'warm3')
-        lights = [{'x': u, 'y': d, 'z': zf - 10, 'radius': 46, 'color': lamp_hex(BULBS[i % len(BULBS)]), 'intensity': 0.55, 'flicker': 0.12, 'glow': True, 'glowScale': 0.35} for i, u in enumerate([6, 20, 34, 48])]
+        lights = [{'x': u, 'y': d, 'z': zf - 10, 'radius': 46, 'color': lamp_hex(bulbs[i % len(bulbs)]), 'intensity': 0.55, 'flicker': 0.12, 'glow': True, 'glowScale': 0.35} for i, u in enumerate([6, 20, 34, 48])]
     sel_out(cv)
     return trim(cv, iso.ox, iso.oy), ({'lights': lights} if lights else None)
 

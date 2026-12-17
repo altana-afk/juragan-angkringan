@@ -1,0 +1,62 @@
+{
+  "id": "karto",
+  "name": "Mbah Karto",
+  "role": "Retired carpenter",
+  "dialogues": [
+    {
+      "id": "daily_kayu",
+      "label": "teak wood",
+      "lines": [
+        "This bench is good wood. The nails aren't deep enough though.",
+        "I will fix it sometime. These old hands still remember how."
+      ]
+    },
+    {
+      "id": "daily_diam",
+      "label": "quiet",
+      "lines": [
+        "...",
+        "Sorry, I don't talk much. But I like it here."
+      ]
+    },
+    {
+      "id": "ang_ramai_cabang",
+      "label": "the branches",
+      "lines": [
+        "Heard you opened a branch? Great. Mbah Kardi would be proud."
+      ]
+    },
+    {
+      "id": "ingat_pendiam",
+      "label": "last time",
+      "lines": [
+        "Evening.",
+        "...Yesterday's tea was good."
+      ]
+    },
+    {
+      "id": "karto_serut",
+      "label": "teak wood",
+      "lines": [
+        "Teak is patient. Plane it slowly, and the grain shows.",
+        "...People are the same."
+      ]
+    },
+    {
+      "id": "karto_cucu",
+      "label": "my grandchild's toy",
+      "lines": [
+        "...My grandchild asked me to make a wooden horse.",
+        "It is finished. The child plays with the box instead."
+      ]
+    },
+    {
+      "id": "karto_teh",
+      "label": "strong tea",
+      "lines": [
+        "Tea.",
+        "...Strong, as usual."
+      ]
+    }
+  ]
+}

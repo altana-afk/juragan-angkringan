@@ -1,0 +1,122 @@
+{
+  "id": "wiryo",
+  "name": "Mbah Wiryo",
+  "role": "Dalang wayang kulit",
+  "gender": "m",
+  "look": "tetap_1",
+  "personality": [
+    "bijak",
+    "suka bercerita panjang"
+  ],
+  "about": "Tamu hadiah khas Lucky Box. Dalang tua yang masih pentas semalam suntuk. Memakai \"Mbah\" untuk dirinya, memanggil penjual \"Le\".",
+  "dialogues": [
+    {
+      "id": "wiryo_semalam",
+      "category": "daily",
+      "label": "pentas semalam suntuk",
+      "cooldownDays": 5,
+      "lines": [
+        "Mbah ini kalau pentas, dari jam sembilan malam sampai subuh.",
+        "Penontonnya tidur, bangun, tidur lagi. Mbah tetap jalan."
+      ],
+      "responses": [
+        {
+          "id": "kuat",
+          "text": "Mbah kuat sekali.",
+          "lines": [
+            "Rahasianya teh nasgitel, Le. Panas, legi, kenthel."
+          ]
+        },
+        {
+          "id": "tidur",
+          "text": "Mbah tidak mengantuk?",
+          "lines": [
+            "Wayangnya yang mengantuk. Mbah cuma menemani."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wiryo_semar",
+      "category": "daily",
+      "label": "Semar",
+      "cooldownDays": 5,
+      "lines": [
+        "Tokoh favorit Mbah itu Semar.",
+        "Badannya pendek, perutnya buncit, tapi dewa pun minta nasihat padanya."
+      ]
+    },
+    {
+      "id": "wiryo_gerobak",
+      "category": "angkringan",
+      "label": "gerobak & kelir",
+      "cooldownDays": 5,
+      "lines": [
+        "Gerobakmu ini seperti kelir, Le. Lampunya satu, semua orang kumpul di depannya.",
+        "Bedanya, di sini penontonnya ikut makan."
+      ]
+    },
+    {
+      "id": "wiryo_cucu",
+      "category": "daily",
+      "label": "cucu & wayang",
+      "cooldownDays": 5,
+      "lines": [
+        "Cucu Mbah lebih kenal tokoh gim daripada Arjuna.",
+        "Tidak apa-apa. Mbah bilang saja Arjuna itu karakter yang belum dibuka."
+      ],
+      "responses": [
+        {
+          "id": "pintar",
+          "text": "Pintar juga caranya, Mbah.",
+          "lines": [
+            "Dia sekarang hafal semua Pandawa. Katanya biar tamat."
+          ]
+        },
+        {
+          "id": "ajak",
+          "text": "Ajak nonton pentas, Mbah.",
+          "lines": [
+            "Sudah. Dia tidur di babak kedua, persis kakeknya."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wiryo_malam",
+      "category": "daily",
+      "label": "jam malam",
+      "cooldownDays": 5,
+      "conditions": {
+        "after": 1380
+      },
+      "lines": [
+        "Jam segini enaknya cerita, Le. Orang lebih jujur kalau sudah lewat tengah malam.",
+        "Mbah tidak tahu kenapa. Mungkin karena malu sudah tidur semua."
+      ]
+    },
+    {
+      "id": "wiryo_goro",
+      "category": "humor",
+      "label": "goro-goro",
+      "cooldownDays": 5,
+      "lines": [
+        "Bagian goro-goro itu paling Mbah suka. Punakawan keluar, semua penonton bangun.",
+        "Lucunya tidak boleh sama tiap malam. Kadang Mbah curi lelucon dari angkringan ini."
+      ]
+    },
+    {
+      "id": "wiryo_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Le, soal {lastTopic} kemarin itu, Mbah ceritakan ke penonton semalam.",
+        "Mereka tertawa. Mbah anggap kamu ikut pentas."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "id": "kevin",
+  "name": "Kevin",
+  "role": "Content creator",
+  "dialogues": [
+    {
+      "id": "daily_konten",
+      "label": "content",
+      "lines": [
+        "My video yesterday got thirteen views. Eleven were my own accounts.",
+        "But the algorithm is like the weather. Tomorrow it could blow up."
+      ]
+    },
+    {
+      "id": "daily_video_angkringan",
+      "label": "the angkringan video",
+      "lines": [
+        "Can I film a video here? Title: \"The Most Honest Angkringan in the Neighborhood\"."
+      ],
+      "responses": [
+        {
+          "id": "boleh",
+          "text": "Sure.",
+          "lines": [
+            "Great. If it gets lots of views, don't forget me."
+          ]
+        },
+        {
+          "id": "judul",
+          "text": "Keep the title simple.",
+          "lines": [
+            "Okay, \"An Ordinary Angkringan\". Nobody will watch it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_bianglala",
+      "label": "the Ferris wheel",
+      "lines": [
+        "The Ferris wheel spins a little faster when a new couple is on top.",
+        "The operator says no. But he's smiling about it."
+      ]
+    },
+    {
+      "id": "kon_kucing_mata",
+      "label": "spy cats",
+      "lines": [
+        "Those stray cats are spies for the stall next door.",
+        "They know our menu. Look, they always steal the bestsellers."
+      ],
+      "responses": [
+        {
+          "id": "lapar",
+          "text": "Maybe they're just hungry.",
+          "lines": [
+            "Hungry but picky? That's market research."
+          ]
+        },
+        {
+          "id": "kucing_kita",
+          "text": "We have a cat too.",
+          "lines": [
+            "Good. That's our double agent."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kevin_algoritma",
+      "label": "the algorithm",
+      "lines": [
+        "The algorithm knows I am at the angkringan. The ads I get now are tea ads.",
+        "This is no coincidence. This is surveillance that tastes sweet."
+      ],
+      "responses": [
+        {
+          "id": "kebetulan",
+          "text": "Just a coincidence.",
+          "lines": [
+            "Coincidence is just another name for the algorithm."
+          ]
+        },
+        {
+          "id": "teh",
+          "text": "Another tea?",
+          "lines": [
+            "See? You are part of the system too."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kevin_judul",
+      "label": "the video title",
+      "lines": [
+        "I am looking for a video title that makes people curious.",
+        "\"I Drank Tea Every Night for a Week, Here Is What Happened.\" Spoiler: lots of bathroom trips."
+      ]
+    },
+    {
+      "id": "kevin_lampu",
+      "label": "the ring light",
+      "lines": [
+        "My ring light broke. Now I film with a friend's phone torch.",
+        "It looks like a ghost-hunting video. My views went up."
+      ]
+    },
+    {
+      "id": "kevin_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Hey, you! I want to turn our chat about {lastTopic} into content.",
+        "Is that okay? I will hide your name."
+      ]
+    }
+  ]
+}

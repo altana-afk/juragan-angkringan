@@ -1,0 +1,121 @@
+{
+  "id": "ucok",
+  "name": "Bang Ucok",
+  "role": "Driver from Medan",
+  "dialogues": [
+    {
+      "id": "daily_lelah",
+      "label": "a long day",
+      "lines": [
+        "Today was so long. Sitting here feels like hitting pause.",
+        "Warm tea first, tomorrow can wait."
+      ]
+    },
+    {
+      "id": "ang_resep",
+      "label": "the secret recipe",
+      "lines": [
+        "What is the secret in your chili sauce? Just a hint."
+      ],
+      "responses": [
+        {
+          "id": "rahasia",
+          "text": "That is a secret.",
+          "lines": [
+            "Fine. I'll come every night until I guess it."
+          ]
+        },
+        {
+          "id": "cinta",
+          "text": "Made with feeling.",
+          "lines": [
+            "Well, I can't buy that at the market."
+          ]
+        },
+        {
+          "id": "cabai",
+          "text": "Chili, salt, patience.",
+          "lines": [
+            "I have the first two. It's the third one that's hard."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lok_stasiun",
+      "label": "the station",
+      "lines": [
+        "Just got off the train. An angkringan by the station feels like a welcome."
+      ]
+    },
+    {
+      "id": "cuaca_hujan",
+      "label": "the rain",
+      "lines": [
+        "Rain like this is best with something warm and the sound of drops on the tarp."
+      ]
+    },
+    {
+      "id": "acara_akhir_pekan",
+      "label": "the weekend",
+      "lines": [
+        "On a weekend like this, staying up late feels legal."
+      ]
+    },
+    {
+      "id": "ang_sepi",
+      "label": "slow night",
+      "lines": [
+        "Quiet tonight. That's fine, quiet nights are for talking."
+      ]
+    },
+    {
+      "id": "ucok_bika",
+      "label": "the bika ambon package",
+      "lines": [
+        "My mother sent bika ambon cake from Medan. Only half of it is left.",
+        "Not the courier's fault. I ate half of it at a red light."
+      ]
+    },
+    {
+      "id": "ucok_mangkal",
+      "label": "the waiting spot",
+      "lines": [
+        "My waiting spot outside the minimarket is packed. More drivers than shoppers.",
+        "So I moved my spot here. Closer to sweet tea."
+      ]
+    },
+    {
+      "id": "ucok_marga",
+      "label": "clan relatives",
+      "lines": [
+        "In Medan, if you meet someone from your clan, you are family right away.",
+        "Here I have not met anyone from my clan yet. So you can be my family."
+      ],
+      "responses": [
+        {
+          "id": "boleh",
+          "text": "Sure thing.",
+          "lines": [
+            "Great! So my tea gets the family discount, right?"
+          ]
+        },
+        {
+          "id": "marga",
+          "text": "What is your clan?",
+          "lines": [
+            "Long story. Let me order tea first, then I will tell you."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ucok_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Horas! Remember {lastTopic}?",
+        "I still laugh about it on the road."
+      ]
+    }
+  ]
+}

@@ -39,7 +39,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'gerobak_premium', name: tr('Gerobak Impian'), icon: '🛒', description: tr('Pasang gerobak premium.'), reward: 100_000, check: (s) => effectsOf(s).businessLevel >= 4, progress: (s) => ratio(effectsOf(s).businessLevel - 1, 3) },
   { id: 'tukang_upgrade', name: tr('Rajin Berbenah'), icon: '🔨', description: tr('Miliki 10 upgrade.'), reward: 50_000, check: (s) => s.upgrades.length >= 10, progress: (s) => ratio(s.upgrades.length, 10) },
   { id: 'borongan', name: tr('Siap Borongan'), icon: '📦', description: tr('Kirim 3 pesanan borongan dari event.'), reward: 40_000, check: (s) => s.stats.bulkDelivered >= 3, progress: (s) => ratio(s.stats.bulkDelivered, 3) },
-  { id: 'penabung', name: tr('Rajin Menabung'), icon: '🏦', description: tr('Tahan deposito sampai jatuh tempo.'), reward: 20_000, check: (s) => s.bank.depositsMatured >= 1 },
+  { id: 'penabung', name: tr('Rajin Menabung'), icon: '🏦', description: tr('Simpan deposito sampai waktunya habis.'), reward: 20_000, check: (s) => s.bank.depositsMatured >= 1 },
   { id: 'bebas_utang', name: tr('Bebas Utang'), icon: '🤝', description: tr('Lunasi sebuah pinjaman bank.'), reward: 20_000, check: (s) => s.bank.loansRepaid >= 1 },
   { id: 'sebulan', name: tr('Sebulan Berdiri'), icon: '📅', description: tr('Bertahan sampai Hari 30.'), reward: 60_000, check: (s) => s.calendar.day >= 30, progress: (s) => ratio(s.calendar.day, 30) },
   { id: 'anak_kampus', name: tr('Langganan Kampus'), icon: '🎓', description: tr('Layani 150 rombongan di lokasi Dekat Kampus.'), reward: 50_000, check: (s) => s.mapId === 'kampus' && s.stats.totalCustomers >= 150, progress: (s) => (s.mapId === 'kampus' ? ratio(s.stats.totalCustomers, 150) : 0) },

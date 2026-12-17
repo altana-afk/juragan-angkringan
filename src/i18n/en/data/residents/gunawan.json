@@ -1,0 +1,87 @@
+{
+  "id": "gunawan",
+  "name": "Pak Gunawan",
+  "role": "Hardware store owner",
+  "dialogues": [
+    {
+      "id": "daily_toko",
+      "label": "the hardware store",
+      "lines": [
+        "Cement went up again. Building a house now takes twice the saving.",
+        "I tell customers to build slowly, like pulling tea."
+      ]
+    },
+    {
+      "id": "kon_lumut",
+      "label": "the map on the wall",
+      "lines": [
+        "The moss on the guard post wall forms a map. I'm sure it's a treasure map.",
+        "The X is right under the neighborhood chief's guava tree."
+      ],
+      "responses": [
+        {
+          "id": "gali",
+          "text": "Going to dig?",
+          "lines": [
+            "Not yet. The chief naps under that tree."
+          ]
+        },
+        {
+          "id": "ragu",
+          "text": "Really?",
+          "lines": [
+            "The moss grew back exactly the same after it was painted. No coincidence."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gunawan_cat",
+      "label": "white paint",
+      "lines": [
+        "The best-selling paint in my shop is white. People say it is neutral.",
+        "But I know they just cannot pick a color."
+      ]
+    },
+    {
+      "id": "gunawan_tukang",
+      "label": "builders",
+      "lines": [
+        "Builders these days work fast. Fast to arrive, fast to leave.",
+        "It is the wall that takes forever."
+      ]
+    },
+    {
+      "id": "gunawan_atap",
+      "label": "the cart roof",
+      "lines": [
+        "If you put a corrugated roof on this cart, it would last much longer.",
+        "I have some in stock. Friend price."
+      ],
+      "responses": [
+        {
+          "id": "nanti",
+          "text": "I will think about it.",
+          "lines": [
+            "Do not take too long. Friend prices expire."
+          ]
+        },
+        {
+          "id": "cukup",
+          "text": "This roof is fine.",
+          "lines": [
+            "All right. But when it leaks, remember me."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gunawan_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Aha! I looked into {lastTopic}.",
+        "Turns out I was right. As usual."
+      ]
+    }
+  ]
+}

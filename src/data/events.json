@@ -19,7 +19,7 @@
       "id": "hajatan",
       "name": "Tetangga hajatan",
       "icon": "🎉",
-      "description": "Tetangga memesan borongan! Siapkan porsinya sebelum buka — dibayar lebih mahal.",
+      "description": "Tetangga memesan borongan! Siapkan porsinya sebelum buka. Harganya dibayar lebih mahal.",
       "effects": {
         "bulkOrder": {
           "min": 8,
@@ -77,7 +77,7 @@
       "id": "telur_murah",
       "name": "Telur murah di pasar",
       "icon": "🥚",
-      "description": "Peternak panen raya — harga telur turun hari ini.",
+      "description": "Peternak sedang panen besar, harga telur turun hari ini.",
       "effects": {
         "ingredientPrices": {
           "telur": 0.65
@@ -129,7 +129,7 @@
       "id": "food_vlogger",
       "name": "Food vlogger mampir",
       "icon": "📹",
-      "description": "Seorang food vlogger datang. Jika rata-rata kepuasan ≥ 70, popularitas naik; jika buruk, turun.",
+      "description": "Seorang food vlogger datang. Kalau rata-rata kepuasan 70 atau lebih, popularitas naik. Kalau buruk, popularitas turun.",
       "effects": {
         "review": {
           "threshold": 70,
@@ -145,7 +145,7 @@
       "id": "gajian",
       "name": "Tanggal gajian",
       "icon": "💰",
-      "description": "Orang-orang baru gajian — anggaran pelanggan lebih longgar.",
+      "description": "Orang-orang baru gajian, jadi pelanggan lebih royal.",
       "effects": {
         "budget": 1.25,
         "arrival": 1.1
@@ -229,7 +229,7 @@
       "id": "retribusi",
       "name": "Retribusi kebersihan",
       "icon": "🧾",
-      "description": "Petugas menarik retribusi tambahan untuk kebersihan acara malam ini (Rp20.000).",
+      "description": "Petugas menarik iuran kebersihan tambahan untuk acara malam ini (Rp20.000).",
       "effects": {
         "fee": 20000,
         "arrival": 1.05

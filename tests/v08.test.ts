@@ -166,7 +166,7 @@ describe('BANK', () => {
 
   it('pinjaman: plafon, bunga 1%/hari, cicil, lunas, potong otomatis saat jatuh tempo', () => {
     const s = prep();
-    expect(() => takeLoan(s, loanLimit(s) + 10_000, 7)).toThrow(/Plafon/);
+    expect(() => takeLoan(s, loanLimit(s) + 10_000, 7)).toThrow(/meminjam sampai/);
     takeLoan(s, 200_000, 7);
     expect(s.player.money).toBe(1_200_000);
     expect(() => takeLoan(s, 100_000, 7)).toThrow(/Lunasi/);

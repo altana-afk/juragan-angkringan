@@ -1,0 +1,128 @@
+{
+  "id": "sari",
+  "name": "Mbak Sari",
+  "role": "Staf kelurahan",
+  "gender": "f",
+  "look": "pekerja_2",
+  "personality": [
+    "suka bergosip"
+  ],
+  "about": "Staf kelurahan dan sumber kabar kampung. Tahu urusan semua orang.",
+  "dialogues": [
+    {
+      "id": "daily_antre_ktp",
+      "category": "daily",
+      "label": "antrean KTP",
+      "cooldownDays": 5,
+      "lines": [
+        "Hari ini antrean bikin KTP di kelurahan panjang sekali.",
+        "Ada bapak-bapak yang datang bawa bekal. Kelihatan sudah pengalaman."
+      ]
+    },
+    {
+      "id": "gos_kelurahan",
+      "category": "gossip",
+      "label": "kelurahan",
+      "cooldownDays": 4,
+      "lines": [
+        "Di kelurahan, printer kami cuma mau jalan kalau dielus dulu.",
+        "Saya sudah lapor. Jawabannya: \"dielus yang lebih sayang\"."
+      ]
+    },
+    {
+      "id": "gos_rt",
+      "category": "gossip",
+      "label": "Pak RT",
+      "cooldownDays": 4,
+      "lines": [
+        "Pak RT katanya mau beli kambing buat lomba. Lomba apa coba?",
+        "Saya tanya, dia cuma senyum. Mencurigakan."
+      ],
+      "responses": [
+        {
+          "id": "kambing",
+          "text": "Lomba kambing paling ganteng?",
+          "lines": [
+            "Kalau iya, kambingnya Pak RT pasti kalah. Kambingnya cemberut terus."
+          ]
+        },
+        {
+          "id": "tanya",
+          "text": "Nanti saya tanya langsung.",
+          "lines": [
+            "Jangan! Nanti ketahuan saya yang cerita."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gos_jemuran",
+      "category": "gossip",
+      "label": "jemuran",
+      "cooldownDays": 4,
+      "lines": [
+        "Jemuran Bu Tini hilang satu. Kaos kaki kiri.",
+        "Sudah tiga minggu warga cari. Ini misteri terbesar gang kita tahun ini."
+      ]
+    },
+    {
+      "id": "gos_arisan",
+      "category": "gossip",
+      "label": "arisan",
+      "cooldownDays": 4,
+      "lines": [
+        "Arisan kemarin heboh. Yang dapat malah orang yang baru ikut sekali.",
+        "Ibu-ibu langsung curiga. Padahal kocokannya pakai gelas bening."
+      ]
+    },
+    {
+      "id": "gos_surti",
+      "category": "gossip",
+      "label": "Bu Surti",
+      "cooldownDays": 4,
+      "lines": [
+        "Bu Surti itu sumber berita paling cepat di kampung. Lebih cepat dari internet.",
+        "Kemarin dia tahu saya potong rambut sebelum saya pulang dari tukang cukur."
+      ]
+    },
+    {
+      "id": "kon_genteng_surti",
+      "category": "conspiracy",
+      "label": "genteng Bu Surti",
+      "cooldownDays": 4,
+      "lines": [
+        "Kenapa Bu Surti tahu semua berita? Saya punya teori.",
+        "Ada antena kecil di gentengnya. Itu penangkap gosip."
+      ],
+      "responses": [
+        {
+          "id": "tv",
+          "text": "Antena TV, kali.",
+          "lines": [
+            "TV-nya rusak dari tahun lalu. Antenanya masih bergerak sendiri."
+          ]
+        },
+        {
+          "id": "jangan",
+          "text": "Jangan sampai dia dengar.",
+          "lines": [
+            "Terlambat. Pasti dia sudah tahu."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sari_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Eh, kamu! Soal {lastTopic} yang kemarin, ada kabar terbaru.",
+        "Tapi jangan bilang dari saya, ya."
+      ]
+    }
+  ]
+}

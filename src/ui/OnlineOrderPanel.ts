@@ -153,7 +153,7 @@ export function openOnlineOrderPanel(ctx: GameContext, ui: UIManager): ModalHand
           ],
         }),
         el('div', { className: 'source-cols', children: [list, table] }),
-        el('p', { className: 'source-note', text: tr('Cabang menyisakan 2 porsi atau 30% stok tiap menu untuk pembeli di tempat. Angka tabel = stok yang boleh dipakai.') }),
+        el('p', { className: 'source-note', text: tr('Cabang menyisakan 2 porsi atau 30% stok tiap menu untuk pembeli di tempat. Angka di tabel adalah stok yang boleh dipakai.') }),
       ],
     });
     return { node, chosen, options };
@@ -353,7 +353,7 @@ export function openDeliveryPanel(ctx: GameContext, ui: UIManager): ModalHandle 
       deliveryHeader(ctx, s),
       el('p', {
         className: 'guide-text',
-        text: tr('Pesanan online masuk saat berjualan dan memakai stok yang sama dengan pembeli di tempat. Pilih cara mengantar — bisa diganti setiap persiapan.'),
+        text: tr('Pesanan online masuk saat berjualan dan memakai stok yang sama dengan pembeli di tempat. Pilih cara mengantar. Pilihan ini bisa diganti setiap persiapan.'),
       }),
       locked ? el('p', { className: 'panel-note', text: tr('Cara mengantar hanya bisa diganti saat persiapan.') }) : null,
       ...DELIVERY_MODES.map((m) => {
@@ -564,7 +564,7 @@ function onlinePriceList(ctx: GameContext, s: Readonly<GameState>, rerender: () 
     el('div', { className: 'menu-head', children: [el('h3', { className: 'section-title', text: tr('Harga menu online') }), priceSearch.root, filter] }),
     el('p', {
       className: 'panel-note',
-      text: tr('Harga online bisa berbeda dari harga di tempat, misalnya untuk menutup komisi ojol. Harga lebih mahal dari wajar membuat pesanan online lebih jarang masuk.'),
+      text: tr('Harga online boleh berbeda dari harga di tempat, misalnya untuk menutup potongan ojol. Kalau harganya terlalu mahal, pesanan online lebih jarang masuk.'),
     }),
     grid,
   ];

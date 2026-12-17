@@ -138,7 +138,7 @@ export const SEASON_THEMES = [
       '--c-muted': '#b4a5af',
     },
     lightTint: 0xffc6e0,
-    world: { grade: { saturation: 0.4, brightness: 0.1 }, particles: 'petals', flicker: 0.85 },
+    world: { grade: { saturation: 0.4, brightness: 0.1 }, particles: 'petals', flicker: 0.1 },
     panelImage: 'season/festival_bunga/panel.jpg',
     panelVeil: 0.3,
   },

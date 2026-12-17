@@ -76,8 +76,8 @@ export function setPrice(draft: GameState, recipe: RecipeDef, price: number): nu
 
 /** Label singkat penilaian harga untuk UI. */
 export function priceVerdict(ratio: number): { label: string; tone: 'good' | 'warn' | 'bad' | 'neutral' } {
-  if (ratio < 0.85) return { label: tr('Murah — laris, margin tipis'), tone: 'warn' };
+  if (ratio < 0.85) return { label: tr('Murah: laris, untung tipis'), tone: 'warn' };
   if (ratio <= 1.05) return { label: tr('Wajar'), tone: 'good' };
-  if (ratio <= 1.3) return { label: tr('Agak mahal — peminat turun'), tone: 'warn' };
-  return { label: tr('Kemahalan — pelanggan kecewa'), tone: 'bad' };
+  if (ratio <= 1.3) return { label: tr('Agak mahal: pembeli berkurang'), tone: 'warn' };
+  return { label: tr('Kemahalan: pelanggan kecewa'), tone: 'bad' };
 }

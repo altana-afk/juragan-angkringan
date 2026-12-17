@@ -23,6 +23,7 @@ Dibuat otomatis oleh `npm run assets:pack`. Jangan disunting tangan; ubah metada
 | named | characters | 32×56 | 72 | 16, 55 | 36 | 24 | cozy-night | Pelanggan bernama (Kabar Kampung) dan kenalan tantangan. | `src/assets/art/characters/named.png` |
 | player | characters | 32×56 | 50 | 16, 55 | 20 | 2 | cozy-night | Penjual (player). Arah sw/nw = cermin se/ne. | `src/assets/art/characters/player.png` |
 | icons | fx | 64×48 | 40 | per sprite | 0 | 40 | cozy-night | Ikon menu di gelembung pesanan (item_*), ikon emosi (emote_*), gelembung bicara, asap, kursor ubin. | `src/assets/art/fx/icons.png` |
+| icons_lucky | fx | 36×36 | 2 | per sprite | 0 | 2 | cozy-night | Ikon gelembung pesanan untuk resep hadiah khas Lucky Box. | `src/assets/art/fx/icons_lucky.png` |
 | production_farm | mpworld | 236×131 | 8 | per sprite | 0 | 8 | cozy-night | Bangunan produksi Multiplayer (farm) + rangka konstruksi per ukuran plot. | `src/assets/art/mpworld/production_farm.png` |
 | production_industry | mpworld | 180×150 | 14 | per sprite | 0 | 14 | cozy-night | Bangunan produksi Multiplayer (industry) + rangka konstruksi per ukuran plot. | `src/assets/art/mpworld/production_industry.png` |
 | production_livestock | mpworld | 176×137 | 4 | per sprite | 0 | 4 | cozy-night | Bangunan produksi Multiplayer (livestock) + rangka konstruksi per ukuran plot. | `src/assets/art/mpworld/production_livestock.png` |
@@ -31,7 +32,9 @@ Dibuat otomatis oleh `npm run assets:pack`. Jangan disunting tangan; ubah metada
 | bench | props | 81×68 | 8 | per sprite | 0 | 8 | cozy-night | Bangku panjang (x / y), kayu & premium berbantal. Dudukan setinggi 7,8 px dunia. Premium: sandaran di sisi jauh (bawaan) atau sisi dekat kamera (_s / _e + _front di depan pelanggan). | `src/assets/art/props/bench.png` |
 | billboards | props | 166×206 | 16 | per sprite | 0 | 16 | cozy-night | Billboard iklan: kecil, besar, lebar, digital, iklan dinding (tembok/tempel), dua arah. Metadata adSurface = area iklan. | `src/assets/art/props/billboards.png` |
 | canopy | props | 176×126 | 2 | per sprite | 0 | 2 | cozy-night | Tenda terpal & tenda lampu warna-warni (lampu_dekorasi). | `src/assets/art/props/canopy.png` |
+| canopy_lucky | props | 176×126 | 2 | per sprite | 0 | 2 | cozy-night | Tenda kosmetik hadiah khas Lucky Box (batik, senja). | `src/assets/art/props/canopy_lucky.png` |
 | cart | props | 112×159 | 4 | per sprite | 0 | 4 | cozy-night | Gerobak angkringan 4 tingkat (upgrade gerobak). Alas 32x14 unit. | `src/assets/art/props/cart.png` |
+| cart_lucky | props | 112×159 | 2 | per sprite | 0 | 2 | cozy-night | Gerobak kosmetik hadiah khas Lucky Box (lurik, keraton). Alas 32x14 unit, sama dengan props/cart. | `src/assets/art/props/cart_lucky.png` |
 | decor | props | 140×124 | 10 | per sprite | 0 | 10 | cozy-night | Dekorasi khas lokasi (kampus, pasar, stasiun, pasar malam, RSJ, Mabes, stadion). | `src/assets/art/props/decor.png` |
 | low_table | props | 52×37 | 1 | per sprite | 0 | 1 | cozy-night | Meja lesehan dengan gelas & piring. | `src/assets/art/props/low_table.png` |
 | mat | props | 110×56 | 1 | per sprite | 0 | 1 | cozy-night | Tikar lesehan lurik. | `src/assets/art/props/mat.png` |

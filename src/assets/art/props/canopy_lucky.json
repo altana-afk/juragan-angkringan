@@ -1,0 +1,127 @@
+{
+ "name": "canopy_lucky",
+ "group": "props",
+ "frameWidth": 176,
+ "frameHeight": 126,
+ "columns": 2,
+ "density": 2,
+ "frames": [
+  "batik",
+  "senja"
+ ],
+ "usage": "Tenda kosmetik hadiah khas Lucky Box (batik, senja).",
+ "anchors": {
+  "batik": [
+   70,
+   110
+  ],
+  "senja": [
+   70,
+   110
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_canopy_batik": "batik",
+  "obj_canopy_senja": "senja"
+ },
+ "spriteMeta": {
+  "obj_canopy_batik": {
+   "lights": [
+    {
+     "x": 6,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#e9c25a",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 20,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#e9c25a",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 34,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#e9c25a",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 48,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#e9c25a",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    }
+   ]
+  },
+  "obj_canopy_senja": {
+   "lights": [
+    {
+     "x": 6,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#ffe9bf",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 20,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#e9c25a",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 34,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#ffe9bf",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    },
+    {
+     "x": 48,
+     "y": 34,
+     "z": 38,
+     "radius": 46,
+     "color": "#e9c25a",
+     "intensity": 0.55,
+     "flicker": 0.12,
+     "glow": true,
+     "glowScale": 0.35
+    }
+   ]
+  }
+ },
+ "exportHash": "efa16c655bf0c8d4"
+}

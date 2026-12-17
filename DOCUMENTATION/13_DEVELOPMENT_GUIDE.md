@@ -154,7 +154,7 @@ File: `src/systems/SaveSystem.ts`.
 2. Terjemahan `src/i18n/en/data/customers.json`.
 3. Tampilan: pelanggan digambar dari palet (`paintCustomers` di `src/graphics/art/customers.ts`) — warna baru tidak butuh gambar baru. Bentuk tubuh baru butuh art (E).
 4. Event dapat memengaruhi jenis lewat `typeWeights` (`events.json`).
-5. Warga bernama (cerita): `namedCustomers.json`; warga obrolan: `npcResidents.json`.
+5. Warga bernama (cerita): `namedCustomers.json`; warga obrolan: satu file per warga di `src/data/residents/` (panduan di `src/data/residents/README.md`).
 
 ## K. Mengubah perilaku pelanggan
 

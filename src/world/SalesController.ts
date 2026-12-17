@@ -28,9 +28,11 @@ import { ChallengeLayer } from './ChallengeLayer';
 import { LifeLayer } from './LifeLayer';
 import { canChatState, fillLines, hasNewTopic, pickDialogue, residentFor, type NpcContext } from '../systems/NpcSocialSystem';
 import { dialogueDef, type ResidentDef } from '../data/npc';
+import { ownedGuestIds } from '../config/luckyExclusives';
 import { getCalendarDate } from '../utils/calendar';
 import { locationById } from '../data/locations';
 import { getArtInfo, hasArt } from '../graphics/TextureFactory';
+import { hasResidentArt, residentArtKey } from '../graphics/residentArt';
 import { cookStyle, type CookStyle } from '../systems/life/VendorBrain';
 import { totalEffects } from '../systems/UpgradeSystem';
 import { closeChallenge, isChallengeOpen, openChallenge, type ChallengeResult } from '../ui/ChallengePanel';
@@ -90,6 +92,10 @@ export class SalesController {
       mark: (group) => this.talkMark(group),
       onTap: (group) => this.talk(group),
       label: (group) => (group.named ? group.plan.name : (this.residentOf(group)?.name ?? null)),
+      residentArt: (group) => {
+        const id = this.residentOf(group)?.id;
+        return id && hasResidentArt(id) ? id : null;
+      },
     }, () => this.ctx.store.get().upgrades);
     this.riders = new RiderLayer(scene, map);
     const state0 = ctx.store.get();
@@ -212,7 +218,7 @@ export class SalesController {
       for (const e of events) {
         this.lifeEvent(e);
         if (e.type === 'named-arrive') this.namedArrived(e.visit);
-        if (e.type === 'closed') this.ctx.notify(tr('Sudah jam tutup — pelanggan terakhir sedang dilayani.'), 'info');
+        if (e.type === 'closed') this.ctx.notify(tr('Sudah jam tutup. Pelanggan terakhir sedang dilayani.'), 'info');
         if (e.type === 'ended') this.end();
       }
     }
@@ -264,7 +270,8 @@ export class SalesController {
   private residentOf(group: Group): ResidentDef | null {
     if (group.named) return null;
     if (!this.residentCache.has(group.id)) {
-      this.residentCache.set(group.id, residentFor(group.plan.typeId, group.plan.paletteIndex, this.ctx.store.get().calendar.day, group.id));
+      const guests = ownedGuestIds(this.ctx.premium.collection);
+      this.residentCache.set(group.id, residentFor(group.plan.typeId, group.plan.paletteIndex, this.ctx.store.get().calendar.day, group.id, guests));
     }
     return this.residentCache.get(group.id) ?? null;
   }
@@ -313,8 +320,8 @@ export class SalesController {
   }
 
   /** Potret warga dari frame sprite-nya (tampilan sama dengan di dunia). */
-  private residentPortrait(group: Group): string {
-    const key = `cust_${group.plan.typeId}_${group.plan.paletteIndex}_0`;
+  private residentPortrait(group: Group, resident: ResidentDef): string {
+    const key = hasResidentArt(resident.id) ? residentArtKey(resident.id) : `cust_${group.plan.typeId}_${group.plan.paletteIndex}_0`;
     if (!hasArt(key)) return '';
     const info = getArtInfo(key);
     try {
@@ -340,7 +347,7 @@ export class SalesController {
     this.residentMarks.delete(group.id);
     getAudio(this.scene)?.play('click');
     openDialogue(this.ui, {
-      speaker: { name: resident.name, portrait: this.residentPortrait(group), tag: resident.role },
+      speaker: { name: resident.name, portrait: this.residentPortrait(group, resident), tag: resident.role },
       tagTone: 'neutral',
       lines: fillLines(entry.lines, vars),
       choices: entry.responses?.map((r) => r.text),

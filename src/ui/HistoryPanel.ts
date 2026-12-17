@@ -167,7 +167,7 @@ export function renderHistory(ctx: GameContext, ui: UIManager): HTMLElement {
       tiles,
       chart,
       axis,
-      el('div', { className: 'history-legend', text: tr('Batang = pendapatan · merah = hari rugi · {0} batang/baris untuk detail', { 0: wide() ? tr('klik') : tr('ketuk') }) }),
+      el('div', { className: 'history-legend', text: tr('Tinggi batang menunjukkan pendapatan, batang merah berarti hari rugi. {0} batang atau baris untuk melihat detail.', { 0: wide() ? tr('klik') : tr('ketuk') }) }),
       list,
       el('p', { className: 'history-note', text: tr('Riwayat {HISTORY_LIMIT} hari terakhir', { HISTORY_LIMIT }) }),
     ];
@@ -407,7 +407,7 @@ function dayBody(ctx: GameContext, h: HistoryEntry, wide: boolean): HTMLElement 
                 className: 'history-branch-money',
                 children: [
                   el('span', { text: tr('Pendapatan {revenue}', { revenue: formatRupiah(b.revenue) }) }),
-                  b.shrink ? el('span', { text: tr('Selisih kas −{shrink}', { shrink: formatRupiah(b.shrink) }) }) : null,
+                  b.shrink ? el('span', { text: tr('Uang hilang −{shrink}', { shrink: formatRupiah(b.shrink) }) }) : null,
                   el('span', { text: tr('Operasional −{operational}', { operational: formatRupiah(b.operational) }) }),
                   b.wage ? el('span', { text: tr('Gaji{0} −{wage}', { 0: b.staffName ? tr(' {staffName}', { staffName: b.staffName }) : '', wage: formatRupiah(b.wage) }) }) : null,
                 ].filter((n): n is HTMLElement => n !== null),

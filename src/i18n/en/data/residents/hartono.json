@@ -1,0 +1,79 @@
+{
+  "id": "hartono",
+  "name": "Pak Hartono",
+  "role": "Bank clerk",
+  "dialogues": [
+    {
+      "id": "daily_lembur",
+      "label": "overtime",
+      "lines": [
+        "Overtime again. My boss said \"just a moment\".",
+        "My boss's moment is three hours. Bosses' clocks run differently from ours."
+      ]
+    },
+    {
+      "id": "daily_gajian",
+      "label": "payday",
+      "lines": [
+        "Just got paid. Two satay sticks tonight, to feel rich.",
+        "Back to nasi kucing tomorrow."
+      ]
+    },
+    {
+      "id": "daily_uang_buku",
+      "label": "book money",
+      "lines": [
+        "My kid asked for money to buy school books.",
+        "Thin books, thick prices."
+      ]
+    },
+    {
+      "id": "ang_harga",
+      "label": "prices",
+      "lines": [
+        "Your prices still make sense. Don't raise them too fast, okay?",
+        "An angkringan is where everyone sits at the same level."
+      ]
+    },
+    {
+      "id": "lok_mabes",
+      "label": "near the HQ",
+      "lines": [
+        "Feels safe here. Someone patrols every five minutes.",
+        "Makes me nervous eating fritters though. Feels like I'm being watched."
+      ]
+    },
+    {
+      "id": "cuaca_panas",
+      "label": "the heat",
+      "lines": [
+        "Today's heat made the asphalt look wavy.",
+        "The iced tea here feels like a prize."
+      ]
+    },
+    {
+      "id": "hartono_nasabah",
+      "label": "the bank queue",
+      "lines": [
+        "Today the queue went out the door. Everyone wanted their passbook printed.",
+        "It says the same as last month. I know, I printed it."
+      ]
+    },
+    {
+      "id": "hartono_macet",
+      "label": "the traffic jam",
+      "lines": [
+        "The road home was jammed again. One hour for a distance I could walk.",
+        "Tomorrow I will just walk. But tomorrow I will surely say this again."
+      ]
+    },
+    {
+      "id": "hartono_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Evening. That {lastTopic} thing, I kept thinking about it at the office.",
+        "Instead of working. Your fault."
+      ]
+    }
+  ]
+}

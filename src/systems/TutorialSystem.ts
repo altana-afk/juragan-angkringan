@@ -117,7 +117,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     stage: 'menu',
     title: tr('Pilih menu & porsi'),
     instruction: () => tr('Tekan "+ Tambah" pada satu menu, misalnya Nasi Goreng atau Es Teh, lalu atur jumlah porsinya dengan tombol − / +.'),
-    detail: () => tr('Kartu menu menunjukkan perkiraan modal per porsi dan untungnya. Mulailah dengan 5–10 porsi per menu.'),
+    detail: () => tr('Kartu menu menulis biaya bahan per porsi dan perkiraan untungnya. Mulai saja dengan 5–10 porsi per menu.'),
     target: ['.sheet-kitchen .recipe-grid', '[data-tut="action-kitchen"]'],
     done: (p) => planOrders(p).length > 0,
     trigger: 'kitchen:plan',
@@ -130,9 +130,9 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     instruction: (p) => {
       const orders = planOrders(p);
       const portions = orders.reduce((s, o) => s + o.portions, 0);
-      return tr('Lihat Daftar persiapan: setiap chip bahan menulis "butuh/ada". Makin banyak porsi, makin banyak bahan dan modal. Rencanamu sekarang {portions} porsi.', { portions });
+      return tr('Lihat Daftar persiapan. Setiap bahan menulis jumlah yang dibutuhkan dan yang ada. Rencanamu sekarang {portions} porsi.', { portions });
     },
-    detail: () => tr('Chip merah berarti bahan belum cukup. Ringkasan di bawah menghitung total porsi, modal, dan potensi penjualan.'),
+    detail: () => tr('Bahan berwarna merah berarti belum cukup. Di bagian bawah ada total porsi, biaya, dan perkiraan hasil jual.'),
     target: ['.sheet-kitchen .plan-list', '.sheet-kitchen .panel-footer'],
     trigger: 'ack',
     skip: (p) => !prep(p) || hasProducts(p.state),
@@ -157,10 +157,10 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     instruction: (p) =>
       planOrders(p).length
         ? planShortages(p).length
-          ? tr('Tambahkan kemasan bahan yang masih kurang (lihat daftar di bawah), periksa total harga, lalu tekan Beli.')
+          ? tr('Masukkan bahan yang masih kurang ke keranjang (daftarnya di bawah), lalu tekan Beli.')
           : tr('Bahan sudah cukup untuk daftar persiapanmu. Tekan Beli jika keranjang masih berisi, atau tutup toko.')
         : tr('Daftar persiapan kosong (mungkin game dimuat ulang). Beli bahan menu awal: beras, telur, minyak, teh, gula, air minum, es batu.'),
-    detail: (p) => tr('Harga bahan berubah setiap hari. Kas kamu sekarang {money}; jangan habiskan semuanya untuk satu menu.', { money: formatRupiah(p.state.player.money) }),
+    detail: (p) => tr('Harga bahan berubah setiap hari. Uang kasmu sekarang {money}. Jangan habiskan semuanya untuk satu menu.',{ money: formatRupiah(p.state.player.money) }),
     target: ['.sheet-shop', '[data-tut="action-shop"]'],
     done: (p) => (planOrders(p).length ? planShortages(p).length === 0 && hasIngredients(p.state) : hasIngredients(p.state) && p.state.stats.totalPurchases > 0),
     trigger: 'state:beli-bahan',
@@ -204,7 +204,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'sell.talk',
     stage: 'jualan',
     title: tr('Interaksi pelanggan'),
-    instruction: () => tr('Gelembung "…" di atas pelanggan berarti ia ingin mengobrol. Ketuk untuk mendengar kabar kampung; waktu berhenti selama mengobrol.'),
+    instruction: () => tr('Gelembung "…" di atas pelanggan berarti dia ingin mengobrol. Ketuk untuk mendengar kabar kampung. Waktu berhenti selama kalian mengobrol.'),
     detail: () => tr('Pelanggan bernama yang sering dilayani dengan baik makin dekat denganmu dan membuka cerita.'),
     target: ['.stock-board'],
     trigger: 'ack',
@@ -215,7 +215,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     stage: 'jualan',
     title: tr('Pendapatan'),
     instruction: () => tr('Setiap pesanan dibayar langsung: angka Kas di kiri atas bertambah. Kamu bisa mempercepat waktu dengan 2× atau 3×.'),
-    detail: () => tr('Pendapatan = harga jual × porsi terjual. Modal bahan sudah keluar saat belanja, jadi untung baru terlihat di laporan malam nanti.'),
+    detail: () => tr('Uang bahan sudah keluar saat belanja. Jadi untung atau rugi baru terlihat di laporan setelah tutup.'),
     target: ['.hud-money', '.speed-group'],
     trigger: 'ack',
     skip: (p) => p.state.phase !== 'berjualan',
@@ -246,7 +246,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: tr('Modal & pengeluaran'),
     instruction: (p) => {
       const r = p.state.lastReport;
-      return tr('Biaya bahan baku {ingredients} adalah modal belanjamu hari ini. Pengeluaran lain: sewa/operasional {operational} dan promosi {promo}.', {
+      return tr('Hari ini kamu belanja bahan {ingredients}. Biaya lain: sewa tempat {operational} dan promosi {promo}.', {
         ingredients: formatRupiah(r?.ingredientCost ?? 0),
         operational: formatRupiah(r?.operationalCost ?? 0),
         promo: formatRupiah(r?.promotionCost ?? 0),
@@ -264,10 +264,10 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     instruction: (p) => {
       const net = p.state.lastReport?.netProfit ?? 0;
       return net >= 0
-        ? tr('Keuntungan bersih {net}: pendapatan dikurangi semua biaya hari ini. Angka inilah yang menambah kas usahamu.', { net: formatRupiah(net) })
-        : tr('Hari ini rugi {net}. Wajar di hari pertama karena modal bahan dibeli sekaligus; sisa bahan masih bisa dipakai besok.', { net: formatRupiah(-net) });
+        ? tr('Untung bersih hari ini {net}. Ini uang jualan dikurangi semua biaya, dan angka inilah yang menambah kasmu.',{ net: formatRupiah(net) })
+        : tr('Hari ini rugi {net}. Ini wajar di hari pertama, karena bahan dibeli sekaligus. Sisa bahan masih bisa dipakai besok.',{ net: formatRupiah(-net) });
     },
-    detail: () => tr('Laba kotor (penjualan − modal produk yang terjual) menunjukkan apakah harga jualmu sudah menutup modal.'),
+    detail: () => tr('Laba kotor menunjukkan apakah harga jualmu sudah lebih tinggi dari biaya bahannya.'),
     target: ['[data-tut="rep-net"]', '.sheet-report .report-hero'],
     trigger: 'ack',
     skip: (p) => p.state.phase !== 'evaluasi',
@@ -282,7 +282,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
       const left = r ? r.leftovers.reduce((s, [, n]) => s + n, 0) : 0;
       return tr('{customers} rombongan datang. Menu terlaris terjual {sold} porsi dan {left} porsi tersisa di papan.', { customers: r?.customers ?? 0, sold, left });
     },
-    detail: () => tr('Sisa stok bisa dijual besok kalau belum basi. "Habis dicari" berarti kamu kehilangan pembeli: masak lebih banyak menu itu.'),
+    detail: () => tr('Sisa stok bisa dijual besok kalau belum basi. Kalau ada menu "Habis dicari", besok masak lebih banyak menu itu.'),
     target: ['[data-tut="rep-customers"]'],
     trigger: 'ack',
     skip: (p) => p.state.phase !== 'evaluasi',
@@ -291,7 +291,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'report.factors',
     stage: 'laporan',
     title: tr('Faktor penjualan'),
-    instruction: () => tr('Hasil penjualan dipengaruhi popularitas, cuaca, lokasi, hari (akhir pekan lebih ramai), harga jual, dan cukup tidaknya stok.'),
+    instruction: () => tr('Ramai atau sepinya pembeli bergantung pada popularitas, cuaca, lokasi, hari, harga, dan stok. Akhir pekan biasanya lebih ramai.'),
     detail: () => tr('Pelanggan yang puas menaikkan popularitas; popularitas membuat lebih banyak rombongan datang besok.'),
     target: ['[data-tut="rep-popularity"]', '.sheet-report .report-hero'],
     trigger: 'ack',
@@ -332,8 +332,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'biz.upgradeInfo',
     stage: 'usaha',
     title: tr('Jenis upgrade'),
-    instruction: () => tr('Upgrade dibeli sekali dan berlaku seterusnya: gerobak (kapasitas & level usaha), peralatan (masak lebih banyak, stok awet), tempat (kursi, kenyamanan), dan lingkungan.'),
-    detail: (p) => tr('Setiap kartu menulis biaya dan efeknya. Upgrade termurah bisa dicoba kalau kas cukup (kas sekarang {money}); tidak wajib membeli sekarang.', { money: formatRupiah(p.state.player.money) }),
+    instruction: () => tr('Upgrade cukup dibeli sekali dan berlaku selamanya. Ada upgrade gerobak, peralatan masak, tempat duduk, dan lingkungan.'),
+    detail: (p) => tr('Setiap kartu menulis harga dan gunanya. Kasmu sekarang {money}. Tidak wajib membeli sekarang.',{ money: formatRupiah(p.state.player.money) }),
     target: ['.sheet-upgrade'],
     trigger: 'ack',
     wait: waitPrep,
@@ -352,8 +352,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'biz.promoInfo',
     stage: 'usaha',
     title: tr('Cara kerja promosi'),
-    instruction: () => tr('Promosi berlaku satu hari: membayar sekali untuk menambah peluang rombongan datang dan menarik pelanggan baru.'),
-    detail: () => tr('Promosi baru untung kalau stokmu cukup untuk tambahan pembeli. Panel ini memperkirakan jumlah rombongan hari ini.'),
+    instruction: () => tr('Promosi hanya berlaku satu hari. Kamu bayar sekali, lalu lebih banyak pembeli datang hari itu.'),
+    detail: () => tr('Pastikan stokmu cukup untuk pembeli tambahan. Kalau stok kurang, uang promosi terbuang.'),
     target: ['.sheet-promo'],
     trigger: 'ack',
     wait: waitPrep,
@@ -374,8 +374,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     stage: 'bank',
     title: tr('Deposito'),
     instruction: () =>
-      tr('Deposito: setor minimal {min} untuk 1, 2, atau 4 minggu. Bunga {rate}% per hari masuk ke saldo deposito, dan saat jatuh tempo ada bonus.', { min: formatRupiah(BANK_RULES.minDeposit), rate: BANK_RULES.depositDailyRate * 100 }),
-    detail: () => tr('Kamu boleh mencairkan kapan saja (pokok + bunga, tanpa bonus jatuh tempo). Jangan mendepositokan uang yang besok dibutuhkan untuk belanja.'),
+      tr('Deposito: simpan uang minimal {min} selama 1, 2, atau 4 minggu. Uangmu bertambah {rate}% setiap hari, dan ada bonus kalau disimpan sampai waktunya selesai.',{ min: formatRupiah(BANK_RULES.minDeposit), rate: BANK_RULES.depositDailyRate * 100 }),
+    detail: () => tr('Uangnya boleh diambil kapan saja, tapi bonusnya hilang. Jangan simpan uang yang besok kamu perlukan untuk belanja.'),
     target: ['[data-tut="bank-deposit"]'],
     trigger: 'ack',
     wait: waitPrep,
@@ -384,8 +384,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'bank.loan',
     stage: 'bank',
     title: tr('Pinjaman'),
-    instruction: (p) => tr('Pinjaman: plafonmu sekarang {limit}. Bunganya {rate}% per hari dari sisa pokok. Saat jatuh tempo, sisa utang dipotong otomatis dari kas.', { limit: formatRupiah(loanLimit(p.state)), rate: BANK_RULES.loanDailyRate * 100 }),
-    detail: () => tr('Pinjaman adalah kewajiban, bukan pendapatan. Pinjam hanya untuk sesuatu yang menghasilkan lebih dari bunganya. Kas minus 3 hari berturut-turut = bangkrut.'),
+    instruction: (p) => tr('Pinjaman: kamu bisa meminjam sampai {limit}. Bunganya {rate}% per hari dari sisa utang. Saat waktunya habis, sisa utang dipotong langsung dari kas.',{ limit: formatRupiah(loanLimit(p.state)), rate: BANK_RULES.loanDailyRate * 100 }),
+    detail: () => tr('Pinjaman harus dikembalikan. Pinjam hanya untuk hal yang menghasilkan lebih dari bunganya. Kalau kas minus 3 hari berturut-turut, kamu bangkrut.'),
     target: ['[data-tut="bank-loan"]'],
     trigger: 'ack',
     wait: waitPrep,
@@ -405,8 +405,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'online.info',
     stage: 'online',
     title: tr('Cara kerja pesanan online'),
-    instruction: (p) => tr('Pilih cara antar: kurir sendiri (gaji harian, ongkir masuk kas) atau ojol (komisi per pesanan). Saat berjualan, pesanan masuk lewat tombol Pesanan; batasnya {limit} pesanan per hari.', { limit: dailyLimit(p.state) }),
-    detail: () => tr('Setiap pesanan menunjukkan menu, jumlah porsi, dan nilainya. Terima jika stok cukup; stoknya sama dengan pembeli di tempat. Pesanan selesai setelah diantar, lalu uangnya masuk kas.'),
+    instruction: (p) => tr('Pilih cara antar: kurir sendiri (digaji harian, ongkir untukmu) atau ojol (dipotong komisi tiap pesanan). Saat berjualan, pesanan masuk lewat tombol Pesanan. Paling banyak {limit} pesanan sehari.',{ limit: dailyLimit(p.state) }),
+    detail: () => tr('Terima pesanan kalau stokmu cukup. Stok ini sama dengan stok untuk pembeli di tempat. Uangnya masuk kas setelah pesanan diantar.'),
     target: ['.sheet-online'],
     trigger: 'ack',
     wait: waitPrep,
@@ -426,8 +426,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'branch.info',
     stage: 'cabang',
     title: tr('Membuka cabang'),
-    instruction: () => tr('Cabang adalah angkringan kedua yang berjualan sendiri dijaga karyawan. Cabang pertama butuh level usaha 2, popularitas 40, dan modal Rp1,5 jt.'),
-    detail: () => tr('Bedanya dengan angkringan utama: kamu tidak melayani langsung. Kirim produk matang dari toko utama saat persiapan; hasil jualan dikurangi sewa & gaji masuk kas setiap tutup. Buka cabang saat modal sudah longgar.'),
+    instruction: () => tr('Cabang adalah angkringan kedua yang dijaga karyawan. Syarat cabang pertama: level usaha 2, popularitas 40, dan uang Rp1,5 jt.'),
+    detail: () => tr('Di cabang kamu tidak melayani sendiri. Kirim makanan matang dari angkringan utama saat persiapan. Setiap tutup, hasil jualan dikurangi sewa dan gaji masuk ke kas.'),
     target: ['.sheet-branch'],
     trigger: 'ack',
     wait: waitPrep,

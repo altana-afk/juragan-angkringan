@@ -759,6 +759,56 @@
         "color": "#c9532e",
         "accent": "#6d9440"
       }
+    },
+    {
+      "id": "wedang_uwuh",
+      "name": "Wedang uwuh",
+      "category": "minuman",
+      "salePrice": 8000,
+      "ingredients": {
+        "jahe": 1,
+        "gula": 1,
+        "air_minum": 1
+      },
+      "unlock": {
+        "type": "lucky"
+      },
+      "shelfLifeDays": 0,
+      "tags": [
+        "hangat"
+      ],
+      "icon": {
+        "shape": "cup",
+        "color": "#a8322a",
+        "accent": "#e0a24a"
+      }
+    },
+    {
+      "id": "bakmi_jawa",
+      "name": "Bakmi Jawa",
+      "category": "makanan",
+      "salePrice": 16000,
+      "ingredients": {
+        "mi_instan": 1,
+        "telur": 1,
+        "ayam": 1,
+        "bawang": 1,
+        "kecap": 1,
+        "arang": 1
+      },
+      "unlock": {
+        "type": "lucky"
+      },
+      "shelfLifeDays": 0,
+      "tags": [
+        "mengenyangkan",
+        "hangat"
+      ],
+      "icon": {
+        "shape": "bowl",
+        "color": "#c9893a",
+        "accent": "#7a4a22"
+      }
     }
   ]
 }

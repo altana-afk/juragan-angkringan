@@ -5,6 +5,7 @@ import * as Phaser from 'phaser';
 import { BUBBLE_KEY, customerTextureKey, emoteKey, productIconKey } from '../graphics/art/customers';
 import { addArtImage, addArtSprite, setArt } from '../graphics/TextureFactory';
 import { CharacterAnimator, characterPrefix } from './CharacterAnimator';
+import { residentArtKey, residentArtPrefix } from '../graphics/residentArt';
 import { facingFromDelta, type Facing } from './facing';
 import { cartCenter, seatFacing } from './seating';
 import { tileToWorld } from '../iso/IsoMath';
@@ -49,6 +50,8 @@ export interface TalkHooks {
   onTap(group: Group): void;
   /** Nama di bawah kaki (pelanggan bernama: selalu; warga acak: hanya saat gelembung tampil). */
   label?(group: Group): string | null;
+  /** Id warga yang punya gambar sendiri bila pemimpin rombongan ini adalah warga itu (null = tampilan pelanggan biasa). */
+  residentArt?(group: Group): string | null;
 }
 
 interface TalkView {
@@ -232,9 +235,11 @@ export class CustomerLayer {
   private syncMember(group: Group, m: Member): void {
     let view = this.members.get(m.id);
     if (!view) {
-      const key = customerTextureKey(group.plan.typeId, group.plan.paletteIndex, 0);
+      // Pemimpin rombongan yang adalah warga bergambar sendiri memakai gambar warga itu.
+      const art = m.index === 0 ? (this.talkHooks?.residentArt?.(group) ?? null) : null;
+      const key = art ? residentArtKey(art) : customerTextureKey(group.plan.typeId, group.plan.paletteIndex, 0);
       const sprite = addArtSprite(this.scene, 0, 0, key);
-      const prefix = characterPrefix(this.scene.anims, group.plan.typeId, group.plan.paletteIndex);
+      const prefix = art ? residentArtPrefix(art) : characterPrefix(this.scene.anims, group.plan.typeId, group.plan.paletteIndex);
       const animator = prefix ? new CharacterAnimator(sprite, prefix, m.index + group.id) : null;
       view = { sprite, typeId: group.plan.typeId, palette: group.plan.paletteIndex, frame: -1, animator, lastX: m.x, lastY: m.y, skin: -1, shown: false };
       this.members.set(m.id, view);

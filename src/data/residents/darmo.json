@@ -1,0 +1,140 @@
+{
+  "id": "darmo",
+  "name": "Pak Darmo",
+  "role": "Pensiunan pegawai kecamatan",
+  "gender": "m",
+  "look": "tetap_0",
+  "personality": [
+    "suka berfilsafat",
+    "bijak"
+  ],
+  "about": "Pensiunan pegawai kecamatan. Pelanggan lama sejak zaman Mbah Kardi.",
+  "dialogues": [
+    {
+      "id": "daily_pensiun",
+      "category": "daily",
+      "label": "masa pensiun",
+      "cooldownDays": 4,
+      "lines": [
+        "Pensiun itu enak sebulan pertama. Setelah itu saya hitung genteng tetangga.",
+        "Ada empat ratus dua belas. Satu retak. Sudah saya laporkan."
+      ]
+    },
+    {
+      "id": "ang_mbah_kardi",
+      "category": "angkringan",
+      "label": "Mbah Kardi",
+      "cooldownDays": 4,
+      "lines": [
+        "Dulu gerobak ini punya Mbah Kardi, kan? Saya sering ngutang di sini.",
+        "Utangnya sudah lunas kok. Kira-kira."
+      ],
+      "responses": [
+        {
+          "id": "tanya",
+          "text": "Mbah Kardi orangnya gimana?",
+          "lines": [
+            "Tidak banyak omong. Tapi kalau kamu kelihatan sedih, tehmu tiba-tiba lebih manis."
+          ]
+        },
+        {
+          "id": "utang",
+          "text": "Kira-kira?",
+          "lines": [
+            "Ya, tergantung siapa yang menghitung. Mbah Kardi menghitung pakai hati."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kon_teh_bulan",
+      "category": "conspiracy",
+      "label": "gula Mbah Kardi",
+      "cooldownDays": 4,
+      "lines": [
+        "Konon teh Mbah Kardi enak karena gulanya dari bulan.",
+        "Dia selalu belanja gula tengah malam. Siapa yang jual gula tengah malam?"
+      ],
+      "responses": [
+        {
+          "id": "warung",
+          "text": "Warung 24 jam?",
+          "lines": [
+            "Di tahun delapan puluhan? Coba pikir."
+          ]
+        },
+        {
+          "id": "rahasia",
+          "text": "Saya harus cari tahu.",
+          "lines": [
+            "Kalau ketemu, bagi satu sendok, ya."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_rasa",
+      "category": "angkringan",
+      "label": "rasa gerobak",
+      "cooldownDays": 4,
+      "lines": [
+        "Nasi kucingnya mengingatkan saya waktu masih kuliah dulu.",
+        "Sambalnya pas. Tidak sok pedas."
+      ]
+    },
+    {
+      "id": "daily_tidur",
+      "category": "daily",
+      "label": "susah tidur",
+      "cooldownDays": 4,
+      "lines": [
+        "Akhir-akhir ini susah tidur. Kepala ramai terus.",
+        "Makanya saya ke sini. Suara orang ngobrol pelan itu bikin tenang."
+      ],
+      "responses": [
+        {
+          "id": "sering",
+          "text": "Mampir saja tiap malam.",
+          "lines": [
+            "Hati-hati, nanti saya jadi pelanggan tetap beneran."
+          ]
+        },
+        {
+          "id": "teh",
+          "text": "Coba wedang jahe.",
+          "lines": [
+            "Boleh. Katanya jahe bikin pikiran turun ke perut."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lok_rsj",
+      "category": "location",
+      "label": "dekat RSJ",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "dekat-rsj"
+        ]
+      },
+      "lines": [
+        "Saya tadi jenguk saudara di RSJ. Perawatnya sabar sekali.",
+        "Pasien di sana orang baik yang sedang berjuang. Terima kasih ya, kamu tetap sopan kalau ada yang mampir dalam keadaan bingung."
+      ]
+    },
+    {
+      "id": "darmo_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Ah, kamu. Soal {lastTopic} itu, semalam saya renungkan lagi.",
+        "Hidup memang penuh hal kecil yang ternyata besar."
+      ]
+    }
+  ]
+}

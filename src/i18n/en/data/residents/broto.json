@@ -1,0 +1,55 @@
+{
+  "id": "broto",
+  "name": "Pak Broto",
+  "role": "Retired headmaster",
+  "dialogues": [
+    {
+      "id": "daily_kepsek",
+      "label": "teaching days",
+      "lines": [
+        "My pupils used to be scared of me. Now they're fathers and still scared.",
+        "Authority keeps. Longer than sugar does."
+      ]
+    },
+    {
+      "id": "broto_senin",
+      "label": "Monday habits",
+      "lines": [
+        "Every Monday I still wake up at six.",
+        "My body does not know I have retired."
+      ]
+    },
+    {
+      "id": "broto_tulisan",
+      "label": "handwriting",
+      "lines": [
+        "Children's handwriting these days... so tiny.",
+        "As if afraid to be read."
+      ]
+    },
+    {
+      "id": "broto_teh",
+      "label": "plain tea",
+      "lines": [
+        "Plain tea.",
+        "...Sugar is for the young."
+      ]
+    },
+    {
+      "id": "broto_alumni",
+      "label": "a former pupil",
+      "lines": [
+        "A grown man greeted me at the market today. A pupil from the class of eighty-nine.",
+        "He still calls me \"Headmaster\". I was pleased, but I did not show it."
+      ]
+    },
+    {
+      "id": "broto_ingat",
+      "label": "our last chat",
+      "lines": [
+        "Evening.",
+        "...That {lastTopic} thing. It made sense."
+      ]
+    }
+  ]
+}

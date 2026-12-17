@@ -273,6 +273,30 @@ def wedang_jahe(cv):
     _steam(cv, 12, 10)
 
 
+def wedang_uwuh(cv):
+    """Hadiah khas Lucky Box: cangkir merah secang dengan daun & kayu rempah mengapung."""
+    _cup(cv, ('red1', 'red0'), body='wood4')
+    cv.rect(12, 12, 4, 1, 'green1')
+    cv.rect(19, 13, 4, 1, 'wood1')
+    cv.put(17, 12, 'yellow1')
+    _steam(cv, 12, 10)
+
+
+def bakmi_jawa(cv):
+    """Hadiah khas Lucky Box: mangkuk bakmi kecokelatan, suwiran ayam, telur, daun bawang."""
+    _bowl(cv, ('wood3', 'wood2'))
+    for k in range(3):
+        for x in range(8, 29):
+            if (x + k * 2) % 5 < 3:
+                cv.put(x, 15 + k * 2 + (x % 3 == 0), 'yellow1')
+    cv.rect(20, 14, 4, 2, 'cream')
+    cv.ellipse(13, 15, 2.5, 1.5, 'whiteHi')
+    cv.put(13, 15, 'yellow1')
+    cv.rect(17, 13, 2, 1, 'green1')
+    cv.rect(24, 17, 2, 1, 'green2')
+    _steam(cv, 15, 9)
+
+
 def susu_jahe(cv):
     _cup(cv, ('cream', 'wood4'), body='white')
     _steam(cv, 12, 10)
@@ -363,6 +387,8 @@ def pisang_bakar(cv):
         cv.put(x, 15 - (x - 11) // 3, 'white')  # keju
 
 
+MENU_LUCKY = {'wedang_uwuh': wedang_uwuh, 'bakmi_jawa': bakmi_jawa}
+
 MENU = {
     'nasi_goreng': nasi_goreng, 'mi_goreng': mi_goreng, 'bihun_goreng': bihun_goreng, 'sego_bakar': sego_bakar,
     'nasi_kucing': nasi_kucing, 'sego_sambal_sri': sego_sambal_sri, 'tempe_goreng': tempe_goreng, 'tahu_goreng': tahu_goreng,
@@ -377,7 +403,7 @@ MENU = {
 
 def menu_icon(recipe_id: str) -> Canvas:
     cv = Canvas(S, S)
-    MENU[recipe_id](cv)
+    (MENU.get(recipe_id) or MENU_LUCKY[recipe_id])(cv)
     return _outline(cv)
 
 

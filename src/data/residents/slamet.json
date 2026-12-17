@@ -1,0 +1,156 @@
+{
+  "id": "slamet",
+  "name": "Pak Slamet",
+  "role": "Sopir angkot",
+  "gender": "m",
+  "look": "keluarga_1",
+  "personality": [
+    "suka mengeluh",
+    "setia"
+  ],
+  "about": "Sopir angkot yang mengeluh soal setoran, tapi takut pada istrinya.",
+  "dialogues": [
+    {
+      "id": "daily_angkot",
+      "category": "daily",
+      "label": "trayek angkot",
+      "cooldownDays": 4,
+      "lines": [
+        "Penumpang angkot makin sepi. Semua pakai ojol sekarang.",
+        "Tapi ojol tidak bisa muat sembilan ibu-ibu pulang dari pasar. Angkot bisa."
+      ]
+    },
+    {
+      "id": "daily_hp",
+      "category": "daily",
+      "label": "HP rusak",
+      "cooldownDays": 4,
+      "lines": [
+        "Layar HP saya retak kayak peta sungai.",
+        "Tapi masih jalan. Kayak saya juga, retak tapi jalan terus."
+      ]
+    },
+    {
+      "id": "kon_pasar",
+      "category": "conspiracy",
+      "label": "timbangan pasar",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "pasar"
+        ]
+      },
+      "lines": [
+        "Timbangan di pasar itu punya perasaan. Kalau pembelinya senyum, beratnya lebih."
+      ],
+      "responses": [
+        {
+          "id": "coba",
+          "text": "Besok saya coba.",
+          "lines": [
+            "Senyum yang tulus, ya. Timbangan bisa membedakan."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lok_pasar",
+      "category": "location",
+      "label": "pasar",
+      "cooldownDays": 4,
+      "conditions": {
+        "locations": [
+          "pasar"
+        ]
+      },
+      "lines": [
+        "Pedagang pasar sudah siap-siap jam tiga pagi. Saya heran, kapan mereka tidur?"
+      ]
+    },
+    {
+      "id": "ang_kipas",
+      "category": "angkringan",
+      "label": "kipas angin",
+      "cooldownDays": 4,
+      "conditions": {
+        "upgrade": "kipas_angin"
+      },
+      "lines": [
+        "Kipas angin ini penyelamat. Malam-malam begini masih gerah."
+      ]
+    },
+    {
+      "id": "acara_listrik",
+      "category": "event",
+      "label": "mati lampu",
+      "cooldownDays": 4,
+      "conditions": {
+        "event": [
+          "listrik_padam"
+        ]
+      },
+      "lines": [
+        "Listrik padam, tapi gerobakmu tetap terang. Kamu jadi pahlawan malam ini."
+      ]
+    },
+    {
+      "id": "slamet_setoran",
+      "category": "daily",
+      "label": "setoran angkot",
+      "cooldownDays": 5,
+      "lines": [
+        "Setoran angkot naik lagi. Bensin juga naik.",
+        "Yang tidak naik cuma penumpang."
+      ]
+    },
+    {
+      "id": "slamet_klakson",
+      "category": "humor",
+      "label": "klakson rusak",
+      "cooldownDays": 5,
+      "lines": [
+        "Klakson angkot saya rusak. Bunyinya kayak bebek batuk.",
+        "Tapi penumpang malah senang. Katanya jadi gampang dikenali."
+      ]
+    },
+    {
+      "id": "slamet_istri",
+      "category": "daily",
+      "label": "pesan istri",
+      "cooldownDays": 5,
+      "lines": [
+        "Istri saya titip pesan: jangan pulang lewat jam sepuluh.",
+        "Sekarang jam berapa? Jangan bilang-bilang, ya."
+      ],
+      "responses": [
+        {
+          "id": "aman",
+          "text": "Rahasia aman.",
+          "lines": [
+            "Nah, ini baru teman."
+          ]
+        },
+        {
+          "id": "pulang",
+          "text": "Pulang sekarang, Pak.",
+          "lines": [
+            "Iya, iya. Habiskan teh ini dulu."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slamet_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Malam. Soal {lastTopic} kemarin, saya ceritakan ke penumpang.",
+        "Dia sampai turun di tempat yang salah karena keasyikan dengar."
+      ]
+    }
+  ]
+}

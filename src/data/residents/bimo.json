@@ -1,0 +1,105 @@
+{
+  "id": "bimo",
+  "name": "Bimo",
+  "role": "Mahasiswa abadi",
+  "gender": "m",
+  "look": "mahasiswa_2",
+  "personality": [
+    "humoris",
+    "malas"
+  ],
+  "about": "Mahasiswa abadi. Menertawakan nasibnya sendiri di kos.",
+  "dialogues": [
+    {
+      "id": "hum_tahu",
+      "category": "humor",
+      "label": "tahu bulat",
+      "cooldownDays": 4,
+      "lines": [
+        "Kenapa tahu goreng selalu tenang?",
+        "Karena dia tahu diri. Ha."
+      ],
+      "responses": [
+        {
+          "id": "ketawa",
+          "text": "Hahaha.",
+          "lines": [
+            "Akhirnya ada yang ketawa. Tiga orang sebelumnya cuma minum teh."
+          ]
+        },
+        {
+          "id": "garing",
+          "text": "Garing.",
+          "lines": [
+            "Garing itu bagus buat gorengan. Jadi lelucon saya cocok di sini."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily_kos_masak",
+      "category": "daily",
+      "label": "masak di kos",
+      "cooldownDays": 5,
+      "lines": [
+        "Di kos saya cuma ada penanak nasi. Saya pernah coba masak mi pakai itu.",
+        "Hasilnya bukan mi, bukan bubur. Sejak itu saya makan di sini."
+      ]
+    },
+    {
+      "id": "daily_hujan_kos",
+      "category": "daily",
+      "label": "atap bocor",
+      "cooldownDays": 4,
+      "lines": [
+        "Atap kos bocor tepat di atas kasur. Jadi saya tidur miring mengikuti tetesan.",
+        "Sekarang saya bisa tidur di posisi apa pun. Bakat baru."
+      ]
+    },
+    {
+      "id": "hum_sinyal",
+      "category": "humor",
+      "label": "sinyal",
+      "cooldownDays": 4,
+      "lines": [
+        "Sinyal di kos saya cuma ada kalau HP diangkat sambil berdiri di kursi.",
+        "Teman kos kira saya lagi berdoa."
+      ]
+    },
+    {
+      "id": "hum_ayam",
+      "category": "humor",
+      "label": "ayam tetangga",
+      "cooldownDays": 4,
+      "lines": [
+        "Ayam jago tetangga saya berkokok jam dua pagi. Jam biologisnya kayak mahasiswa."
+      ]
+    },
+    {
+      "id": "daily_hemat",
+      "category": "daily",
+      "label": "akhir bulan",
+      "cooldownDays": 4,
+      "conditions": {
+        "monthEnd": true
+      },
+      "lines": [
+        "Akhir bulan begini dompet saya puasa.",
+        "Nasi kucing satu, teh satu. Itu menu bertahan hidup."
+      ]
+    },
+    {
+      "id": "bimo_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Eh, kamu lagi! Soal {lastTopic} kemarin, saya sampai lupa ngerjain tugas.",
+        "Tapi itu bukan salahmu. Tugasnya yang salah."
+      ]
+    }
+  ]
+}

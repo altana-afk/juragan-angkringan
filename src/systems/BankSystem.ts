@@ -78,7 +78,7 @@ export function takeLoan(draft: GameState, amount: number, term: number): void {
   if (!isTerm(term)) throw new GameRuleError('term-invalid', tr('Tempo pinjaman: 1, 2, atau 4 minggu.'));
   const limit = loanLimit(draft);
   if (!Number.isInteger(amount) || amount < BANK_RULES.minLoan) throw new GameRuleError('amount-invalid', tr('Pinjaman minimal {minLoan}.', { minLoan: formatRupiah(BANK_RULES.minLoan) }));
-  if (amount > limit) throw new GameRuleError('over-limit', tr('Plafon pinjamanmu {limit}.', { limit: formatRupiah(limit) }));
+  if (amount > limit) throw new GameRuleError('over-limit', tr('Kamu hanya bisa meminjam sampai {limit}.', { limit: formatRupiah(limit) }));
   draft.player.money += amount;
   draft.bank.loan = { principal: amount, interest: 0, borrowed: amount, startDay: draft.calendar.day, termDays: term };
 }

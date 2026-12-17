@@ -76,7 +76,7 @@ export function openAccountPanel(ui: UIManager, cloud: CloudSync): void {
       void run(() => cloud.signInEmail(email.value.trim(), pass.value, mode === 'daftar'));
     });
     const nodes: (HTMLElement | null)[] = [
-      el('p', { className: 'guide-text', text: tr('Masuk supaya progres tersimpan di akun dan bisa dilanjutkan di HP atau komputer lain. Tidak wajib — tanpa akun, progres tetap tersimpan di perangkat ini.') }),
+      el('p', { className: 'guide-text', text: tr('Masuk supaya progres tersimpan di akun dan bisa dilanjutkan di HP atau komputer lain. Ini tidak wajib. Tanpa akun, progres tetap tersimpan di perangkat ini.') }),
       el('button', {
         className: 'btn account-google',
         attrs: { type: 'button', ...(busy ? { disabled: '' } : {}) },

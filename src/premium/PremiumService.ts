@@ -9,7 +9,8 @@ import { formatRupiah } from '../utils/formatting';
 import { addPremiumCash, addVoucher, applyDebtEraser, applyIngredientPack, applyMassStock, debtEraserCost, setDayBoosters, setPermBoosters, type LuckyResult } from './effects';
 import { dailyRewardRate } from './modifiers';
 import { availableRewards, settlementId, type MonthlySeasonView, type MonthlyView, type PendingSettlement, type SettleResult } from './monthly';
-import { opReason, runOp, type AccountOpResult, type AccountSnapshot, type OpContext, type OpOutcome, type PremiumOp, type WalletState } from './ops';
+import { exclusiveDef, exclusiveName, ownedOfKind, type ExclusiveDef } from '../config/luckyExclusives';
+import { luckyFreeAvailable, opReason, runOp, type AccountOpResult, type AccountSnapshot, type OpContext, type OpOutcome, type PremiumOp, type WalletState } from './ops';
 import { contentLabel, localText, type LocalText, type OfferContent, type OfferDef, type OfferView } from './offers';
 import {
   activeBoosterPasses,
@@ -326,6 +327,7 @@ export class PremiumService {
     if (outcome.mail?.boosters.length) setDayBoosters(d, [...this.activeBoosterPassesNow(), ...outcome.mail.boosters.map((b) => b.kind)]);
     if (outcome.ingredientPack) info.units = applyIngredientPack(d, this.host.catalog, 1, outcome.ingredientPack === 'premium');
     if (outcome.voucher) addVoucher(d, outcome.voucher);
+    if (outcome.prize?.kind === 'exclusive') unlockExclusiveRecipes(d, [outcome.prize.id]);
     return info;
   }
 
@@ -416,7 +418,7 @@ export class PremiumService {
         this.removePending(key);
         throw error;
       }
-      return { ok: false, code: 'unconfirmed', message: tr('Koneksi ke server terputus sebelum transaksi dikonfirmasi. Game akan mengecek lagi otomatis; diamond tidak terpotong dua kali.') };
+      return { ok: false, code: 'unconfirmed', message: tr('Koneksi terputus sebelum transaksi selesai. Game akan mengecek lagi otomatis, dan diamond tidak akan terpotong dua kali.') };
     }
     this.applySnapshot(res.account);
     this.updateAccount('account:pending', (a) => {
@@ -426,7 +428,7 @@ export class PremiumService {
     const settled = await this.settle(key, op, res.outcome);
     if (settled.state === 'applied') return { ok: true, value: res.outcome, message: this.message(op, res.outcome, settled.info) };
     if (settled.state === 'refunded') return { ok: false, code: settled.code, message: tr('{reason} Diamond dikembalikan.', { reason: settled.message }) };
-    return { ok: false, code: 'unsettled', message: tr('Transaksi tercatat di akun, tetapi efeknya belum bisa diterapkan. Game akan mencoba lagi.') };
+    return { ok: false, code: 'unsettled', message: tr('Transaksi sudah tercatat di akun, tapi hasilnya belum masuk ke game. Game akan mencoba lagi.') };
   }
 
   /** Terapkan efek operasi akun ke save tepat sekali (kunci dicatat di save). */
@@ -520,13 +522,16 @@ export class PremiumService {
     const active = this.activeBoosterPassesNow();
     const s = this.host.store.get();
     const probe = structuredClone(s) as GameState;
-    const changed = setPermBoosters(probe, perms) || setDayBoosters(probe, active);
+    const collection = this.collection;
+    const changed = setPermBoosters(probe, perms) || setDayBoosters(probe, active) || unlockExclusiveRecipes(probe, collection);
     if (changed || s.premium.passActive !== owns || (owns && this.data.tampered && !s.tampered)) {
       this.host.store.update('premium:sync', (d) => {
         d.premium.passActive = owns;
         // Booster permanen & Booster Pass hari ini selalu dihitung ulang dari akun/dompet (save yang diedit tidak berpengaruh).
         setPermBoosters(d, perms);
         setDayBoosters(d, active);
+        // Resep hadiah khas mengikuti koleksi dompet (juga yang didapat di perangkat lain).
+        unlockExclusiveRecipes(d, collection);
         if (owns && this.data.tampered) d.tampered = true;
       });
     }
@@ -628,6 +633,57 @@ export class PremiumService {
 
   async buyLuckyBox(): Promise<PremiumResult<LuckyResult>> {
     return mapResult(await this.perform({ type: 'lucky_box' }), (o) => o.prize!);
+  }
+
+  /** Buka Lucky Box gratis hari ini. */
+  async openLuckyFree(): Promise<PremiumResult<LuckyResult>> {
+    return mapResult(await this.perform({ type: 'lucky_free' }), (o) => o.prize!);
+  }
+
+  /** Buka Lucky Box dari inventaris (hasilnya untuk animasi buka kotak). */
+  async openLuckyItem(id: 'lucky_box' | 'lucky_box_special' | 'lucky_box_premium'): Promise<PremiumResult<LuckyResult>> {
+    return mapResult(await this.perform({ type: 'use_item', item: id }), (o) => o.prize!);
+  }
+
+  /** Lucky Box gratis hari ini belum dibuka (jam server untuk akun). */
+  luckyFreeReady(): boolean {
+    if (this.accountUid && !this.account?.snapshot) return false;
+    return luckyFreeAvailable(this.wallet, this.clock.now());
+  }
+
+  /** Hadiah khas Lucky Box yang dimiliki dompet ini. */
+  get collection(): readonly string[] {
+    return this.wallet.flags.collection;
+  }
+
+  /** Kosmetik yang dipakai (hanya yang masih dimiliki dompet ini). */
+  equippedCosmetic(kind: 'cart' | 'canopy'): ExclusiveDef | null {
+    const id = this.data.entitlements.cosmetics[kind];
+    return id && this.collection.includes(id) ? exclusiveDef(id) ?? null : null;
+  }
+
+  /** Varian objek peta dari kosmetik yang dipakai, mis. { cart: 'lurik' }. */
+  cosmeticVariants(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const kind of ['cart', 'canopy'] as const) {
+      const e = this.equippedCosmetic(kind);
+      if (e) out[kind] = e.ref;
+    }
+    return out;
+  }
+
+  /** Pakai kosmetik hadiah khas, atau lepas (`id` null) untuk kembali ke tampilan upgrade. */
+  setCosmetic(kind: 'cart' | 'canopy', id: string | null): PremiumResult<string | null> {
+    if (id !== null) {
+      const def = exclusiveDef(id);
+      if (!def || def.kind !== kind) return { ok: false, code: 'unknown', message: tr('Kosmetik tidak dikenal.') };
+      if (!this.collection.includes(id)) return { ok: false, code: 'not-owned', message: tr('Kosmetik ini belum dimiliki.') };
+    }
+    this.profile.update('cosmetic', (p) => {
+      p.entitlements.cosmetics[kind] = id;
+    });
+    const def = id ? exclusiveDef(id) : null;
+    return { ok: true, value: id, message: def ? tr('{name} dipakai.', { name: exclusiveName(def) }) : tr('Kembali ke tampilan bawaan.') };
   }
 
   /** Pakai item dari inventaris premium. */
@@ -885,7 +941,24 @@ export function mpRewardLabel(r: MpReward): string {
   }
 }
 
+/** Buka resep hadiah khas yang dimiliki di save. true = ada yang baru terbuka. */
+export function unlockExclusiveRecipes(d: GameState, collection: readonly string[]): boolean {
+  let changed = false;
+  for (const e of ownedOfKind(collection, 'recipe')) {
+    if (!d.unlockedRecipes.includes(e.ref)) {
+      d.unlockedRecipes.push(e.ref);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 export function luckyMessage(r: LuckyResult): string {
+  if (r.kind === 'exclusive') {
+    const def = exclusiveDef(r.id);
+    return tr('Lucky Box: hadiah khas {name}!', { name: def ? exclusiveName(def) : r.id });
+  }
+  if (r.kind === 'diamonds' && r.fromExclusive) return tr('Koleksi hadiah khas sudah lengkap: diganti {amount} diamond.', { amount: r.amount });
   if (r.kind === 'cash') return tr('Lucky Box: {cash} masuk kas!', { cash: formatRupiah(r.amount) });
   if (r.kind === 'diamonds') return tr('Lucky Box: {amount} diamond!', { amount: r.amount });
   return tr('Lucky Box: {qty}× {item}!', { qty: r.qty, item: itemName(r.item) });

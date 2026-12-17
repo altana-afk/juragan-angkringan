@@ -1,0 +1,61 @@
+{
+ "name": "cart_lucky",
+ "group": "props",
+ "frameWidth": 112,
+ "frameHeight": 159,
+ "columns": 2,
+ "density": 2,
+ "frames": [
+  "lurik",
+  "keraton"
+ ],
+ "usage": "Gerobak kosmetik hadiah khas Lucky Box (lurik, keraton). Alas 32x14 unit, sama dengan props/cart.",
+ "anchors": {
+  "lurik": [
+   42,
+   107
+  ],
+  "keraton": [
+   42,
+   107
+  ]
+ },
+ "palette": "cozy-night",
+ "sprites": {
+  "obj_cart_lurik": "lurik",
+  "obj_cart_keraton": "keraton"
+ },
+ "spriteMeta": {
+  "obj_cart_lurik": {
+   "lights": [
+    {
+     "x": 16,
+     "y": 13.5,
+     "z": 33,
+     "radius": 124,
+     "color": "#ffd27a",
+     "intensity": 1,
+     "flicker": 0.05,
+     "glow": true,
+     "glowScale": 1
+    }
+   ]
+  },
+  "obj_cart_keraton": {
+   "lights": [
+    {
+     "x": 16,
+     "y": 13.5,
+     "z": 33,
+     "radius": 150,
+     "color": "#ffe2a0",
+     "intensity": 1,
+     "flicker": 0.05,
+     "glow": true,
+     "glowScale": 1
+    }
+   ]
+  }
+ },
+ "exportHash": "477f8ff161951d33"
+}

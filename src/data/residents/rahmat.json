@@ -1,0 +1,119 @@
+{
+  "id": "rahmat",
+  "name": "Pak Rahmat",
+  "role": "Tukang servis elektronik",
+  "gender": "m",
+  "look": "keluarga_1",
+  "personality": [
+    "skeptis",
+    "teliti"
+  ],
+  "about": "Tukang servis elektronik. Percaya hanya pada yang bisa dibongkar dan diperiksa.",
+  "dialogues": [
+    {
+      "id": "daily_servis",
+      "category": "daily",
+      "label": "servisan",
+      "cooldownDays": 4,
+      "lines": [
+        "Hari ini ada yang bawa kipas angin, katanya \"cuma bunyi sedikit\".",
+        "Pas saya buka, isinya sarang semut. Kipasnya sebenarnya kontrakan."
+      ]
+    },
+    {
+      "id": "kon_sinyal_bantah",
+      "category": "conspiracy",
+      "label": "sinyal hilang",
+      "cooldownDays": 4,
+      "lines": [
+        "Sinyal jam sembilan hilang itu karena semua orang streaming sinetron. Bukan burung hantu.",
+        "Saya tukang servis. Saya tahu isi menara pemancar, isinya kabel, bukan sarang."
+      ]
+    },
+    {
+      "id": "kon_skeptis_umum",
+      "category": "conspiracy",
+      "label": "teori-teori",
+      "cooldownDays": 4,
+      "lines": [
+        "Kampung ini punya lebih banyak teori daripada penduduk.",
+        "Tapi saya senang. Teori-teori aneh itu bikin malam tidak membosankan."
+      ],
+      "responses": [
+        {
+          "id": "favorit",
+          "text": "Teori favoritmu?",
+          "lines": [
+            "Tukang sate dan tukang bakso. Itu yang paling susah dibantah."
+          ]
+        },
+        {
+          "id": "percaya",
+          "text": "Ada yang benar, kali.",
+          "lines": [
+            "Mungkin. Tapi menara air tetap menara air."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ang_kucing_liar",
+      "category": "angkringan",
+      "label": "kucing liar",
+      "cooldownDays": 4,
+      "conditions": {
+        "pet": false
+      },
+      "lines": [
+        "Hati-hati sama kucing liar di sini. Mereka lebih pintar dari sebagian manusia.",
+        "Kemarin ada yang bawa kabur tempe goreng sambil jalan santai."
+      ]
+    },
+    {
+      "id": "ang_radio",
+      "category": "angkringan",
+      "label": "radio",
+      "cooldownDays": 4,
+      "conditions": {
+        "upgrade": "radio_musik"
+      },
+      "lines": [
+        "Lagu di radiomu itu lagu waktu saya pacaran dulu.",
+        "Istri saya sekarang tidak suka lagu itu. Katanya bikin saya kebanyakan senyum."
+      ]
+    },
+    {
+      "id": "rahmat_garansi",
+      "category": "daily",
+      "label": "kartu garansi",
+      "cooldownDays": 5,
+      "lines": [
+        "Ada yang bawa TV rusak, katanya baru beli. Kartu garansinya sudah lewat dua tahun.",
+        "Waktu itu cepat sekali kalau menyangkut garansi."
+      ]
+    },
+    {
+      "id": "rahmat_obeng",
+      "category": "daily",
+      "label": "obeng yang hilang",
+      "cooldownDays": 5,
+      "lines": [
+        "Saya punya dua puluh obeng.",
+        "Yang selalu saya cari tetap yang hilang."
+      ]
+    },
+    {
+      "id": "rahmat_ingat",
+      "category": "returning",
+      "label": "obrolan lalu",
+      "cooldownDays": 2,
+      "conditions": {
+        "returning": true
+      },
+      "lines": [
+        "Malam. Soal {lastTopic} kemarin, saya periksa lagi.",
+        "Masih tidak masuk akal. Tapi menarik."
+      ]
+    }
+  ]
+}
