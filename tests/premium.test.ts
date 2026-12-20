@@ -206,6 +206,33 @@ describe('Diamond Shop', () => {
     expect(ctx.premium.data.flags.luckySeed).toBe(2);
   });
 
+  it('Lucky Box ×10: semua kotak terbuka beruntun, berhenti saat diamond habis', async () => {
+    const ctx = game();
+    const cost = DIAMOND_SHOP.luckyBoxDiamonds;
+    giveDiamonds(ctx, cost * 10);
+    const all = await ctx.premium.openLuckyBatch('lucky_box', 'buy', 10);
+    expect(all.error).toBeNull();
+    expect(all.prizes).toHaveLength(10);
+    expect(ctx.premium.data.flags.luckySeed).toBe(11);
+
+    // Diamond cukup untuk 3 kotak: sisanya ditolak, hadiah yang sudah keluar tetap dikembalikan.
+    const poor = game();
+    giveDiamonds(poor, cost * 3);
+    const part = await poor.premium.openLuckyBatch('lucky_box', 'buy', 10);
+    expect(part.prizes.length).toBeGreaterThanOrEqual(3);
+    expect(part.prizes.length).toBeLessThan(10);
+    expect(part.error).toBeTruthy();
+  });
+
+  it('Lucky Box ×N dari inventaris memakai item sebanyak N', async () => {
+    const ctx = game();
+    ctx.premium.devItems({ lucky_box_special: 4 });
+    const r = await ctx.premium.openLuckyBatch('lucky_box_special', 'item', 4);
+    expect(r).toMatchObject({ error: null });
+    expect(r.prizes).toHaveLength(4);
+    expect(ctx.premium.items.lucky_box_special).toBe(0);
+  });
+
   it('semua produk punya harga, nama, dan deskripsi', () => {
     for (const p of PRODUCTS) {
       expect(p.price > 0 || p.rewardOnly === true).toBe(true);

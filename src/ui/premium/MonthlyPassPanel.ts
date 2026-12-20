@@ -11,6 +11,7 @@ import type { ModalHandle, UIManager } from '../UIManager';
 import { premiumArt, type PremiumArt } from './art';
 import { ITEM_ART, notifyResult, remainingText } from './DiamondShopPanel';
 import { wib } from './PremiumStorePanel';
+import { grantedCard, revealRewards } from './RewardReveal';
 
 function rewardArt(r: MpReward): PremiumArt {
   switch (r.kind) {
@@ -79,7 +80,10 @@ export function openMonthlyPass(ctx: GameContext, ui: UIManager): ModalHandle {
     void ctx.premium
       .claimMonthly(st.season, level, trackId)
       .then((res) => {
-        if (notifyResult(ctx, res)) card.classList.add('is-claimed-anim');
+        if (res.ok && res.value.mpReward) {
+          card.classList.add('is-claimed-anim');
+          revealRewards(ctx, ui, { title: tr('Monthly Pass · Level {level}', { level }), art: 'calendar', cards: [grantedCard(res.value.mpReward.reward)] });
+        } else notifyResult(ctx, res);
       })
       .finally(() => {
         busy = false;
@@ -95,8 +99,8 @@ export function openMonthlyPass(ctx: GameContext, ui: UIManager): ModalHandle {
     void ctx.premium
       .claimAllMonthly(st.season)
       .then((r) => {
-        if (r.claimed) ctx.notify(tr('{n} hadiah Monthly Pass diterima.', { n: r.claimed }), 'success', 4500);
-        if (r.error) ctx.notify(r.error, 'error', 6000);
+        if (r.rewards.length) revealRewards(ctx, ui, { title: tr('Monthly Pass'), art: 'calendar', cards: r.rewards.map(grantedCard), ...(r.error ? { note: tr('Sebagian belum diklaim: {error}', { error: r.error }) } : {}) });
+        else if (r.error) ctx.notify(r.error, 'error', 6000);
       })
       .finally(() => {
         busy = false;

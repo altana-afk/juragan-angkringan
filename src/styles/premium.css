@@ -535,6 +535,21 @@ body.tut-focus .action-bar .action-btn:not(.tut-target) { opacity: 0.38; pointer
 .pm-reveal-text { margin: 0; color: var(--c-muted); line-height: 1.45; }
 .pm-reveal-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
 .pm-reveal-actions .btn, .pm-reveal-skip { min-height: 44px; }
+/* Banyak hadiah (Lucky Box ×10, Klaim semua): kisi kecil yang muncul berurutan, bingkai berwarna per tingkat. */
+.modal.pm-reveal-modal.is-many { width: min(560px, 100%); }
+.pm-reveal.is-many { min-width: 0; width: 100%; }
+.pm-reveal.is-many .pm-reveal-result { max-width: none; width: 100%; }
+.pm-reveal-grid { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: min(46vh, 340px); overflow-y: auto; }
+.pm-reveal-cell { --tier: #efe3c8; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: var(--radius-sm); border: 2px solid var(--tier); background: rgba(0, 0, 0, 0.35); min-width: 0; }
+.pm-reveal-cell.tier-besar { --tier: #ff9f5a; }
+.pm-reveal-cell.tier-langka { --tier: #56c3f0; }
+.pm-reveal-cell.tier-sangat_langka { --tier: #f6c453; }
+.pm-reveal-cell-title { font-size: 0.8rem; line-height: 1.25; color: var(--c-text); overflow-wrap: anywhere; }
+.pm-reveal-cell-tier { font-size: 0.7rem; font-weight: 700; color: var(--tier); }
+.pm-reveal.is-open .pm-reveal-cell { animation: pm-reveal-in 0.3s ease-out both; animation-delay: calc(var(--i, 0) * 70ms); }
+.pm-reveal-note { margin: 0; font-size: 0.85rem; color: var(--c-muted); line-height: 1.4; }
+.pm-card-btns { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+@media (pointer: coarse) { .pm-card-btns .btn { min-height: 44px; } }
 @keyframes pm-box-shake {
   0%, 100% { transform: translate(0, 0) rotate(0); }
   20% { transform: translate(-3px, 0) rotate(-4deg); }
@@ -544,7 +559,7 @@ body.tut-focus .action-bar .action-btn:not(.tut-target) { opacity: 0.38; pointer
 }
 @keyframes pm-reveal-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .pm-reveal.is-shaking .pm-reveal-box, .pm-reveal.is-open .pm-reveal-result { animation: none; }
+  .pm-reveal.is-shaking .pm-reveal-box, .pm-reveal.is-open .pm-reveal-result, .pm-reveal.is-open .pm-reveal-cell { animation: none; }
   .pm-reveal-glow, .pm-reveal-stage, .pm-reveal.is-open .pm-reveal-box { transition: none; }
 }
 

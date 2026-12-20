@@ -4,6 +4,8 @@ import { MAIL_CACHE_KEY } from '../cloud/accountData';
 import { codeShapeOk, normalizeCode } from './redeem';
 import { mailHasReward, unreadCount, type MailResponse, type MailView } from './mail';
 import type { PremiumResult, PremiumService } from './PremiumService';
+import type { MpReward } from '../config/monthlyPassConfig';
+import type { OfferContent } from './offers';
 
 /** Panggilan server yang dipakai Kotak Surat (PaymentClient; tiruan di tes). */
 export interface MailApi {
@@ -165,30 +167,34 @@ export class MailBox {
     return { ok: true, value: mailId, message: tr('Kode berhasil! Hadiah dikirim ke Kotak Surat.') };
   }
 
-  /** Klaim hadiah satu surat. Mengembalikan jumlah hadiah yang diterima & pesan pertama. */
-  async claim(m: MailView): Promise<{ claimed: number; message: string | null; error: string | null }> {
-    let out: { claimed: number; message: string | null; error: string | null };
+  /** Klaim hadiah satu surat. Mengembalikan hadiah yang diterima (untuk layar buka hadiah). */
+  async claim(m: MailView): Promise<{ claimed: number; rewards: MailReward[]; error: string | null }> {
+    let out: { claimed: number; rewards: MailReward[]; error: string | null };
     if (m.seasonRewards.length && m.system) {
       if (!this.premium.monthlySeason(m.system.season)) await this.premium.refreshMonthly();
-      const r = await this.premium.claimAllMonthly(m.system.season);
-      out = { claimed: r.claimed, message: r.claimed ? tr('{n} hadiah Season {id} diterima.', { n: r.claimed, id: m.system.season }) : null, error: r.error };
+      out = await this.premium.claimAllMonthly(m.system.season);
     } else {
       const res = await this.premium.claimMail(m);
-      out = res.ok ? { claimed: 1, message: res.message, error: null } : { claimed: 0, message: null, error: res.message };
+      out = res.ok ? { claimed: 1, rewards: [...(res.value.mail?.contents ?? m.contents)], error: null } : { claimed: 0, rewards: [], error: res.message };
     }
     if (out.claimed || out.error) await this.load();
     return out;
   }
 
   /** Klaim semua surat berhadiah, berhenti di kegagalan pertama. */
-  async claimAll(): Promise<{ claimed: number; error: string | null }> {
+  async claimAll(): Promise<{ claimed: number; rewards: MailReward[]; error: string | null }> {
     let claimed = 0;
+    const rewards: MailReward[] = [];
     for (const m of [...this.list]) {
       if (!mailHasReward(m)) continue;
       const r = await this.claim(m);
       claimed += r.claimed;
-      if (r.error) return { claimed, error: r.error };
+      rewards.push(...r.rewards);
+      if (r.error) return { claimed, rewards, error: r.error };
     }
-    return { claimed, error: null };
+    return { claimed, rewards, error: null };
   }
 }
+
+/** Hadiah yang diterima dari surat: isi surat admin/redeem atau hadiah season lalu. */
+export type MailReward = MpReward | OfferContent;

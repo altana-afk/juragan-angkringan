@@ -130,6 +130,7 @@ describe('Kotak Surat di game', () => {
     const before = money(a);
     const r = await a.box.claim(a.box.list.find((m) => m.id === 'M-buka1')!);
     expect(r).toMatchObject({ claimed: 1, error: null });
+    expect(r.rewards.length).toBeGreaterThan(0);
     expect(a.ctx.premium.diamonds).toBe(50);
     expect(money(a)).toBe(before + 1000);
     expect(a.box.list.find((m) => m.id === 'M-buka1')?.claimed).toBe(true);
@@ -153,7 +154,10 @@ describe('Kotak Surat di game', () => {
     const a = device(srv);
     await a.sync.attach(a.client.uid);
     await a.box.load();
-    expect(await a.box.claimAll()).toEqual({ claimed: 2, error: null });
+    const all = await a.box.claimAll();
+    expect(all).toMatchObject({ claimed: 2, error: null });
+    // Hadiah yang diterima dikembalikan untuk layar buka hadiah (bukan notifikasi).
+    expect(all.rewards).toContainEqual({ kind: 'diamonds', amount: 7 });
     expect(a.ctx.premium.diamonds).toBe(57);
 
     const reopened = new MailBox(a.ctx.premium, a.client, apiErrorText, a.storage);

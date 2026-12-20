@@ -1,6 +1,7 @@
 import type { GameContext } from '../../core/GameContext';
 import { tr } from '../../i18n/i18n';
 import { mailDeletable, mailHasReward, type MailView } from '../../premium/mail';
+import type { MailReward } from '../../premium/MailBox';
 import { seasonTitle } from '../../premium/monthly';
 import { contentLabel, localText } from '../../premium/offers';
 import { mpRewardLabel } from '../../premium/PremiumService';
@@ -9,6 +10,7 @@ import { el } from '../dom';
 import type { ModalHandle, UIManager } from '../UIManager';
 import { premiumArt } from './art';
 import { redeemForm } from './RedeemForm';
+import { grantedCard, revealRewards } from './RewardReveal';
 import { remainingText } from './DiamondShopPanel';
 import { wib } from './PremiumStorePanel';
 
@@ -68,18 +70,21 @@ export function openMailBox(ctx: GameContext, ui: UIManager): ModalHandle {
     });
   };
 
+  /** Hadiah yang diterima tampil di layar buka hadiah; kegagalan tanpa hadiah tetap lewat notifikasi. */
+  const showClaimed = (r: { rewards: MailReward[]; error: string | null }): void => {
+    if (r.rewards.length) revealRewards(ctx, ui, { title: tr('Kotak Surat'), art: 'gift', cards: r.rewards.map(grantedCard), ...(r.error ? { note: tr('Sebagian belum diklaim: {error}', { error: r.error }) } : {}) });
+    else if (r.error) ctx.notify(r.error, 'error', 6000);
+  };
+
   const claim = (m: MailView): void =>
     run(async () => {
       const r = await box!.claim(m);
-      if (r.message) ctx.notify(r.message, 'success', 4500);
-      if (r.error) ctx.notify(r.error, 'error', 6000);
+      showClaimed(r);
     });
 
   const claimAll = (): void =>
     run(async () => {
-      const r = await box!.claimAll();
-      if (r.claimed) ctx.notify(tr('{n} hadiah surat diterima.', { n: r.claimed }), 'success', 4500);
-      if (r.error) ctx.notify(r.error, 'error', 6000);
+      showClaimed(await box!.claimAll());
     });
 
   const remove = (m: MailView): void =>

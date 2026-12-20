@@ -645,6 +645,22 @@ export class PremiumService {
     return mapResult(await this.perform({ type: 'use_item', item: id }), (o) => o.prize!);
   }
 
+  /**
+   * Buka beberapa Lucky Box berturut-turut (dibeli dengan diamond atau dari inventaris).
+   * Tiap kotak tetap satu operasi sendiri; berhenti di kegagalan pertama dan mengembalikan yang sudah terbuka.
+   */
+  async openLuckyBatch(box: 'lucky_box' | 'lucky_box_special' | 'lucky_box_premium', from: 'buy' | 'item', count: number): Promise<{ prizes: LuckyResult[]; error: string | null }> {
+    const prizes: LuckyResult[] = [];
+    for (let i = 0; i < count; i++) {
+      // Penjaga klik ganda menolak operasi identik dalam 700 ms; di sini pengulangan memang disengaja.
+      if (i > 0) this.lastOp = null;
+      const res = from === 'buy' ? await this.buyLuckyBox() : await this.openLuckyItem(box);
+      if (!res.ok) return { prizes, error: res.message };
+      prizes.push(res.value);
+    }
+    return { prizes, error: null };
+  }
+
   /** Lucky Box gratis hari ini belum dibuka (jam server untuk akun). */
   luckyFreeReady(): boolean {
     if (this.accountUid && !this.account?.snapshot) return false;
@@ -781,20 +797,20 @@ export class PremiumService {
   }
 
   /** Klaim semua hadiah yang tersedia di satu season, satu per satu (berhenti di kegagalan pertama). */
-  async claimAllMonthly(season: number): Promise<{ claimed: number; error: string | null }> {
+  async claimAllMonthly(season: number): Promise<{ claimed: number; rewards: MpReward[]; error: string | null }> {
     const st = this.monthlySeason(season);
-    if (!st) return { claimed: 0, error: tr('Monthly Pass belum dimuat.') };
-    let claimed = 0;
+    if (!st) return { claimed: 0, rewards: [], error: tr('Monthly Pass belum dimuat.') };
+    const rewards: MpReward[] = [];
     for (const r of availableRewards(st)) {
       const res = await this.perform({ type: 'mp_claim', season, level: r.level, track: r.track });
       if (!res.ok) {
         void this.refreshMonthly();
-        return { claimed, error: res.message };
+        return { claimed: rewards.length, rewards, error: res.message };
       }
-      claimed++;
+      if (res.value.mpReward) rewards.push(res.value.mpReward.reward);
     }
     void this.refreshMonthly();
-    return { claimed, error: null };
+    return { claimed: rewards.length, rewards, error: null };
   }
 
   /**

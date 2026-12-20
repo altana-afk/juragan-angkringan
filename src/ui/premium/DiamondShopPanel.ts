@@ -35,6 +35,9 @@ import { tr } from '../../i18n/i18n';
 
 type Tab = 'toko' | 'item' | 'koleksi' | 'riwayat';
 
+/** Jumlah kotak untuk tombol buka banyak. */
+const LUCKY_BATCH = 10;
+
 const isLuckyItem = (id: ItemId): id is LuckyBoxId => id === 'lucky_box' || id === 'lucky_box_special' || id === 'lucky_box_premium';
 
 function oddsLabel(p: LuckyPrize): string {
@@ -260,7 +263,28 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
       });
   };
 
-  const card = (opts: { art: PremiumArt; title: string; text: string; meta?: string; price: number | null; label?: string; disabled?: string | null; onClick: () => void }): HTMLElement => {
+  /** Tombol kedua di kartu, mis. "×10" untuk membuka banyak Lucky Box sekaligus. */
+  type CardBatch = { label: string; price: number | null; disabled: string | null; aria: string; onClick: () => void };
+
+  /** Buka banyak Lucky Box: semua hasil tampil sekaligus di satu layar buka kotak. */
+  const executeLuckyBatch = (box: LuckyBoxId, from: 'buy' | 'item', count: number): void => {
+    if (busy) return;
+    busy = true;
+    render();
+    ctx.premium
+      .openLuckyBatch(box, from, count)
+      .then((r) => {
+        if (r.prizes.length) revealLucky(ctx, ui, box, r.prizes, r.error ? tr('Berhenti setelah {n} kotak: {error}', { n: r.prizes.length, error: r.error }) : undefined);
+        else if (r.error) ctx.notify(r.error, 'error', 6000);
+      })
+      .catch(() => ctx.notify(tr('Transaksi gagal diproses. Coba lagi.'), 'error', 5000))
+      .finally(() => {
+        busy = false;
+        render();
+      });
+  };
+
+  const card = (opts: { art: PremiumArt; title: string; text: string; meta?: string; price: number | null; label?: string; disabled?: string | null; batch?: CardBatch | null; onClick: () => void }): HTMLElement => {
     const btn = el('button', {
       className: 'btn btn-primary btn-sm pm-price-btn',
       attrs: { type: 'button' },
@@ -284,9 +308,21 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
             disabled && disabled !== walletBlock(ctx) ? el('span', { className: 'item-meta is-bad', text: disabled }) : null,
           ],
         }),
-        btn,
+        opts.batch ? el('div', { className: 'pm-card-btns', children: [btn, batchButton(opts.batch)] }) : btn,
       ],
     });
+  };
+
+  const batchButton = (b: CardBatch): HTMLElement => {
+    const btn = el('button', {
+      className: 'btn btn-secondary btn-sm pm-price-btn pm-batch-btn',
+      attrs: { type: 'button', 'aria-label': b.aria },
+      children: [el('span', { text: b.label }), ...(b.price !== null ? [premiumArt('gem', 12), el('span', { text: String(b.price) })] : [])],
+      onClick: b.onClick,
+    }) as HTMLButtonElement;
+    btn.disabled = b.disabled !== null || busy;
+    if (b.disabled) btn.title = b.disabled;
+    return btn;
   };
 
   const buy = (title: string, cost: number, effect: string, run: () => Promise<PremiumResult<unknown>>): void =>
@@ -406,6 +442,20 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
       meta: odds,
       price: DIAMOND_SHOP.luckyBoxDiamonds,
       disabled: noGame ?? short(DIAMOND_SHOP.luckyBoxDiamonds),
+      batch: {
+        label: tr('×{n}', { n: LUCKY_BATCH }),
+        price: DIAMOND_SHOP.luckyBoxDiamonds * LUCKY_BATCH,
+        aria: tr('Beli dan buka {n} Lucky Box', { n: LUCKY_BATCH }),
+        disabled: noGame ?? short(DIAMOND_SHOP.luckyBoxDiamonds * LUCKY_BATCH),
+        onClick: () =>
+          confirmSpend(ui, {
+            title: tr('Lucky Box ×{n}', { n: LUCKY_BATCH }),
+            cost: DIAMOND_SHOP.luckyBoxDiamonds * LUCKY_BATCH,
+            effect: tr('{n} kotak dibuka berturut-turut dan semua isinya tampil sekaligus. Tiap kotak diundi sendiri.', { n: LUCKY_BATCH }),
+            balance: ctx.premium.diamonds,
+            onConfirm: () => executeLuckyBatch('lucky_box', 'buy', LUCKY_BATCH),
+          }),
+      },
       onClick: () => confirmSpend(ui, { title: tr('Lucky Box'), cost: DIAMOND_SHOP.luckyBoxDiamonds, effect: tr('Kotak langsung dibuka. Isinya diundi sekali dan tidak berubah walau game dimuat ulang.'), balance: ctx.premium.diamonds, onConfirm: () => executeLucky('lucky_box', () => ctx.premium.buyLuckyBox()) }),
     });
     const owned = ctx.premium.collection.length;
@@ -496,6 +546,14 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
     });
   };
 
+  const itemBatch = (id: LuckyBoxId, n: number): CardBatch => ({
+    label: tr('Buka ×{n}', { n }),
+    price: null,
+    aria: tr('Buka {n} {name} sekaligus', { n, name: itemName(id) }),
+    disabled: ctx.store.get().bankrupt ? tr('Usaha sudah bangkrut.') : walletBlock(ctx),
+    onClick: () => executeLuckyBatch(id, 'item', n),
+  });
+
   const renderItems = (): HTMLElement[] => {
     const items = ctx.premium.items;
     const owned = ITEM_IDS.filter((id) => items[id] > 0);
@@ -512,6 +570,7 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
             label: id.startsWith('lucky') || id.startsWith('ingredient') ? tr('Buka') : tr('Pakai'),
             disabled: ctx.store.get().bankrupt ? tr('Usaha sudah bangkrut.') : walletBlock(ctx),
             meta: isLuckyItem(id) ? tr('Peluang: {odds}', { odds: luckyOddsText(id) }) : undefined,
+            batch: isLuckyItem(id) && items[id] > 1 ? itemBatch(id, Math.min(LUCKY_BATCH, items[id])) : null,
             onClick: () => (isLuckyItem(id) ? executeLucky(id, () => ctx.premium.openLuckyItem(id)) : execute(() => ctx.premium.useItem(id))),
           }),
         ),

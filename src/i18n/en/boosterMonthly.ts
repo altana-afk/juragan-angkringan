@@ -111,7 +111,6 @@ export const BOOSTER_MONTHLY_EN: Readonly<Record<string, string>> = {
   "{name} · {days} hari": "{name} · {days} days",
   "{name} · {left}": "{name} · {left}",
   "{name} — Permanent": "{name} (Permanent)",
-  "{n} hadiah Monthly Pass diterima.": "{n} Monthly Pass rewards received.",
   "{n} hadiah Paid Track (1 per level, level 1–{max})": "{n} Paid Track rewards (1 per level, levels 1–{max})",
   "{price} (voucher)": "{price} (voucher)",
   "{units} satuan bahan: 2× paket biasa ditambah ayam, ati ampela, usus, kopi, dan susu. Butuh ruang gudang.": "{units} ingredient units: 2× the regular pack plus chicken, gizzard & liver, intestine, coffee and milk. Needs storage space.",

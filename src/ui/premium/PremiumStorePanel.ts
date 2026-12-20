@@ -12,6 +12,7 @@ import { formatRupiah } from '../../utils/formatting';
 import { el, setText } from '../dom';
 import type { ModalHandle, UIManager } from '../UIManager';
 import { premiumArt } from './art';
+import { grantedCard, revealRewards } from './RewardReveal';
 import { tr } from '../../i18n/i18n';
 import { contentArt, contentLabel, localText, offerIdOf, offerProductId, offerRemaining, type OfferView, type OffersResponse } from '../../premium/offers';
 
@@ -337,7 +338,11 @@ export function openPremiumStore(ctx: GameContext, ui: UIManager, tab?: Tab): Mo
             }
             void ctx.premium
               .buyOffer(o)
-              .then((res) => ctx.notify(res.message, res.ok ? 'success' : 'error', 6000))
+              .then((res) => {
+                const contents = res.ok ? res.value.offer?.contents ?? [] : [];
+                if (res.ok && contents.length) revealRewards(ctx, ui, { title: name, art: 'gift', cards: contents.map(grantedCard) });
+                else ctx.notify(res.message, res.ok ? 'success' : 'error', 6000);
+              })
               .finally(done);
           },
         },

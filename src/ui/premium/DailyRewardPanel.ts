@@ -7,6 +7,7 @@ import { el, setText } from '../dom';
 import type { ModalHandle, UIManager } from '../UIManager';
 import { premiumArt, type PremiumArt } from './art';
 import { tr } from '../../i18n/i18n';
+import { bundleCards, revealRewards } from './RewardReveal';
 
 function rewardArt(g: RewardGrant): PremiumArt {
   const items = Object.keys(g.base.items) as ItemId[];
@@ -123,8 +124,7 @@ export function openDailyReward(ctx: GameContext, ui: UIManager): ModalHandle {
       .then((res) => {
         if (res.ok) {
           const g = res.value;
-          const total = rewardText(g.total);
-          ctx.notify(tr('🎁 Hadiah Hari {day}: {total}', { day: g.cycleDay, total }), 'success', 5000);
+          revealRewards(ctx, ui, { title: tr('Hadiah Hari {day}', { day: g.cycleDay }), art: 'gift', cards: bundleCards(g.total), ...(bonusText(g) ? { note: tr('Sudah termasuk bonus {bonus}.', { bonus: bonusText(g) }) } : {}) });
         } else ctx.notify(res.message, res.code === 'unconfirmed' || res.code === 'unsettled' ? 'warning' : 'error', 6000);
       })
       .finally(() => {

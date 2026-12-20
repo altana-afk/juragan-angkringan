@@ -1,0 +1,399 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 10,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 9 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Ada proyek\\juragan-angkringan\\promo\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into separate .html files under compositions/ and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "unknown_variable_binding",
+        "severity": "warning",
+        "message": "<h2> binds data-var-text=\"hook\" but no variable \"hook\" is declared in data-composition-variables, so the binding will silently keep the authored fallback.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Ada proyek\\juragan-angkringan\\promo\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Declare the variable on the composition root (<html>, or the [data-composition-id] root element for a template/fragment comp): data-composition-variables='[{\"id\":\"hook\",\"type\":\"string\",\"label\":\"hook\",\"default\":\"...\"}]', or fix the binding id."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"t1\"> is a timeline element that contains nested <h2>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#t1",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Ada proyek\\juragan-angkringan\\promo\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"t1\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"t2a\"> is a timeline element that contains nested <h2>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#t2a",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Ada proyek\\juragan-angkringan\\promo\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"t2a\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"t2c\"> is a timeline element that contains nested <h2>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#t2c",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Ada proyek\\juragan-angkringan\\promo\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"t2c\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"t3a\"> is a timeline element that contains nested <h2>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#t3a",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Ada proyek\\juragan-angkringan\\promo\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"t3a\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"t3c\"> is a timeline element that contains nested <h2>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#t3c",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Ada proyek\\juragan-angkringan\\promo\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"t3c\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"t4a\"> is a timeline element that contains nested <h2>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#t4a",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Ada proyek\\juragan-angkringan\\promo\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"t4a\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"t4b\"> is a timeline element that contains nested <blockquote>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#t4b",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Ada proyek\\juragan-angkringan\\promo\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"t4b\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"end\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#end",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Ada proyek\\juragan-angkringan\\promo\\video\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"end\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      }
+    ],
+    "filesScanned": 1
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 4,
+    "infoCount": 0,
+    "findings": [
+      {
+        "selector": "#t2c > p:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 139,
+          "y": 486.52,
+          "width": 796.28,
+          "height": 60
+        },
+        "time": 9.583,
+        "rect": {
+          "left": 139,
+          "top": 486.52,
+          "right": 935.28,
+          "bottom": 546.52,
+          "width": 796.28,
+          "height": 60
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Ikuti senandungnya sampai dia tenang.",
+        "message": "<p> \"Ikuti senandungnya sampai dia tenang.\" is outside the safe area: YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 9.583,
+        "lastSeen": 9.583,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          9.583
+        ]
+      },
+      {
+        "selector": "#end > h3:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 103.95,
+          "y": 844.91,
+          "width": 872.08,
+          "height": 178.68
+        },
+        "time": 32.583,
+        "rect": {
+          "left": 103.95,
+          "top": 844.91,
+          "right": 976.03,
+          "bottom": 1023.59,
+          "width": 872.08,
+          "height": 178.68
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Buka gerobakmu malam ini.",
+        "message": "<h3> \"Buka gerobakmu malam ini.\" is outside the safe area: TikTok (left and right edges), YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 32.583,
+        "lastSeen": 34.467,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          32.583,
+          34.467
+        ]
+      },
+      {
+        "selector": "#end",
+        "dataAttributes": {
+          "data-start": "30.5",
+          "data-duration": "4",
+          "data-track-index": "3"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 267.05,
+          "y": 1078.28,
+          "width": 545.9,
+          "height": 69
+        },
+        "time": 32.583,
+        "rect": {
+          "left": 267.05,
+          "top": 1078.28,
+          "right": 812.95,
+          "bottom": 1147.28,
+          "width": 545.9,
+          "height": 69
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Main gratis di browser",
+        "message": "<div> \"Main gratis di browser\" is outside the safe area: TikTok (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 32.583,
+        "lastSeen": 34.467,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          32.583,
+          34.467
+        ]
+      },
+      {
+        "selector": "#end > small:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 454.2,
+          "y": 1201.28,
+          "width": 171.58,
+          "height": 49
+        },
+        "time": 32.583,
+        "rect": {
+          "left": 454.2,
+          "top": 1201.28,
+          "right": 625.78,
+          "bottom": 1250.28,
+          "width": 171.58,
+          "height": 49
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Link di bio",
+        "message": "<small> \"Link di bio\" is outside the safe area: Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 32.583,
+        "lastSeen": 34.467,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          32.583,
+          34.467
+        ]
+      }
+    ],
+    "duration": 34.5,
+    "samples": [
+      1.917,
+      5.75,
+      9.583,
+      13.417,
+      17.25,
+      21.083,
+      24.917,
+      28.75,
+      32.583,
+      34.467
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 4,
+    "truncated": false,
+    "faceCheck": {
+      "ran": false,
+      "reason": "could not download haarcascade_profileface.xml (no answer within 30 s; `hyperframes measure face <video>` downloads it with no time limit)"
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.917,
+      9.583,
+      17.25,
+      24.917,
+      32.583
+    ],
+    "checked": 13,
+    "passed": 13
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 276
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

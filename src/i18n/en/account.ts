@@ -73,7 +73,6 @@ export const ACCOUNT_EN: Record<string, string> = {
   // 0.29.0 — Kotak Surat di game (MailBox, MailPanel, HUD)
   'Kotak Surat butuh akun. Masuk ke akun dulu.': 'The Mailbox needs an account. Sign in first.',
   'Surat dihapus.': 'Mail deleted.',
-  '{n} hadiah Season {id} diterima.': '{n} Season {id} rewards received.',
   'Hadiah surat ini sudah diklaim.': 'This mail reward was already claimed.',
   'Klaim hadiahnya dulu sebelum menghapus surat.': 'Claim the reward before deleting the mail.',
   'Hadiah surat "{title}" diterima: {items}.': 'Mail reward "{title}" received: {items}.',
@@ -91,7 +90,6 @@ export const ACCOUNT_EN: Record<string, string> = {
   'Hadiah ini belum kamu klaim saat season berakhir. Klaim di sini sebelum {at} WIB ({left} lagi).': 'You had not claimed these rewards when the season ended. Claim them here before {at} WIB ({left} left).',
   'Lv {level} {track}: {reward}': 'Lv {level} {track}: {reward}',
   'Daftar surat': 'Mail list',
-  '{n} hadiah surat diterima.': '{n} mail rewards received.',
   '{date} · sisa {left}': '{date} · {left} left',
   'Pilih surat untuk membacanya.': 'Pick a mail to read it.',
   '← Semua surat': '← All mail',

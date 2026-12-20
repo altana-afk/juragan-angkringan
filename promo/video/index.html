@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Palet diambil dari UI game: panel cokelat tua, bingkai & judul emas. */
+      :root {
+        --ground: #1a111d;
+        --panel: #382628;
+        --panel-deep: #241719;
+        --gold: #f2b544;
+        --gold-soft: #ffd77a;
+        --ink: #fff4e2;
+        --muted: #d9c2a4;
+        --font-ui: "Nunito", sans-serif;
+        --font-book: "EB Garamond", serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: var(--font-ui); }
+
+      .shot { position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover; }
+
+      /* Kartu teks bergaya panel game */
+      .card {
+        position: absolute; left: 90px; right: 90px; top: 360px;
+        background: var(--panel); border: 5px solid var(--gold); border-radius: 22px;
+        box-shadow: 0 10px 0 var(--panel-deep), 0 24px 60px rgba(0,0,0,.55);
+        padding: 34px 44px 38px; color: var(--ink);
+      }
+      .card h2 { font-weight: 900; font-size: 76px; line-height: 1.02; color: var(--gold-soft); letter-spacing: -0.01em; }
+      .card p { margin-top: 14px; font-weight: 700; font-size: 44px; line-height: 1.2; color: var(--ink); }
+      .tag { display: inline-block; font-weight: 900; font-size: 30px; letter-spacing: .14em; text-transform: uppercase;
+             color: var(--panel-deep); background: var(--gold); padding: 6px 16px 4px; border-radius: 8px; margin-bottom: 18px; }
+
+      .hook { top: 330px; }
+      .hook h2 { font-size: 96px; }
+      .hook .late { font-size: 60px; color: var(--ink); margin-top: 6px; font-weight: 800; }
+
+      .quote { top: 300px; background: #f3e6cc; border-color: #b8873c; box-shadow: 0 10px 0 #7a5526, 0 24px 60px rgba(0,0,0,.6); }
+      .quote blockquote { font-family: var(--font-book); font-style: italic; font-size: 78px; line-height: 1.08; color: #3b2414; }
+      .quote cite { display: block; margin-top: 18px; font-family: var(--font-ui); font-style: normal; font-weight: 800; font-size: 34px; color: #7a5526; }
+
+      .dim { position: absolute; inset: 0; background: rgba(18, 10, 20, .72); }
+      .endcard { position: absolute; left: 90px; right: 90px; top: 420px; text-align: center; }
+      .endcard .logo { width: 860px; margin-left: 0; display: block; image-rendering: pixelated; }
+      .endcard h3 { margin-top: 46px; font-weight: 900; font-size: 74px; color: var(--ink); line-height: 1.05; }
+      .endcard .cta { display: inline-block; margin-top: 44px; font-weight: 900; font-size: 50px; color: var(--panel-deep);
+                      background: var(--gold); border-radius: 18px; padding: 22px 46px 20px; box-shadow: 0 8px 0 #9a6a1c; }
+      .endcard small { display: block; margin-top: 34px; font-weight: 700; font-size: 36px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="34.5" data-width="1080" data-height="1920">
+      <!-- Footage gameplay asli (direkam dari dev server) -->
+      <video id="v1" class="shot clip" src="assets/s1_crowd.mp4" muted playsinline data-start="0" data-duration="3.6" data-track-index="0"></video>
+      <video id="v2a" class="shot clip" src="assets/s2a_odgj.mp4" muted playsinline data-start="3.6" data-duration="4" data-track-index="0"></video>
+      <video id="v2b" class="shot clip" src="assets/s2b_dlg.mp4" muted playsinline data-start="7.6" data-duration="1.5" data-track-index="0"></video>
+      <video id="v2c" class="shot clip" src="assets/s2c_rhythm.mp4" muted playsinline data-start="9.1" data-duration="3.7" data-track-index="0"></video>
+      <video id="v2d" class="shot clip" src="assets/s2d_ok.mp4" muted playsinline data-start="12.8" data-duration="1" data-track-index="0"></video>
+      <video id="v3a" class="shot clip" src="assets/s3a_ormas.mp4" muted playsinline data-start="13.8" data-duration="2.5" data-track-index="0"></video>
+      <video id="v3b" class="shot clip" src="assets/s3b_dlg.mp4" muted playsinline data-start="16.3" data-duration="2" data-track-index="0"></video>
+      <video id="v3c" class="shot clip" src="assets/s3c_gather.mp4" muted playsinline data-start="18.3" data-duration="4" data-track-index="0"></video>
+      <video id="v3d" class="shot clip" src="assets/s3d_ok.mp4" muted playsinline data-start="22.3" data-duration="1.2" data-track-index="0"></video>
+      <video id="v4" class="shot clip" src="assets/s4_kardi.mp4" muted playsinline data-start="23.5" data-duration="7" data-track-index="0"></video>
+      <video id="v5" class="shot clip" src="assets/s5_end.mp4" muted playsinline data-start="30.5" data-duration="4" data-track-index="0"></video>
+
+      <!-- Teks layar (versi tanpa suara tetap terbaca) -->
+      <div id="t1" class="card hook clip" data-start="0" data-duration="3.6" data-track-index="1">
+        <h2>Malam ini laris.</h2>
+        <p id="t1late" class="late">…terlalu laris.</p>
+      </div>
+      <div id="t2a" class="card clip" data-start="3.75" data-duration="3.75" data-track-index="1">
+        <span class="tag">Tamu tak diundang</span>
+        <h2>Lalu dia datang.</h2>
+        <p>Pembeli pelan-pelan menjauh.</p>
+      </div>
+      <div id="t2c" class="card clip" data-start="8.9" data-duration="3.8" data-track-index="1">
+        <h2>Jangan diusir kasar.</h2>
+        <p>Ikuti senandungnya sampai dia tenang.</p>
+      </div>
+      <div id="t3a" class="card clip" data-start="13.95" data-duration="4.25" data-track-index="1">
+        <span class="tag">Belum selesai</span>
+        <h2>“Uang keamanan, Mas.”</h2>
+        <p>Bayar… atau?</p>
+      </div>
+      <div id="t3c" class="card clip" data-start="18.4" data-duration="3.8" data-track-index="1">
+        <h2>Kumpulkan warga.</h2>
+        <p>Satu kampung di belakangmu.</p>
+      </div>
+      <div id="t4a" class="card clip" data-start="23.6" data-duration="2.9" data-track-index="1">
+        <span class="tag">Buku Dapur Kardi</span>
+        <h2>Gerobak ini punya cerita.</h2>
+        <p>7 bab resep &amp; kenangan. 4 akhir berbeda.</p>
+      </div>
+      <div id="t4b" class="card quote clip" data-start="26.6" data-duration="3.8" data-track-index="1">
+        <blockquote>“Besok pasti ada yang datang.”</blockquote>
+        <cite>— Mbah Kardi, Bab 1</cite>
+      </div>
+
+      <div id="dim5" class="dim clip" data-start="30.5" data-duration="4" data-track-index="2"></div>
+      <div id="end" class="endcard clip" data-start="30.5" data-duration="4" data-track-index="3">
+        <img class="logo" src="assets/logo.png" alt="Juragan Angkringan" />
+        <h3>Gerobakmu sudah ditunggu.</h3>
+        <span class="cta">Main gratis di browser</span>
+        <small>Link di bio</small>
+      </div>
+
+      <audio id="music" src="assets/soundtrack.wav" data-start="0" data-duration="34.5"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const pop = (sel, at, out) => {
+        tl.fromTo(sel, { y: 40, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, duration: 0.28, ease: "back.out(1.6)" }, at);
+        if (out !== undefined) tl.to(sel, { opacity: 0, y: -20, duration: 0.18, ease: "power2.in" }, out);
+      };
+      // Hook: frame 0 sudah berisi teks
+      tl.set("#t1", { opacity: 1 }, 0);
+      tl.fromTo("#t1late", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.25, ease: "power2.out" }, 1.7);
+      tl.to("#t1", { opacity: 0, duration: 0.15 }, 3.4);
+      tl.fromTo("#v1", { scale: 1.0 }, { scale: 1.08, duration: 3.6, ease: "none", transformOrigin: "50% 50%" }, 0);
+      pop("#t2a", 3.75, 7.3);
+      tl.fromTo("#v2a", { scale: 1.12 }, { scale: 1.0, duration: 4, ease: "power1.out" }, 3.6);
+      pop("#t2c", 8.9, 12.5);
+      pop("#t3a", 13.95, 18.0);
+      tl.fromTo("#v3a", { scale: 1.12 }, { scale: 1.0, duration: 2.5, ease: "power1.out" }, 13.8);
+      pop("#t3c", 18.4, 22.0);
+      pop("#t4a", 23.6, 26.3);
+      pop("#t4b", 26.6, 30.2);
+      tl.fromTo("#dim5", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 30.5);
+      tl.fromTo("#end .logo", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 30.6);
+      tl.fromTo("#end h3", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }, 31.0);
+      tl.fromTo("#end .cta", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 31.4);
+      tl.fromTo("#end small", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 31.8);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
