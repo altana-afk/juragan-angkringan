@@ -26,7 +26,7 @@ export function markChangelogSeen(): void {
 
 /** True jika ada pembaruan yang belum dilihat. */
 export function hasUnseenChangelog(): boolean {
-  return lastSeenVersion() !== latestVersion();
+  return import.meta.env.VITE_DEMO !== '1' && lastSeenVersion() !== latestVersion();
 }
 
 /** Bandingkan "0.10.0" vs "0.9.0" secara angka. */

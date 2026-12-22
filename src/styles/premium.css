@@ -571,3 +571,20 @@ body.tut-focus .action-bar .action-btn:not(.tut-target) { opacity: 0.38; pointer
 .pm-collect-card.rarity-sangat_langka .pm-rarity { color: #f6c453; }
 .pm-collect-card.is-locked .item-name, .pm-collect-card.is-locked .pm-card-info .item-meta:not(.pm-rarity) { opacity: 0.8; }
 .pm-collect-card.rarity-sangat_langka.is-owned { border-color: #f6c453; }
+
+/* Penanda versi demo (VITE_DEMO=1); tidak pernah muncul di game utama. */
+.demo-tag {
+  position: fixed;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 1px 10px;
+  border-radius: 0 0 6px 6px;
+  background: #7a1f1f;
+  color: #fff;
+  font: 600 11px/1.4 system-ui, sans-serif;
+  pointer-events: none;
+  z-index: 9999;
+}
+.demo-pay { display: grid; gap: 8px; width: 100%; }
+.demo-pay .btn { text-align: center; text-decoration: none; }

@@ -15,6 +15,7 @@ tools/season-studio/backups/
 .firestore.rules
 vite.*
 dist-mp-admin/
+dist-demo/
 dist-sp-bot/
 DOCUMENTATION/
 Claude outputs/

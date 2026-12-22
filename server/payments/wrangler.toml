@@ -12,7 +12,7 @@ PAYMENT_MODE = "sandbox"
 # "false" = pembelian QRIS ditutup sementara (Worker jalan tanpa kunci Midtrans). "true" = buka.
 PURCHASES_ENABLED = "true"
 FIREBASE_PROJECT_ID = "juragan-angkringan"
-ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://192.168.8.119:5173"
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://192.168.8.119:5173,https://juragan-demo.itoram004.workers.dev"
 # URL webhook publik worker ini, mis. https://juragan-payments.<akun>.workers.dev/v1/notify/midtrans
 NOTIFY_URL = "https://juragan-payments.itoram004.workers.dev/v1/notify/midtrans"
 

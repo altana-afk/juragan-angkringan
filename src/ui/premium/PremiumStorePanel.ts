@@ -1,4 +1,5 @@
 import qrcode from 'qrcode-generator';
+import { IS_DEMO } from '../../cloud/demoBackend';
 import { BOOSTER_PASS_KINDS, PASS_EFFECTS, PERMANENT_BOOSTER_EFFECTS, PRODUCTS, THEMES, permBoosterProduct, productById, type ProductDef, type ThemeDef } from '../../config/premiumConfig';
 import { MONTHLY_SEASON } from '../../config/monthlyPassConfig';
 import { seasonAt, seasonInfo, seasonTitle, seasonTracks } from '../../premium/monthly';
@@ -18,6 +19,9 @@ import { contentArt, contentLabel, localText, offerIdOf, offerProductId, offerRe
 
 export type StoreTab = 'offers' | 'themes' | 'diamonds' | 'pass' | 'monthly';
 type Tab = StoreTab;
+
+/** Simulator pembayaran QRIS sandbox (hanya dipakai versi demo). */
+const QRIS_SIMULATOR = 'https://simulator.sandbox.midtrans.com/v2/qris/index';
 
 export function passBenefits(): string[] {
   return [
@@ -128,6 +132,23 @@ function openQrisModal(ctx: GameContext, ui: UIManager, order: OrderView, produc
     if (!stopped && view.status === 'pending') pollTimer = window.setTimeout(() => void poll(), 4000);
   };
 
+  // Demo Midtrans: simulator QRIS meminta URL gambar QR, bukan hasil pindai layar.
+  const demoPay = (): HTMLElement => {
+    const copy = el('button', { className: 'btn btn-secondary btn-sm', attrs: { type: 'button' }, text: '1. Salin URL QR' });
+    copy.addEventListener('click', () => {
+      const url = view.qrUrl;
+      if (!url) return ctx.notify('URL QR belum tersedia. Tekan Cek status lalu coba lagi.', 'warning');
+      navigator.clipboard.writeText(url).then(
+        () => ctx.notify('URL QR disalin. Tempel di simulator Midtrans.', 'success'),
+        () => window.prompt('Salin URL QR ini:', url),
+      );
+    });
+    return el('div', {
+      className: 'demo-pay',
+      children: [copy, el('a', { className: 'btn btn-secondary btn-sm', attrs: { href: QRIS_SIMULATOR, target: '_blank', rel: 'noopener' }, text: '2. Buka simulator QRIS Midtrans' })],
+    });
+  };
+
   const clock = window.setInterval(tick, 1000);
   ui.openModal({
     title: tr('Bayar dengan QRIS'),
@@ -139,6 +160,7 @@ function openQrisModal(ctx: GameContext, ui: UIManager, order: OrderView, produc
         view.mode === 'sandbox' ? el('p', { className: 'pm-sandbox', text: tr('MODE UJI (SANDBOX): tidak ada uang sungguhan. Bayar lewat simulator QRIS Midtrans.') }) : null,
         el('div', { className: 'pm-qris-head', children: [el('strong', { text: product.name }), el('strong', { className: 'pm-qris-amount', text: formatRupiah(view.amount) })] }),
         qrBox,
+        IS_DEMO && view.mode === 'sandbox' ? demoPay() : null,
         timer,
         status,
         el('span', { className: 'item-meta pm-order-id', text: tr('ID pesanan: {id}', { id: view.orderId }) }),

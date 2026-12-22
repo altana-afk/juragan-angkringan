@@ -14,6 +14,7 @@ import { attachSoundDirector } from './audio/SoundDirector';
 import { initPwa } from './pwa/pwa';
 import { initAnalytics } from './analytics/analytics';
 import { CloudSync } from './cloud/CloudSync';
+import { demoBackend, IS_DEMO } from './cloud/demoBackend';
 import { lang, missingTranslations, tr } from './i18n/i18n';
 import './styles/premium.css';
 import { applyTheme } from './premium/ThemeManager';
@@ -44,7 +45,15 @@ function bootstrap(): Phaser.Game {
   initPwa((message, kind, durationMs) => ctx.notify(message, kind, durationMs));
   const ui = new UIManager(requireElement('ui-root'), ctx.bus);
   initAnalytics(ctx);
-  ctx.cloud = new CloudSync(ctx, ui);
+  // Versi demo (peninjauan Midtrans): login asli, tetapi save tidak ditulis ke akun game utama.
+  ctx.cloud = new CloudSync(ctx, ui, IS_DEMO ? { backend: async () => demoBackend(await import('./cloud/firebase'), localStorage) } : {});
+  if (IS_DEMO) {
+    document.title = `[DEMO] ${document.title}`;
+    const tag = document.createElement('div');
+    tag.className = 'demo-tag';
+    tag.textContent = 'DEMO · SANDBOX';
+    document.body.append(tag);
+  }
   // Tema tampilan: hanya tema yang dimiliki yang dipakai (profil yang diedit tidak membuka tema berbayar).
   const startTheme = ctx.premium.data.entitlements.activeTheme;
   applyTheme(ctx.premium.ownsTheme(startTheme) ? startTheme : 'classic_night');
@@ -61,7 +70,10 @@ function bootstrap(): Phaser.Game {
     const client = new PaymentClient(PAYMENT_API_URL, () => cloud.idToken());
     const sync = new PaymentSync(ctx.premium, client, (m, k) => ctx.notify(m, k, 5000));
     // Hapus akun ikut menghapus dompet & kepemilikan di server pembayaran (catatan pembayaran tetap disimpan).
-    cloud.serverAccountDelete = async () => void (await client.deleteAccount());
+    cloud.serverAccountDelete = async () => {
+      if (IS_DEMO) throw new Error('Hapus akun dinonaktifkan di versi demo.');
+      await client.deleteAccount();
+    };
     ctx.payments = sync;
     const mail = new MailBox(ctx.premium, client, apiErrorText);
     ctx.mail = mail;

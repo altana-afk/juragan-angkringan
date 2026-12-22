@@ -40,6 +40,8 @@ export function detectLanguage(): Lang {
   } catch {
     /* penyimpanan diblokir: lanjut ke bahasa browser */
   }
+  // Versi demo ditinjau tim Midtrans Indonesia dan harus cocok dengan screenshot di dokumennya.
+  if (import.meta.env.VITE_DEMO === '1') return 'id';
   const prefs = typeof navigator !== 'undefined' ? (navigator.languages?.length ? navigator.languages : [navigator.language]) : [];
   return prefs.some((l) => /^(id|in)\b/i.test(l ?? '')) ? 'id' : 'en';
 }

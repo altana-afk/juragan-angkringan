@@ -1,0 +1,8 @@
+# Situs DEMO untuk peninjauan Midtrans: hanya file statis dari dist-demo, tanpa kode server & tanpa rahasia.
+# Terpisah dari game utama. Pasang: npm run demo:deploy. Hapus: npx wrangler delete (dari folder ini).
+name = "juragan-demo"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[assets]
+directory = "../../dist-demo"
