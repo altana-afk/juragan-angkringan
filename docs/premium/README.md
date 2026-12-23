@@ -125,7 +125,7 @@ GameStore (save v16)   UI premium     PaymentSync ── PaymentClient ──►
 - **Transaksi atomik** (`PremiumService.transact`): (1) salin profil, potong diamond/item; (2) ubah save lewat `GameStore.update`; (3) simpan profil. Jika langkah 1 atau 2 gagal, tidak ada yang berubah. Klik ganda dalam 0,7 detik ditolak.
 - Uang dari diamond/hadiah masuk kas dan dicatat sebagai `premiumCash` (baris "Uang dari diamond & hadiah (di luar laba)"), tidak dihitung laba usaha.
 - **Debt Eraser**: harga = sisa utang (pokok + bunga) ÷ Rp5.000, minimal 5 diamond. Sama dengan nilai dasar diamond, jadi "pinjam lalu hapus" tidak lebih untung daripada menukar diamond ke kas. Deposito tidak tersentuh; tidak menambah hitungan "pinjaman lunas" untuk pencapaian. Hanya saat persiapan (aturan bank).
-- **Mass Food Stock**: +5 porsi untuk setiap menu terbuka, dibatasi kapasitas per menu (= porsi maksimum sekali masak, 40 + upgrade). Pratinjau jumlah porsi ditampilkan sebelum membeli.
+- **Mass Food Stock**: +5 porsi untuk setiap menu terbuka (termasuk racikan Food Lab yang ada di menu), dibatasi kapasitas per menu (= porsi maksimum sekali masak, 40 + upgrade). Pratinjau jumlah porsi ditampilkan sebelum membeli.
 - **Booster**: aktif 1 hari game; jika dibeli saat angkringan sudah tutup, mulai besok. Booster sejenis memperpanjang durasi (maks. 7 hari ke depan), persentasenya tidak bertumpuk.
 - **Lucky Box**: hasil diundi dengan benih tetap dari profil; muat ulang tidak mengubah hasil.
 

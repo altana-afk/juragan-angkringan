@@ -10,6 +10,7 @@ import { GameStore } from './GameStore';
 import { tr } from '../i18n/i18n';
 import { PremiumService } from '../premium/PremiumService';
 import { portionsTotal } from '../premium/freeStock';
+import { withCustomRecipes } from '../systems/CustomRecipeCatalog';
 
 const AUTOSAVE_DELAY_MS = 1500;
 /** Perubahan dengan alasan ini tidak memicu autosave. */
@@ -41,7 +42,8 @@ export class GameContext {
   private warnedSaveFailure = false;
 
   constructor(options: { storage?: StorageLike; catalog?: Catalog } = {}) {
-    this.catalog = options.catalog ?? CATALOG;
+    // Katalog hidup: resep racikan Food Lab di state langsung dikenali semua sistem & panel.
+    this.catalog = withCustomRecipes(options.catalog ?? CATALOG, () => this.store.get().foodLab.recipes);
     const detected = options.storage ? { storage: options.storage, persistent: true } : detectStorage();
     this.saves = new SaveSystem(detected.storage, this.catalog);
     this.persistentStorage = detected.persistent;

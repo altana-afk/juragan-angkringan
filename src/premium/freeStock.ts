@@ -10,7 +10,7 @@ import { effectSources } from './modifiers';
  * Porsi gratis (bonus stok harian dari Angkringan Pass & Booster Pass, dan Mass Food Stock).
  *
  * Aturan:
- * - Hanya menu yang sudah terbuka ("memenuhi syarat").
+ * - Hanya menu yang sudah terbuka ("memenuhi syarat"), termasuk racikan Food Lab yang ada di menu.
  * - Batas kapasitas per menu = porsi maksimum sekali masak (40 + upgrade wajan/kompor/gerobak).
  *   Bonus hanya mengisi sampai batas itu, jadi stok tidak menumpuk tanpa batas.
  * - Modal porsi gratis = Rp0 (HPP jujur), kedaluwarsa sama seperti hasil masak hari itu.

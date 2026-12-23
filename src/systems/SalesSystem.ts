@@ -10,6 +10,8 @@ import { consumeStock, totalQty } from './InventorySystem';
 import { GameRuleError } from './rules';
 import { revenueBonus, weatherSatisfactionBonus } from '../premium/modifiers';
 import { tr } from '../i18n/i18n';
+import { customSatisfaction, partyTastes } from './TasteSystem';
+import { namedById } from '../data/story';
 
 export type OrderOutcomeKind = 'served' | 'partial' | 'left-empty';
 
@@ -97,10 +99,14 @@ export function resolveOrder(
   const fx = effectsOf(state);
   // Rata-rata penalti kemahalan per item, diperkuat 1,5× (pelanggan merasa "dipalak").
   const pricePenalty = (picked.reduce((sum, id) => sum + overpricePenalty(price(id) / catalog.recipe(id).salePrice), 0) / picked.length) * 1.5;
+  // Resep kustom: rasa & mutunya ikut dinilai, tapi hanya satu dari banyak faktor kepuasan.
+  const hasCustom = picked.some((id) => catalog.recipe(id).custom);
+  const tastes = hasCustom ? partyTastes(catalog, plan, plan.namedId ? namedById(plan.namedId) : undefined) : [];
+  const tasteDelta = hasCustom ? picked.reduce((sum, id) => sum + customSatisfaction(catalog.recipe(id), tastes), 0) / picked.length : 0;
   const total = sold.reduce((sum, l) => sum + l.qty * l.price, 0);
   const fulfilled = picked.length - substitutions.length;
   const satisfaction = clamp(
-    s.base + fulfilled * s.perFulfilled + substitutions.length * s.perSubstituted + missed.length * s.perMissing + waitPenalty + fx.satisfaction + pricePenalty + (state.weather === 'panas' ? fx.heatComfort : 0) + (state.weather === 'hujan' ? fx.rainComfort : 0) + weatherSatisfactionBonus(state),
+    s.base + fulfilled * s.perFulfilled + substitutions.length * s.perSubstituted + missed.length * s.perMissing + waitPenalty + fx.satisfaction + pricePenalty + tasteDelta + (state.weather === 'panas' ? fx.heatComfort : 0) + (state.weather === 'hujan' ? fx.rainComfort : 0) + weatherSatisfactionBonus(state),
     0,
     100,
   );

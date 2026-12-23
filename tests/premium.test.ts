@@ -27,7 +27,7 @@ import { closeDay } from '../src/systems/DayCloseSystem';
 import { takeLoan, openDeposit } from '../src/systems/BankSystem';
 import { customerGroupMultiplier, revenueBonus, revenueBonusRate } from '../src/premium/modifiers';
 import { grantPassDailyStock, stockCapPerMenu } from '../src/premium/freeStock';
-import { debtEraserCost, rollLuckyBox } from '../src/premium/effects';
+import { debtEraserCost, massStockPreview, rollLuckyBox } from '../src/premium/effects';
 import { createProfile, creditDiamonds, dailyStatus, debitDiamonds, nextWibMidnight, recordDailyClaim, rewardFor, wibDateKey } from '../src/premium/profile';
 import { PROFILE_KEY } from '../src/premium/ProfileStore';
 import { PremiumClock } from '../src/premium/PremiumService';
@@ -171,6 +171,76 @@ describe('Diamond Shop', () => {
     expect(totalQty(s.inventory.products[unlocked[0]!])).toBe(cap);
     expect(totalQty(s.inventory.products[unlocked[1]!])).toBe(DIAMOND_SHOP.massStockPortions);
     expect(ctx.premium.diamonds).toBe(200 - DIAMOND_SHOP.massStockDiamonds);
+  });
+
+  it('Mass Food Stock mengisi racikan Food Lab yang ada di menu, bukan yang belum dijual', async () => {
+    const ctx = game();
+    giveDiamonds(ctx, 200);
+    ctx.store.update('uji', (d) => {
+      for (const id of ['beras', 'telur']) addStock(d.inventory.ingredients, id, 5, null, 500);
+    });
+    const make = (name: string, telur: number): string => {
+      const res = ctx.actions.saveLabRecipe({ id: null, name, ingredients: { beras: 1, telur } });
+      if (!res.ok) throw new Error(res.message);
+      return res.value.id;
+    };
+    const sold = make('Nasi telur', 1);
+    const draft = make('Nasi dua telur', 2);
+    expect(ctx.actions.testLabRecipe(sold).ok).toBe(true);
+    expect(ctx.actions.publishLabRecipe(sold).ok).toBe(true);
+    const before = ctx.store.get();
+    const preview = massStockPreview(before);
+    expect(Object.keys(preview).sort()).toEqual([...before.unlockedRecipes].sort());
+    expect((await ctx.premium.massStock()).ok).toBe(true);
+    const s = ctx.store.get();
+    const batch = s.inventory.products[sold]!;
+    expect(totalQty(batch)).toBe(DIAMOND_SHOP.massStockPortions);
+    // Modal Rp0, basi seperti hasil masak hari itu, dan bahan mentah tidak terpakai.
+    expect(batch[0]).toMatchObject({ unitCost: 0, expiresDay: s.calendar.day });
+    expect(s.inventory.ingredients).toEqual(before.inventory.ingredients);
+    expect(s.inventory.products[draft]).toBeUndefined();
+    expect(ctx.premium.diamonds).toBe(200 - DIAMOND_SHOP.massStockDiamonds);
+    // Batas per menu tetap berlaku untuk racikan.
+    const cap = stockCapPerMenu(s);
+    ctx.store.update('uji', (d) => addStock(d.inventory.products, sold, cap - DIAMOND_SHOP.massStockPortions - 2, d.calendar.day, 0));
+    unguard(ctx);
+    expect((await ctx.premium.massStock()).ok).toBe(true);
+    expect(totalQty(ctx.store.get().inventory.products[sold])).toBe(cap);
+  });
+
+  it('bonus stok harian Pass & Booster mengisi racikan Food Lab di menu, sekali sehari, di angkringan utama dan cabang', () => {
+    const ctx = game();
+    ctx.store.update('uji', (d) => {
+      addStock(d.inventory.ingredients, 'beras', 2, null, 500);
+      d.player.money = 50_000_000;
+      d.player.popularity = 90;
+      d.upgrades.push('gerobak_standar');
+      openBranch(d, 'kampus');
+    });
+    const make = (name: string, qty: number): string => {
+      const res = ctx.actions.saveLabRecipe({ id: null, name, ingredients: { beras: qty } });
+      if (!res.ok) throw new Error(res.message);
+      return res.value.id;
+    };
+    const sold = make('Nasi putih', 1);
+    const draft = make('Nasi porsi besar', 2);
+    ctx.actions.testLabRecipe(sold);
+    expect(ctx.actions.publishLabRecipe(sold).ok).toBe(true);
+    ctx.store.update('uji', (d) => {
+      d.premium.perms = ['income'];
+    });
+    grantPass(ctx);
+    ctx.actions.refreshPremium();
+    ctx.actions.refreshPremium();
+    const s = ctx.store.get();
+    const builtin = CATALOG.recipes.find((r) => s.unlockedRecipes.includes(r.id))!.id;
+    const branch = s.branches.list[0]!;
+    // Sama banyak dengan resep bawaan, walau bonusnya diminta dua kali.
+    expect(totalQty(s.inventory.products[sold])).toBeGreaterThanOrEqual(PASS_EFFECTS.mainStockPerMenu);
+    expect(totalQty(s.inventory.products[sold])).toBe(totalQty(s.inventory.products[builtin]));
+    expect(totalQty(branch.stock[sold])).toBe(PASS_EFFECTS.branchStockPerMenu);
+    expect(s.inventory.products[draft]).toBeUndefined();
+    expect(branch.stock[draft]).toBeUndefined();
   });
 
   it('Mass Food Stock saat semua menu penuh: ditolak & diamond utuh', async () => {

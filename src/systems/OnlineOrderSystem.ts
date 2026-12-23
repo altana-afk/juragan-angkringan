@@ -95,7 +95,8 @@ function changeRating(draft: GameState, delta: number): void {
 
 function pickRecipe(rng: SeededRandom, list: readonly RecipeDef[], fav: readonly string[]): RecipeDef | null {
   if (!list.length) return null;
-  return rng.weightedPick(list.map((r) => ({ item: r, weight: fav.includes(r.category) ? 3 : 1 })));
+  // Pembeli online belum mencicipi: resep kustom dinilai dari mutunya saja.
+  return rng.weightedPick(list.map((r) => ({ item: r, weight: (fav.includes(r.category) ? 3 : 1) * (r.custom ? 0.4 + 0.006 * r.custom.quality : 1) })));
 }
 
 /** Buat satu pesanan acak dari menu yang sudah terbuka. */

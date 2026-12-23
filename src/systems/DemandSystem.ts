@@ -8,6 +8,7 @@ import { WEATHER_EFFECTS } from './WeatherSystem';
 import type { Catalog, RecipeDef } from '../data/catalog';
 import type { CustomerTypeDef } from '../data/customers';
 import type { SeededRandom } from '../utils/random';
+import { customAppeal, namedTaste, personTaste, type TasteIdentity, type TasteProfile } from './TasteSystem';
 
 /**
  * Sistem permintaan pelanggan: kapan pelanggan datang, tipe apa, dan apa yang ingin dipesan.
@@ -114,6 +115,8 @@ export interface AppealContext {
   readonly price: number;
   readonly weather: WeatherKind;
   readonly drinkAppeal: number;
+  /** Selera orang yang memilih; hanya memengaruhi resep kustom Food Lab. */
+  readonly taste?: TasteProfile;
 }
 
 /** Bobot keinginan satu resep bagi satu tipe pelanggan pada jam tertentu. */
@@ -138,6 +141,7 @@ export function recipeAppeal(
   }
   // Harga di atas kemampuan per orang menurunkan minat tajam.
   if (ctx.price > budgetPerPerson) w *= 0.15;
+  if (ctx.taste) w *= customAppeal(recipe, ctx.taste);
   return w;
 }
 
@@ -149,6 +153,7 @@ export function planCustomer(
   catalog: Catalog,
   minutes: number,
   mods: DemandModifiers = NO_MODIFIERS,
+  named?: TasteIdentity,
 ): CustomerPlan {
   const type = types.length === 1 ? (types[0] as CustomerTypeDef) : pickCustomerType(rng, types, minutes, state.player.popularity, mods);
   const fx = effectsOf(state);
@@ -159,10 +164,15 @@ export function planCustomer(
   const menu = state.unlockedRecipes.map((id) => catalog.recipe(id));
   const foods = menu.filter((r) => r.category !== 'minuman');
   const drinks = menu.filter((r) => r.category === 'minuman');
+  // Selera menempel ke orang, jadi namanya dipilih sebelum memesan. Tanpa resep kustom, urutan undian lama
+  // dipertahankan supaya simulasi menu bawaan tetap sama persis.
+  const hasCustom = menu.some((r) => r.custom);
+  const earlyName = hasCustom ? rng.pick(type.names) : null;
+  let taste: TasteProfile | undefined;
   const wants: string[] = [];
   const pick = (pool: RecipeDef[], allowDecline = true): string | null => {
     const weighted = pool
-      .map((r) => ({ item: r.id, weight: recipeAppeal(r, type, minutes, perPerson, { price: salePriceOf(state, r), weather: state.weather, drinkAppeal: fx.drinkAppeal }) }))
+      .map((r) => ({ item: r.id, weight: recipeAppeal(r, type, minutes, perPerson, { price: salePriceOf(state, r), weather: state.weather, drinkAppeal: fx.drinkAppeal, taste }) }))
       .filter((x) => x.weight > 0);
     if (!weighted.length) return null;
     const id = rng.weightedPick(weighted);
@@ -174,6 +184,7 @@ export function planCustomer(
   };
   // Setiap anggota rombongan memesan minimal 1 menu (boleh lebih), jadi pesanan ≥ jumlah orang.
   for (let i = 0; i < partySize; i++) {
+    if (earlyName !== null) taste = named ? namedTaste(catalog, named) : personTaste(type.id, earlyName, i);
     const mine: string[] = [];
     const count = rng.int(type.foodItems[0], type.foodItems[1]);
     for (let k = 0; k < count; k++) {
@@ -200,7 +211,7 @@ export function planCustomer(
   }
   return {
     typeId: type.id,
-    name: rng.pick(type.names),
+    name: earlyName ?? rng.pick(type.names),
     partySize,
     budget,
     patience: Math.max(3, type.patience + fx.patience + (mods.patienceDelta ?? 0)),
@@ -215,14 +226,14 @@ export function planCustomer(
  */
 export function planNamedCustomer(
   rng: SeededRandom,
-  named: { readonly id: string; readonly name: string; readonly favorites: readonly string[] },
+  named: TasteIdentity & { readonly name: string },
   baseType: CustomerTypeDef,
   state: Readonly<GameState>,
   catalog: Catalog,
   minutes: number,
   mods: DemandModifiers = NO_MODIFIERS,
 ): CustomerPlan {
-  const plan = planCustomer(rng, [{ ...baseType, party: [1, 1] }], state, catalog, minutes, mods);
+  const plan = planCustomer(rng, [{ ...baseType, party: [1, 1] }], state, catalog, minutes, mods, named);
   const fav = named.favorites.find((id) => state.unlockedRecipes.includes(id));
   const wants = fav && !plan.wants.includes(fav) ? [fav, ...plan.wants] : [...plan.wants];
   const extra = fav ? catalog.recipe(fav).salePrice : 0;

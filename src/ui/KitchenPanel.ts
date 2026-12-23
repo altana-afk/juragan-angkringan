@@ -67,6 +67,7 @@ export class KitchenPanel {
         el('h3', { className: 'section-title', text: tr('Daftar persiapan') }),
         this.planEl,
         el('div', { className: 'menu-head', children: [el('h3', { className: 'section-title', text: tr('Menu') }), this.search.root, this.filterEl] }),
+        el('button', { className: 'link-btn lab-link', text: tr('Racik resep sendiri di Food Lab'), attrs: { type: 'button' }, onClick: () => this.ctx.bus.emit('ui:open-panel', { panel: 'foodlab' }) }),
         this.menuEl,
         el('h3', { className: 'section-title', text: tr('Siap dijual') }),
         this.stockEl,

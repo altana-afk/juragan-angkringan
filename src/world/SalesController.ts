@@ -96,7 +96,7 @@ export class SalesController {
         const id = this.residentOf(group)?.id;
         return id && hasResidentArt(id) ? id : null;
       },
-    }, () => this.ctx.store.get().upgrades);
+    }, () => this.ctx.store.get().upgrades, (id) => (this.ctx.catalog.hasRecipe(id) ? this.ctx.catalog.recipe(id).custom?.iconOf ?? id : id));
     this.riders = new RiderLayer(scene, map);
     const state0 = ctx.store.get();
     this.life = new LifeLayer(scene, map, state0.upgrades, totalEffects(state0.upgrades).variants, `${state0.calendar.day}-${map.id}`);

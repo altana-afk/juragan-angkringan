@@ -758,3 +758,12 @@ Rincian: `docs/premium/KOTAK-SURAT-REDEEM.md` & `docs/premium/AKUN-CLOUD-SAVE.md
    save dari game lama, jadi aman dideploy sebelum game 0.29.0 tersebar.
 3. `server/payments`: `npm run deploy:sandbox` / `npm run deploy:production` (migrasi 0007 lalu Worker).
 4. Push `main` (game 0.29.0).
+
+## 0.30.0 — Food Lab: resep racikan pemain ✅ (23 Des 2026)
+
+Rincian, rumus, dan skema: `docs/FOOD-LAB.md`. Save v17 → v18 (`foodLab`). Tidak ada server yang perlu di-deploy ulang.
+Ikut rilis: buka Lucky Box ×10 dan layar buka hadiah (commit be46506, dulu tertahan karena CI gagal).
+
+- Tes `npc` (`dimas.png`): 15 warna disesuaikan ke palet `cozy-night` terdekat.
+- Tes balapan antarproses bot: proses mulai setelah semuanya siap dan memberi jeda antarklaim, jadi satu proses tidak
+  lagi kadang memenangkan semua bot.

@@ -33,6 +33,35 @@ export function maxPortionsPerOrder(state: Readonly<GameState>): number {
   return base + cookPortionsBonus(state, base);
 }
 
+/** Tolak bila bahan kurang (tanpa mengubah stok). */
+function requireIngredients(draft: Readonly<GameState>, catalog: Catalog, orders: readonly CookOrder[]): void {
+  const shortages: Shortage[] = findShortages(draft, aggregateRequirements(catalog, orders));
+  if (shortages.length === 0) return;
+  const names = shortages.map((s) => tr('{name} (kurang {missing})', { name: catalog.ingredient(s.ingredientId).name, missing: s.missing })).join(', ');
+  throw new GameRuleError('ingredients-short', tr('Bahan tidak cukup: {names}.', { names }), shortages);
+}
+
+/** Kurangi bahan untuk satu pesanan (FEFO). Mengembalikan total modalnya. */
+function useIngredients(draft: GameState, catalog: Catalog, order: CookOrder): number {
+  let cost = 0;
+  for (const [id, perPortion] of Object.entries(catalog.recipe(order.recipeId).ingredients)) {
+    cost += consumeStock(draft.inventory.ingredients, id, perPortion * order.portions);
+  }
+  return cost;
+}
+
+/**
+ * Masak satu porsi untuk dicicipi (Food Lab): bahan & aturan stoknya sama dengan memasak biasa, tetapi porsinya
+ * habis dicicipi, jadi tidak masuk stok jual. Mengembalikan modal porsi itu.
+ */
+export function cookSample(draft: GameState, catalog: Catalog, recipeId: string): number {
+  const order: CookOrder = { recipeId, portions: 1 };
+  requireIngredients(draft, catalog, [order]);
+  const cost = useIngredients(draft, catalog, order);
+  draft.ledger.cookingCost += cost;
+  return cost;
+}
+
 /**
  * Masak produk dari bahan mentah (atomik):
  * 1. validasi pesanan & resep terbuka,
@@ -50,11 +79,7 @@ export function prepareProducts(draft: GameState, catalog: Catalog, orders: read
       throw new GameRuleError('recipe-locked', tr('{name} belum terbuka.', { name: catalog.recipe(o.recipeId).name }));
     }
   }
-  const shortages: Shortage[] = findShortages(draft, aggregateRequirements(catalog, valid));
-  if (shortages.length > 0) {
-    const names = shortages.map((s) => tr('{name} (kurang {missing})', { name: catalog.ingredient(s.ingredientId).name, missing: s.missing })).join(', ');
-    throw new GameRuleError('ingredients-short', tr('Bahan tidak cukup: {names}.', { names }), shortages);
-  }
+  requireIngredients(draft, catalog, valid);
 
   const day = draft.calendar.day;
   const shelfBonus = effectsOf(draft).productShelfDays;
@@ -63,10 +88,7 @@ export function prepareProducts(draft: GameState, catalog: Catalog, orders: read
   let totalCost = 0;
   for (const order of valid) {
     const recipe = catalog.recipe(order.recipeId);
-    let cost = 0;
-    for (const [id, perPortion] of Object.entries(recipe.ingredients)) {
-      cost += consumeStock(draft.inventory.ingredients, id, perPortion * order.portions);
-    }
+    const cost = useIngredients(draft, catalog, order);
     const unitCost = cost / order.portions;
     addStock(draft.inventory.products, recipe.id, order.portions, day + recipe.shelfLifeDays + shelfBonus + (recipe.category === 'minuman' ? drinkBonus : 0), unitCost);
     draft.ledger.prepared[recipe.id] = (draft.ledger.prepared[recipe.id] ?? 0) + order.portions;

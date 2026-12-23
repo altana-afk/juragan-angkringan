@@ -24,6 +24,7 @@ export interface BusinessItem {
 
 export const BUSINESS_ITEMS: readonly BusinessItem[] = [
   { panel: 'upgrade', label: tr('Upgrade'), icon: 'hammer', hint: tr('Gerobak, peralatan & tempat'), key: 'U' },
+  { panel: 'foodlab', label: tr('Food Lab'), icon: 'pot', hint: tr('Racik resep sendiri'), key: '' },
   { panel: 'promo', label: tr('Promosi'), icon: 'megaphone', hint: tr('Iklan satu hari'), key: 'I' },
   { panel: 'delivery', label: tr('Pengantaran'), icon: 'phone', hint: tr('Kurir sendiri atau ojol'), key: '', attention: (s) => s.online.mode === null },
   { panel: 'branches', label: tr('Cabang'), icon: 'store', hint: tr('Sampai 3 cabang'), key: '', attention: anyBranchNeedsAttention },

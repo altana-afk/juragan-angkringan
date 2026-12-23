@@ -6,6 +6,7 @@ import { CATALOG, type Catalog } from '../data/catalog';
 import type { ChoiceId, EndingId, RelationStage } from '../data/story';
 import type { WagePlanId } from '../data/branches';
 import { BOOSTER_PASS_KINDS, type BoosterPassKind, type VoucherKind } from '../config/premiumConfig';
+import { CUSTOM_RECIPE_PREFIX, withCustomRecipes } from '../systems/CustomRecipeCatalog';
 
 export type WeatherKind = 'cerah' | 'berawan' | 'hujan' | 'panas';
 
@@ -549,6 +550,57 @@ export interface GameState {
   gardi: GardiStoryState;
   /** Efek premium di save ini (0.26.0, save v16): status Pass, klaim bonus stok harian, booster aktif. */
   premium: PremiumSaveState;
+  /** Resep racikan pemain (save v18). */
+  foodLab: FoodLabState;
+}
+
+// ---------- Food Lab (save v18) ----------
+
+/**
+ * draft = belum diuji (atau komposisinya baru diubah), teruji = sudah dicicipi, menu = dijual,
+ * arsip = dihapus pemain tetapi masih disebut stok/laporan, jadi namanya tetap harus bisa dicari.
+ */
+export const CUSTOM_RECIPE_STATUSES = ['draft', 'teruji', 'menu', 'arsip'] as const;
+export type CustomRecipeStatus = (typeof CUSTOM_RECIPE_STATUSES)[number];
+
+/** Hanya nama & komposisi yang disimpan. Rasa, mutu, kategori, dan harga wajar selalu dihitung ulang. */
+export interface CustomRecipe {
+  id: string;
+  name: string;
+  /** id bahan → jumlah satuan per porsi (sama dengan RecipeDef.ingredients). */
+  ingredients: Record<string, number>;
+  status: CustomRecipeStatus;
+  createdDay: number;
+  /** Hari terakhir komposisi ini diuji; null = belum. */
+  testedDay: number | null;
+}
+
+export interface FoodLabState {
+  nextId: number;
+  recipes: CustomRecipe[];
+}
+
+export function createFoodLabState(): FoodLabState {
+  return { nextId: 1, recipes: [] };
+}
+
+function validateFoodLab(state: GameState, catalog: Catalog): void {
+  const lab = state.foodLab;
+  if (!lab || !Array.isArray(lab.recipes) || !Number.isInteger(lab.nextId) || lab.nextId < 1) throw new Error('Data Food Lab hilang');
+  const ids = new Set<string>();
+  for (const r of lab.recipes) {
+    if (typeof r.id !== 'string' || !r.id.startsWith(CUSTOM_RECIPE_PREFIX) || ids.has(r.id)) throw new Error(`ID resep racikan tidak valid: ${String(r.id)}`);
+    ids.add(r.id);
+    if (typeof r.name !== 'string' || !r.name.trim()) throw new Error(`Nama ${r.id} kosong`);
+    if (!CUSTOM_RECIPE_STATUSES.includes(r.status)) throw new Error(`Status ${r.id} tidak dikenal`);
+    const parts = Object.entries(r.ingredients ?? {});
+    if (parts.length === 0) throw new Error(`Bahan ${r.id} kosong`);
+    for (const [id, qty] of parts) {
+      if (!catalog.hasIngredient(id)) throw new Error(`Bahan ${r.id} tidak dikenal: ${id}`);
+      if (!Number.isInteger(qty) || qty <= 0) throw new Error(`Takaran ${id} di ${r.id} tidak valid: ${qty}`);
+    }
+    if ((r.status === 'menu') !== state.unlockedRecipes.includes(r.id)) throw new Error(`Status menu ${r.id} tidak cocok`);
+  }
 }
 
 // ---------- Premium (0.26.0) ----------
@@ -847,6 +899,7 @@ export function createInitialState(catalog: Catalog = CATALOG): GameState {
     npcSocial: createNpcSocialState(),
     gardi: createGardiState(),
     premium: createPremiumSaveState(),
+    foodLab: createFoodLabState(),
   };
 }
 
@@ -869,8 +922,11 @@ function validateBatches(group: Record<string, StockBatch[]>, label: string, exi
  * Memeriksa state dan melempar error deskriptif jika ada data tidak valid.
  * Dipanggil setiap kali state diubah agar bug terdeteksi sedini mungkin.
  */
-export function validateState(state: GameState, catalog: Catalog = CATALOG): void {
+export function validateState(state: GameState, baseCatalog: Catalog = CATALOG): void {
   const { player, calendar } = state;
+  validateFoodLab(state, baseCatalog);
+  // Id resep racikan sah selama ada di state yang sedang diperiksa.
+  const catalog = state.foodLab.recipes.length ? withCustomRecipes(baseCatalog, () => state.foodLab.recipes) : baseCatalog;
   if (!Number.isFinite(player.money) || !Number.isInteger(player.money)) {
     throw new Error(`Uang tidak valid: ${player.money}`);
   }
