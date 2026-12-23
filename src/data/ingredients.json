@@ -13,6 +13,10 @@
         "shape": "sack",
         "color": "#efe6cf",
         "accent": "#b99b6b"
+      },
+      "role": "pokok",
+      "flavor": {
+        "tekstur": 1
       }
     },
     {
@@ -27,6 +31,11 @@
         "shape": "egg",
         "color": "#f3e3c3",
         "accent": "#d9b98a"
+      },
+      "role": "isian",
+      "flavor": {
+        "gurih": 2,
+        "tekstur": 1
       }
     },
     {
@@ -41,6 +50,12 @@
         "shape": "sausage",
         "color": "#c8553d",
         "accent": "#8f3423"
+      },
+      "role": "tusuk",
+      "flavor": {
+        "gurih": 2,
+        "asin": 2,
+        "tekstur": 1
       }
     },
     {
@@ -55,6 +70,11 @@
         "shape": "block",
         "color": "#d8c08a",
         "accent": "#a8884e"
+      },
+      "role": "isian",
+      "flavor": {
+        "gurih": 2,
+        "tekstur": 2
       }
     },
     {
@@ -69,6 +89,11 @@
         "shape": "block",
         "color": "#f2ead2",
         "accent": "#c9bd98"
+      },
+      "role": "isian",
+      "flavor": {
+        "gurih": 1,
+        "tekstur": 1
       }
     },
     {
@@ -83,6 +108,12 @@
         "shape": "skewer",
         "color": "#7a2f2a",
         "accent": "#5a1f1c"
+      },
+      "role": "tusuk",
+      "flavor": {
+        "gurih": 3,
+        "pahit": 1,
+        "tekstur": 2
       }
     },
     {
@@ -97,6 +128,11 @@
         "shape": "skewer",
         "color": "#e3b48a",
         "accent": "#b9845a"
+      },
+      "role": "tusuk",
+      "flavor": {
+        "gurih": 3,
+        "tekstur": 2
       }
     },
     {
@@ -111,6 +147,11 @@
         "shape": "skewer",
         "color": "#d9a86e",
         "accent": "#a87842"
+      },
+      "role": "tusuk",
+      "flavor": {
+        "gurih": 2,
+        "tekstur": 3
       }
     },
     {
@@ -125,6 +166,12 @@
         "shape": "ball",
         "color": "#9a7b62",
         "accent": "#6e5442"
+      },
+      "role": "tusuk",
+      "flavor": {
+        "gurih": 2,
+        "asin": 1,
+        "tekstur": 2
       }
     },
     {
@@ -139,6 +186,12 @@
         "shape": "packet",
         "color": "#e9c23a",
         "accent": "#c0392b"
+      },
+      "role": "pokok",
+      "flavor": {
+        "gurih": 2,
+        "asin": 2,
+        "tekstur": 2
       }
     },
     {
@@ -153,6 +206,10 @@
         "shape": "chili",
         "color": "#d63a2a",
         "accent": "#3f7d32"
+      },
+      "role": "bumbu",
+      "flavor": {
+        "pedas": 3
       }
     },
     {
@@ -167,6 +224,11 @@
         "shape": "onion",
         "color": "#c98aa8",
         "accent": "#8f4f6e"
+      },
+      "role": "bumbu",
+      "flavor": {
+        "gurih": 1,
+        "aroma": 3
       }
     },
     {
@@ -181,6 +243,12 @@
         "shape": "bottle",
         "color": "#3a2418",
         "accent": "#e8c35a"
+      },
+      "role": "bumbu",
+      "flavor": {
+        "manis": 2,
+        "asin": 1,
+        "gurih": 1
       }
     },
     {
@@ -195,6 +263,11 @@
         "shape": "bottle",
         "color": "#f2c84a",
         "accent": "#d9a520"
+      },
+      "role": "masak",
+      "flavor": {
+        "gurih": 1,
+        "tekstur": 1
       }
     },
     {
@@ -209,6 +282,10 @@
         "shape": "bag",
         "color": "#f6f3ea",
         "accent": "#9fb8d6"
+      },
+      "role": "bumbu",
+      "flavor": {
+        "manis": 3
       }
     },
     {
@@ -223,6 +300,11 @@
         "shape": "bag",
         "color": "#3f6e32",
         "accent": "#c0392b"
+      },
+      "role": "minuman",
+      "flavor": {
+        "pahit": 1,
+        "aroma": 2
       }
     },
     {
@@ -237,6 +319,11 @@
         "shape": "bag",
         "color": "#5a3a24",
         "accent": "#e8c35a"
+      },
+      "role": "minuman",
+      "flavor": {
+        "pahit": 3,
+        "aroma": 3
       }
     },
     {
@@ -251,6 +338,11 @@
         "shape": "bottle",
         "color": "#d6385a",
         "accent": "#f2a0b8"
+      },
+      "role": "minuman",
+      "flavor": {
+        "manis": 3,
+        "aroma": 1
       }
     },
     {
@@ -266,7 +358,9 @@
         "color": "#9cc7e6",
         "accent": "#2f6fa8"
       },
-      "chilled": true
+      "chilled": true,
+      "role": "cair",
+      "flavor": {}
     },
     {
       "id": "air_mineral",
@@ -281,7 +375,9 @@
         "color": "#bfe3f5",
         "accent": "#2f6fa8"
       },
-      "chilled": true
+      "chilled": true,
+      "role": "cair",
+      "flavor": {}
     },
     {
       "id": "es_batu",
@@ -296,7 +392,9 @@
         "color": "#d6f0fb",
         "accent": "#8fc4dd"
       },
-      "chilled": true
+      "chilled": true,
+      "role": "cair",
+      "flavor": {}
     },
     {
       "id": "jahe",
@@ -310,6 +408,11 @@
         "shape": "onion",
         "color": "#c9a05a",
         "accent": "#8a6a32"
+      },
+      "role": "bumbu",
+      "flavor": {
+        "pedas": 1,
+        "aroma": 3
       }
     },
     {
@@ -325,7 +428,12 @@
         "color": "#f4f1ea",
         "accent": "#d63a2a"
       },
-      "chilled": true
+      "chilled": true,
+      "role": "minuman",
+      "flavor": {
+        "manis": 2,
+        "gurih": 1
+      }
     },
     {
       "id": "arang",
@@ -339,6 +447,10 @@
         "shape": "sack",
         "color": "#3a3436",
         "accent": "#ff7a2f"
+      },
+      "role": "masak",
+      "flavor": {
+        "aroma": 2
       }
     },
     {
@@ -353,6 +465,11 @@
         "shape": "sausage",
         "color": "#f2d04a",
         "accent": "#8a6a22"
+      },
+      "role": "isian",
+      "flavor": {
+        "manis": 2,
+        "tekstur": 1
       }
     },
     {
@@ -367,6 +484,11 @@
         "shape": "sausage",
         "color": "#f4c430",
         "accent": "#5e8a32"
+      },
+      "role": "isian",
+      "flavor": {
+        "manis": 2,
+        "tekstur": 2
       }
     },
     {
@@ -381,6 +503,11 @@
         "shape": "bag",
         "color": "#c79a5a",
         "accent": "#7a5230"
+      },
+      "role": "isian",
+      "flavor": {
+        "gurih": 2,
+        "tekstur": 2
       }
     },
     {
@@ -395,6 +522,10 @@
         "shape": "block",
         "color": "#e9c88a",
         "accent": "#a8743e"
+      },
+      "role": "pokok",
+      "flavor": {
+        "tekstur": 1
       }
     },
     {
@@ -409,6 +540,10 @@
         "shape": "packet",
         "color": "#f2eee2",
         "accent": "#d6385a"
+      },
+      "role": "pokok",
+      "flavor": {
+        "tekstur": 1
       }
     },
     {
@@ -424,6 +559,12 @@
         "shape": "ball",
         "color": "#f39a1e",
         "accent": "#5e8a32"
+      },
+      "role": "minuman",
+      "flavor": {
+        "asam": 3,
+        "manis": 1,
+        "aroma": 1
       }
     },
     {
@@ -438,6 +579,12 @@
         "shape": "jug",
         "color": "#5a341e",
         "accent": "#c98a4a"
+      },
+      "role": "bumbu",
+      "flavor": {
+        "manis": 3,
+        "pahit": 1,
+        "aroma": 1
       }
     }
   ]

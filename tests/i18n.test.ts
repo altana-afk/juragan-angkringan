@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EN_STRINGS } from '../src/i18n/en/strings';
 import { CHANGELOG_EN } from '../src/i18n/en/changelog';
 import { CHANGELOG } from '../src/data/changelog';
+import { INGREDIENT_ROLES } from '../src/data/catalog';
 import { mergeOverlay, setLanguageForTest, tr, trc } from '../src/i18n/i18n';
 
 const SRC = join(__dirname, '../src');
@@ -123,7 +124,8 @@ const TEXT_KEYS = new Set([
 ]);
 /** Kunci teks yang nilainya objek berisi teks (bukan angka/id). */
 const TEXT_OBJECT_KEYS = new Set(['talk', 'lastPage']);
-const isTextKey = (k: string, v: J): boolean => TEXT_KEYS.has(k) && (!isRec(v) || TEXT_OBJECT_KEYS.has(k));
+/** `role` bahan (ingredients.json) adalah kode peran masak, bukan teks. */
+const isTextKey = (k: string, v: J): boolean => TEXT_KEYS.has(k) && !(k === 'role' && (INGREDIENT_ROLES as readonly J[]).includes(v)) && (!isRec(v) || TEXT_OBJECT_KEYS.has(k));
 const DATA_FILES = [
   'advertising', 'branchStaff', 'branchUpgrades', 'branches', 'customers', 'deliveryModes', 'events', 'ingredients', 'locations',
   'gardiStory', 'namedCustomers', 'news', 'onlineEvents', 'onlineOrders', 'recipes', 'storyChapters', 'upgrades',

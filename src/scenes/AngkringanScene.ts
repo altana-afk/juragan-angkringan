@@ -46,6 +46,7 @@ import { SalesController } from '../world/SalesController';
 import { CameraControls } from '../ui/CameraControls';
 import { KitchenPanel } from '../ui/KitchenPanel';
 import { ShopPanel } from '../ui/ShopPanel';
+import { FoodLabPanel } from '../ui/FoodLabPanel';
 import { el, type UIComponent } from '../ui/dom';
 import { HUD } from '../ui/HUD';
 import { PauseMenu } from '../ui/PauseMenu';
@@ -112,6 +113,7 @@ export class AngkringanScene extends Phaser.Scene {
     this.sales = new SalesController(this, this.ctx, ui, this.world.map);
     const shop = new ShopPanel(this.ctx, ui);
     const kitchen = new KitchenPanel(this.ctx, ui);
+    const foodLab = new FoodLabPanel(this.ctx, ui);
     const promo = new PromoPanel(this.ctx, ui);
     const upgrade = new UpgradePanel(this.ctx, ui);
     const storage = new StoragePanel(this.ctx, ui);
@@ -152,6 +154,11 @@ export class AngkringanScene extends Phaser.Scene {
         // Gudang boleh dibuka di atas panel lain (mis. dari Belanja saat gudang penuh).
         if (panel === 'storage') {
           if (phase !== 'evaluasi') storage.open();
+          return;
+        }
+        // Food Lab juga dibuka dari Persiapan Dapur.
+        if (panel === 'foodlab') {
+          if (phase !== 'evaluasi') foodLab.open();
           return;
         }
         if (panel === 'event') {

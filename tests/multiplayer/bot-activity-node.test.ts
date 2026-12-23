@@ -3,7 +3,7 @@
  * terkelola, dan balapan antar-PROSES pada database yang sama.
  * Butuh paket server (`npm --prefix server/multiplayer install`); dilewati bila tidak ada (lihat vitest.config.ts).
  */
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -283,17 +283,37 @@ function bundleWorker(dir: string): string {
 }
 
 function runWorkers(worker: string, db: string, jobs: { name: string; action: string; arg: string }[], bots: string[]): Promise<{ name: string; won: string[] }[]> {
-  const startAt = Date.now() + 1500;
+  // Waktu mulai baru dibagikan setelah SEMUA proses siap, jadi proses yang lambat dinyalakan tidak ketinggalan.
+  const procs: ChildProcessWithoutNullStreams[] = [];
+  let ready = 0;
+  const onReady = (): void => {
+    if (++ready < jobs.length) return;
+    const startAt = Date.now() + 100;
+    for (const p of procs) p.stdin.end(String(startAt));
+  };
   return Promise.all(
     jobs.map(
       (j) =>
         new Promise<{ name: string; won: string[] }>((resolveJob, reject) => {
-          const p = spawn(process.execPath, [worker, db, j.name, j.action, j.arg, String(startAt), bots.join(',')], { env: { ...process.env, NODE_PATH: SERVER_MODULES } });
+          const p = spawn(process.execPath, [worker, db, j.name, j.action, j.arg, bots.join(',')], { env: { ...process.env, NODE_PATH: SERVER_MODULES } });
+          procs.push(p);
           let out = '';
+          let isReady = false;
           let err = '';
-          p.stdout.on('data', (d) => (out += d));
+          p.stdout.on('data', (d) => {
+            out += d;
+            if (!isReady && out.startsWith('siap\n')) {
+              isReady = true;
+              onReady();
+            }
+          });
           p.stderr.on('data', (d) => (err += d));
-          p.on('close', (code) => (code === 0 ? resolveJob(JSON.parse(out)) : reject(new Error(`${j.name} keluar ${code}: ${err}`))));
+          p.on('close', (code) => {
+            if (code === 0) return resolveJob(JSON.parse(out.slice('siap\n'.length)));
+            // Satu proses gagal: hentikan yang lain, supaya tidak menunggu aba-aba selamanya.
+            for (const other of procs) other.kill();
+            reject(new Error(`${j.name} keluar ${code}: ${err}`));
+          });
         }),
     ),
   );

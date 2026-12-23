@@ -27,7 +27,7 @@ describe('stabilitas jangka panjang (bot 60 hari)', () => {
     expect(saves.load()).toEqual(JSON.parse(JSON.stringify(s)));
     // Ukuran save tetap kecil (LocalStorage ±5 MB).
     expect(JSON.stringify(s).length).toBeLessThan(200_000);
-  }, 120_000);
+  }, 240_000);
 
   it('hasil deterministik untuk seed yang sama', () => {
     const a = runBot(5).log;

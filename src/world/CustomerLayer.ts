@@ -74,6 +74,8 @@ export class CustomerLayer {
     private readonly talkHooks: TalkHooks | null = null,
     /** Upgrade yang dimiliki (meja/kursi upgrade ikut menentukan arah duduk). */
     private readonly owned: () => readonly string[] = () => [],
+    /** Id resep yang tekstur ikonnya dipakai (resep kustom meminjam ikon resep bawaan). */
+    private readonly iconIdOf: (recipeId: string) => string = (id) => id,
   ) {}
 
   private readonly facingCache = new Map<string, Facing>();
@@ -291,7 +293,7 @@ export class CustomerLayer {
 
   private syncBubble(group: Group): void {
     const leader = group.members.find((m) => !m.gone);
-    const key = group.showing ? productIconKey(group.showing) : group.emote ? emoteKey(group.emote) : null;
+    const key = group.showing ? productIconKey(this.iconIdOf(group.showing)) : group.emote ? emoteKey(group.emote) : null;
     let view = this.bubbles.get(group.id);
     if (!key || !leader) {
       if (view) {

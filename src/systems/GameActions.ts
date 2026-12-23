@@ -33,6 +33,8 @@ import { prepareProducts, type CookResult } from './CookingSystem';
 import { applyPurchase, type CartLine, type PurchaseQuote } from './EconomySystem';
 import { refreshUnlocks, type CookOrder } from './RecipeSystem';
 import { GameRuleError } from './rules';
+import { catalogOf, deleteRecipe, publishRecipe, purgeArchive, saveRecipe, testRecipe, withdrawRecipe, type RecipeInput, type SampleResult } from './FoodLabSystem';
+import type { CustomRecipe } from '../core/GameState';
 import type { ChoiceId, NamedId, RelationStage } from '../data/story';
 import {
   applyChoice,
@@ -107,9 +109,10 @@ export class GameActions {
         value = apply(draft);
         story = refreshStory(draft);
         refreshGardi(draft);
-        opened = refreshUnlocks(draft, this.catalog);
+        const catalog = catalogOf(draft, this.catalog);
+        opened = refreshUnlocks(draft, catalog);
         // Bonus stok harian Pass & Booster Pass (idempoten per hari game, per sumber & per tujuan).
-        passStock = grantPassDailyStock(draft, this.catalog);
+        passStock = grantPassDailyStock(draft, catalog);
       });
     } catch (error) {
       if (error instanceof GameRuleError) return { ok: false, code: error.code, message: error.message, details: error.details };
@@ -133,6 +136,29 @@ export class GameActions {
 
   prepare(orders: readonly CookOrder[]): ActionResult<CookResult> {
     return this.run('masak', (draft) => prepareProducts(draft, this.catalog, orders), (r) => tr('{totalPortions} porsi siap dijual.', { totalPortions: r.totalPortions }));
+  }
+
+  // ---------- Food Lab ----------
+
+  saveLabRecipe(input: RecipeInput): ActionResult<CustomRecipe> {
+    return this.run('racik-simpan', (draft) => ({ ...saveRecipe(draft, this.catalog, input) }), (r) => tr('{name} disimpan.', { name: r.name }));
+  }
+
+  /** Masak satu porsi untuk dicicipi; bahannya terpakai dari gudang. */
+  testLabRecipe(id: string): ActionResult<SampleResult> {
+    return this.run('racik-uji', (draft) => testRecipe(draft, this.catalog, id), (r) => tr('Satu porsi {name} dicicipi. Bahan terpakai {cost}.', { name: r.recipe.name, cost: formatRupiah(r.cost) }));
+  }
+
+  publishLabRecipe(id: string): ActionResult<CustomRecipe> {
+    return this.run('racik-menu', (draft) => ({ ...publishRecipe(draft, id) }), (r) => tr('{name} masuk menu. Masak di Persiapan untuk mulai menjual.', { name: r.name }));
+  }
+
+  withdrawLabRecipe(id: string): ActionResult<CustomRecipe> {
+    return this.run('racik-turun', (draft) => ({ ...withdrawRecipe(draft, id) }), (r) => tr('{name} diturunkan dari menu.', { name: r.name }));
+  }
+
+  deleteLabRecipe(id: string): ActionResult<CustomRecipe> {
+    return this.run('racik-hapus', (draft) => ({ ...deleteRecipe(draft, id) }), (r) => tr('{name} dihapus.', { name: r.name }));
   }
 
   /** Mulai fase berjualan: jam diset ke jam buka. */
@@ -257,6 +283,7 @@ export class GameActions {
         // Booster Pass sementara untuk hari game baru = yang aktif saat ini menurut waktu nyata.
         setDayBoosters(draft, this.activeBoosterPasses());
         draft.ledger = createEmptyLedger(nextDay);
+        purgeArchive(draft);
         draft.event = rollEvent(nextDay, draft.mapId, draft.unlockedRecipes, this.catalog);
         resetOnlineDay(draft);
         rollOnlineEvent(draft);

@@ -3,6 +3,16 @@
  * `src/data/changelog.ts` (dicek oleh tests/i18n.test.ts). Tambah entri di sini setiap naik versi.
  */
 export const CHANGELOG_EN: Readonly<Record<string, { title: string; items: readonly string[] }>> = {
+  '0.30.0': {
+    title: 'Food Lab: create your own recipes',
+    items: [
+      'New Food Lab (Business > Food Lab, or the link in Kitchen Prep): pick any ingredients, set the amounts, and see the flavor profile, quality, cost and fair price right away.',
+      'Test 1 portion using ingredients from your storage, then add it to the menu. Your recipes are cooked, priced and sold like any other menu item, including at branches and in online orders. Up to 40 recipes.',
+      'Every customer has their own tastes and limits. The Food Lab shows who is likely to enjoy your recipe.',
+      'Mass Food Stock and the daily stock bonus from the Angkringan Pass and Booster Passes also fill your own recipes on the menu.',
+      'Lucky Boxes can be opened 10 at a time, with every prize shown on one screen. Mailbox and Monthly Pass rewards use the new reward screen too.',
+    ],
+  },
   '0.29.0': {
     title: 'Mailbox, gift codes & one device',
     items: [

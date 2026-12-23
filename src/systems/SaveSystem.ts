@@ -1,5 +1,5 @@
 import { quickSeal } from './saveSeal';
-import { createEmptyBank, createEmptyLedger, createInitialState, createOnlineState, createChallengeState, createNpcSocialState, createGardiState, sanitizeGardiState, createBranchesState, createStoryState, createPremiumSaveState, sanitizePremiumSave, sanitizeRunId, newRunId, validateState, type GameState } from '../core/GameState';
+import { createEmptyBank, createEmptyLedger, createInitialState, createOnlineState, createChallengeState, createNpcSocialState, createGardiState, sanitizeGardiState, createBranchesState, createStoryState, createPremiumSaveState, sanitizePremiumSave, sanitizeRunId, newRunId, createFoodLabState, validateState, type GameState } from '../core/GameState';
 import { migrateTutorialStep } from './TutorialSystem';
 import { CATALOG, type Catalog } from '../data/catalog';
 import { tr } from '../i18n/i18n';
@@ -10,7 +10,7 @@ import { tr } from '../i18n/i18n';
  * sehingga save lama tetap bisa dimuat setelah game diperbarui.
  */
 
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 export const SAVE_KEY = 'juragan-angkringan:save';
 
 export interface StorageLike {
@@ -134,6 +134,8 @@ const MIGRATIONS: Record<number, Migration> = {
   },
   // v16 → v17 (0.27.0): ID permainan (runId) untuk penutupan hari Monthly Pass. Tidak ada data yang dihapus.
   16: (s) => ({ ...s, runId: newRunId() }),
+  // v17 → v18: resep racikan Food Lab. Hanya menambah bagian kosong.
+  17: (s) => ({ ...s, foodLab: createFoodLabState() }),
   // v8 → v9 (0.12.0): cerita kampung. Save lama memulai cerita dari hari saat ini (tanpa banjir kabar lama).
   8: (s) => {
     const calendar = (s.calendar ?? { day: 1 }) as GameState['calendar'];

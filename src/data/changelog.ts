@@ -13,6 +13,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.30.0',
+    title: 'Food Lab: racik resepmu sendiri',
+    items: [
+      'Food Lab baru (Usaha > Food Lab, atau tautan di Persiapan Dapur): pilih bahan apa saja, atur takarannya, dan lihat profil rasa, mutu, modal, serta harga wajarnya langsung.',
+      'Uji racikan 1 porsi dengan bahan dari gudangmu, lalu jadikan menu. Racikan dimasak, diatur harganya, dan dijual seperti menu lain, termasuk di cabang dan pesanan online. Maksimal 40 racikan.',
+      'Tiap pelanggan punya selera dan batas sendiri. Food Lab menunjukkan siapa yang kira-kira cocok dengan racikanmu.',
+      'Mass Food Stock dan bonus stok harian dari Angkringan Pass serta Booster Pass juga mengisi racikan yang ada di menu.',
+      'Lucky Box bisa dibuka 10 sekaligus, dan semua hadiahnya tampil di satu layar. Hadiah dari Kotak Surat dan Monthly Pass juga memakai layar buka hadiah yang baru.',
+    ],
+  },
+  {
     version: '0.29.0',
     title: 'Kotak Surat, kode hadiah & satu perangkat',
     items: [

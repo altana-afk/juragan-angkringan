@@ -29,7 +29,8 @@ export function discardIngredient(draft: GameState, catalog: Catalog, ingredient
   return { ingredientId, qty: take, cost: Math.round(cost) };
 }
 
-/** Resep terbuka yang memakai bahan ini (untuk info gudang). */
+/** Resep terbuka & racikan Food Lab yang memakai bahan ini (untuk info gudang). */
 export function recipesUsing(state: Readonly<GameState>, catalog: Catalog, ingredientId: string): string[] {
-  return state.unlockedRecipes.map((id) => catalog.recipe(id)).filter((r) => ingredientId in r.ingredients).map((r) => r.name);
+  const lab = state.foodLab.recipes.filter((r) => r.status === 'draft' || r.status === 'teruji');
+  return [...state.unlockedRecipes.map((id) => catalog.recipe(id)), ...lab].filter((r) => ingredientId in r.ingredients).map((r) => r.name);
 }

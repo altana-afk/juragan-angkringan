@@ -371,7 +371,7 @@ export function openDiamondShop(ctx: GameContext, ui: UIManager, tab: Tab = 'tok
     const stock = card({
       art: 'pot',
       title: tr('Mass Food Stock'),
-      text: tr('+{n} porsi untuk setiap menu terbuka, langsung siap dijual.', { n: DIAMOND_SHOP.massStockPortions }),
+      text: tr('+{n} porsi untuk setiap menu terbuka, termasuk racikan Food Lab yang ada di menu. Langsung siap dijual.', { n: DIAMOND_SHOP.massStockPortions }),
       meta: portions ? tr('Kamu akan menerima {portions} porsi untuk {menus} menu (sesuai batas stok tiap menu).', { portions, menus }) : undefined,
       price: DIAMOND_SHOP.massStockDiamonds,
       disabled: noGame ?? (s.phase === 'evaluasi' ? tr('Angkringan sudah tutup hari ini.') : !portions ? tr('Semua menu sudah penuh.') : short(DIAMOND_SHOP.massStockDiamonds)),

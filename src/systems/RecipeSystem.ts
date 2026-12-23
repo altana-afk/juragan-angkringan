@@ -78,6 +78,9 @@ export function isUnlockMet(condition: UnlockCondition, state: Readonly<GameStat
     case 'lucky':
       // Dibuka PremiumService dari koleksi dompet, bukan dari kemajuan permainan.
       return false;
+    case 'lab':
+      // Hanya lewat "Jadikan menu" di Food Lab.
+      return false;
   }
 }
 
@@ -95,6 +98,8 @@ export function describeUnlock(condition: UnlockCondition): string {
       return tr('Terbuka dari Buku Dapur Kardi bab {chapter}', { chapter: condition.chapter });
     case 'lucky':
       return tr('Hadiah khas Lucky Box');
+    case 'lab':
+      return tr('Resep racikan dari Food Lab');
   }
 }
 
@@ -138,9 +143,10 @@ export function refreshUnlocks(draft: GameState, catalog: Catalog): RecipeDef[] 
   return opened;
 }
 
-/** Bahan yang dipakai oleh minimal satu resep yang sudah terbuka. */
+/** Bahan yang dipakai oleh minimal satu resep yang sudah terbuka, atau racikan yang sedang dikembangkan di Food Lab. */
 export function ingredientsInUse(state: Readonly<GameState>, catalog: Catalog): Set<string> {
   const used = new Set<string>();
   for (const id of state.unlockedRecipes) for (const ing of Object.keys(catalog.recipe(id).ingredients)) used.add(ing);
+  for (const r of state.foodLab.recipes) if (r.status !== 'arsip') for (const ing of Object.keys(r.ingredients)) used.add(ing);
   return used;
 }

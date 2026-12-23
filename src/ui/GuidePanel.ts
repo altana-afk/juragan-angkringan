@@ -432,6 +432,7 @@ function tabMenu(catalog: Catalog, state: Readonly<GameState> | null): HTMLEleme
   return [
     p(tr('Ada {length} menu. Menu baru terbuka sendiri saat syaratnya terpenuhi, misalnya popularitas, uang kas, atau level usaha. Menu yang sudah terbuka tidak terkunci lagi.', { length: catalog.recipes.length })),
     p(tr('Harga jual bisa diatur dari {0}% sampai {1}% harga wajar, naik turun {step}. Lebih murah: lebih laris, tapi untungnya tipis. Lebih mahal: pembeli berkurang dan bisa kecewa.', { 0: Math.round(PRICE_RULES.minRatio * 100), 1: Math.round(PRICE_RULES.maxRatio * 100), step: formatRupiah(PRICE_RULES.step) }), 'panel-note'),
+    p(tr('Mau menu sendiri? Buka Food Lab lewat Usaha atau Persiapan. Pilih bahan, simpan, uji satu porsi, lalu jadikan menu. Mutu menilai komposisinya, sedangkan kecocokan berbeda untuk tiap pelanggan: orang bisa suka pedas tapi cepat kepedasan.')),
     opened.length ? h(tr('Sudah terbuka · {length}', { length: opened.length })) : null,
     ...opened.map(recipeCard),
     locked.length ? h(tr('Masih terkunci · {length}', { length: locked.length })) : null,
@@ -506,7 +507,7 @@ function tabPremium(): HTMLElement[] {
       [
         ...CASH_PACKS.map((c) => [tr('Tukar ke kas'), `💎 ${c.diamonds}`, formatRupiah(c.cash)]),
         [tr('Debt Eraser'), tr('utang ÷ {rate}', { rate: formatRupiah(DIAMOND_SHOP.debtEraserCashPerDiamond) }), tr('Hapus seluruh pinjaman (pokok + bunga). Deposito tetap.')],
-        [tr('Mass Food Stock'), `💎 ${DIAMOND_SHOP.massStockDiamonds}`, tr('+{n} porsi tiap menu terbuka, sampai batas porsi per menu.', { n: DIAMOND_SHOP.massStockPortions })],
+        [tr('Mass Food Stock'), `💎 ${DIAMOND_SHOP.massStockDiamonds}`, tr('+{n} porsi tiap menu terbuka (termasuk racikan Food Lab di menu), sampai batas porsi per menu.', { n: DIAMOND_SHOP.massStockPortions })],
         [tr('Booster Income Pass'), tr('💎 {a} / {b} / {c}', { a: BOOSTER_PASS_PRICES[1], b: BOOSTER_PASS_PRICES[3], c: BOOSTER_PASS_PRICES[7] }), tr('1 / 3 / 7 hari nyata: +20% pendapatan menu, +5% hadiah harian, +5 porsi tiap menu per hari game.')],
         [tr('Booster Customers Pass'), tr('💎 {a} / {b} / {c}', { a: BOOSTER_PASS_PRICES[1], b: BOOSTER_PASS_PRICES[3], c: BOOSTER_PASS_PRICES[7] }), tr('1 / 3 / 7 hari nyata: +20% rombongan, +5% hadiah harian, +5 porsi tiap menu per hari game.')],
         [tr('Booster Storage Pass'), tr('💎 {a} / {b} / {c}', { a: BOOSTER_PASS_PRICES[1], b: BOOSTER_PASS_PRICES[3], c: BOOSTER_PASS_PRICES[7] }), tr('1 / 3 / 7 hari nyata: +25% gudang, +20% porsi/masak, +5 kepuasan saat hujan & panas.')],
