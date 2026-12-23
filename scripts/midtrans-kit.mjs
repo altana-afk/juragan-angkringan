@@ -306,7 +306,7 @@ ${produk.map((p) => `<tr><td>${aman(p.name)}</td><td>${jenis[p.kind]}</td><td cl
 <li>Diamond dan item hanya dipakai di dalam game dan tidak bisa diuangkan.</li>
 <li>Lucky Box berisi hadiah acak di dalam game: uang permainan, diamond, item, atau koleksi. Lucky Box bisa didapat gratis setiap hari, sebagai hadiah (termasuk dari Monthly Pass), atau ditukar dengan diamond. Hadiahnya tidak bisa diuangkan.</li>
 <li>Monthly Pass berlaku untuk satu season dan tidak diperpanjang otomatis.</li></ul>
-${data.refund?.trim() ? `<h2>Kebijakan refund</h2><p>${aman(data.refund)}</p>` : ''}</section></body></html>`;
+${data.refund?.trim() ? `<h2>Kebijakan refund</h2><p style="white-space:pre-line">${aman(data.refund)}</p>` : ''}</section></body></html>`;
 
   const page = await browser.newPage();
   await page.setContent(html, { waitUntil: 'load' });
