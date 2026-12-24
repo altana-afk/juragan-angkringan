@@ -33,7 +33,7 @@ function setup(now = { t: 1_800_000_000_000 }) {
   const repo = new MemoryRepo();
   const gw = new FakeGateway();
   let n = 0;
-  const svc = new PaymentService({ repo, gateway: gw, serverKey: KEY, now: () => now.t, randomId: () => `id${++n}aaaa` });
+  const svc = new PaymentService({ repo, gateway: gw, signatureKey: KEY, now: () => now.t, randomId: () => `id${++n}aaaa` });
   return { repo, gw, svc, now };
 }
 
@@ -228,7 +228,7 @@ describe('pembelian ditutup sementara (PURCHASES_ENABLED=false)', () => {
     const fail = () => {
       throw new Error('tidak boleh dipanggil');
     };
-    const svc = new PaymentService({ repo, gateway: { mode: 'production', chargeQris: fail, status: fail }, serverKey: '', purchasesOpen: false });
+    const svc = new PaymentService({ repo, gateway: { mode: 'production', chargeQris: fail, status: fail }, signatureKey: '', purchasesOpen: false });
     await expect(svc.createOrder('u1', 'monthly_pass', 'buy-closed-01')).rejects.toMatchObject({ code: 'purchases_closed' });
     const r = await svc.handleNotification({ order_id: 'JA-palsu-123456', transaction_status: 'settlement', gross_amount: '129000.00', status_code: '200', signature_key: 'x' });
     expect(r).toEqual({ accepted: false, reason: 'purchases_closed' });

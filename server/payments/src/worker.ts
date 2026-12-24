@@ -64,6 +64,11 @@ export interface Env {
   DB: D1Like;
   /** Rahasia: `wrangler secret put MIDTRANS_SERVER_KEY`. Tidak pernah ada di kode game. */
   MIDTRANS_SERVER_KEY: string;
+  /**
+   * Rahasia: Signature Secret Key (Midtrans → Settings → Access Keys), pemeriksa tanda tangan notifikasi.
+   * Kosong = pakai Server Key (hanya cocok untuk akun yang kedua kuncinya masih sama).
+   */
+  MIDTRANS_SIGNATURE_KEY?: string;
   PAYMENT_MODE: string;
   FIREBASE_PROJECT_ID: string;
   ALLOWED_ORIGINS: string;
@@ -233,7 +238,8 @@ export default {
       const service = new PaymentService({
         repo: new D1Repo(env.DB),
         gateway: purchasesOpen ? new MidtransClient(env.MIDTRANS_SERVER_KEY, m) : closedGateway(m),
-        serverKey: purchasesOpen ? env.MIDTRANS_SERVER_KEY : '',
+        // Notifikasi ditandatangani dengan Signature Secret Key (terpisah dari Server Key sejak akhir Okt 2026).
+        signatureKey: purchasesOpen ? env.MIDTRANS_SIGNATURE_KEY?.trim() || env.MIDTRANS_SERVER_KEY : '',
         notifyUrl: env.NOTIFY_URL || undefined,
         purchasesOpen,
       });

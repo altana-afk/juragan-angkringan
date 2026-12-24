@@ -56,7 +56,7 @@ Status yang dikenal: `pending`, `paid`, `expired`, `failed` (deny/cancel/failure
 1. **Daftar Midtrans** → masuk Dashboard **Sandbox** → Settings → Access Keys → salin **Server Key** (berawalan `SB-Mid-server-`).
 2. `npm install` (memasang wrangler) lalu `npx wrangler login`.
 3. Buat database: `npx wrangler d1 create juragan_payments_sandbox` → salin `database_id` ke `wrangler.toml` (bagian atas).
-4. Simpan kunci (rahasia): `npx wrangler secret put MIDTRANS_SERVER_KEY` → tempel Server Key sandbox.
+4. Simpan kunci (rahasia): `npx wrangler secret put MIDTRANS_SERVER_KEY` → tempel Server Key sandbox. Lalu `npx wrangler secret put MIDTRANS_SIGNATURE_KEY` → tempel **Signature Secret Key** sandbox (halaman Access Keys yang sama).
 5. Isi `ALLOWED_ORIGINS` di `wrangler.toml` dengan alamat game (mis. `https://altana-afk.github.io,https://altana.my.id`, plus `http://localhost:5173` untuk uji lokal) dan `FIREBASE_PROJECT_ID`.
 6. Deploy: `npm run deploy:sandbox`. Catat URL worker, mis. `https://juragan-payments.<akun>.workers.dev`.
 7. Isi `NOTIFY_URL` = `<URL worker>/v1/notify/midtrans` di `wrangler.toml` lalu deploy lagi (atau isi Payment Notification URL di Dashboard Midtrans → Settings → Configuration).
@@ -68,7 +68,7 @@ Status yang dikenal: `pending`, `paid`, `expired`, `failed` (deny/cancel/failure
 
 1. Aktifkan akun Midtrans **Production** (KYC selesai) → salin Server Key produksi (tanpa `SB-`).
 2. `npx wrangler d1 create juragan_payments_prod` → isi `database_id` di `[env.production]`.
-3. `npx wrangler secret put MIDTRANS_SERVER_KEY --env production`.
+3. `npx wrangler secret put MIDTRANS_SERVER_KEY --env production` dan `npx wrangler secret put MIDTRANS_SIGNATURE_KEY --env production` (Signature Secret Key produksi).
 4. Isi `ALLOWED_ORIGINS` & `NOTIFY_URL` produksi, lalu `npm run deploy:production`.
 5. Ganti `VITE_PAYMENT_API_URL` build rilis ke URL worker produksi.
 6. Lakukan satu pembelian kecil sungguhan dan periksa riwayat di Dashboard Midtrans & tabel D1.
@@ -79,7 +79,8 @@ Status yang dikenal: `pending`, `paid`, `expired`, `failed` (deny/cancel/failure
 | --- | --- | --- |
 | `VITE_PAYMENT_API_URL` | build game (`.env.local` / variabel GitHub) | URL worker pembayaran. Kosong = pembelian nonaktif |
 | `PAYMENT_MODE` | `wrangler.toml` | `sandbox` atau `production` |
-| `MIDTRANS_SERVER_KEY` | secret wrangler | Server Key Midtrans (sandbox `SB-…` / produksi) |
+| `MIDTRANS_SERVER_KEY` | secret wrangler | Server Key Midtrans (sandbox `SB-…` / produksi): membuat QR & menanyakan status |
+| `MIDTRANS_SIGNATURE_KEY` | secret wrangler | Signature Secret Key: memeriksa tanda tangan webhook. Sejak 28 Okt 2026 Midtrans tidak lagi memakai Server Key untuk ini. Salah/kosong → webhook dibalas 403 dan Midtrans mengirim email "Error Notification" |
 | `FIREBASE_PROJECT_ID` | `wrangler.toml` | proyek Firebase akun game |
 | `ALLOWED_ORIGINS` | `wrangler.toml` | alamat game yang boleh memanggil API (CORS) |
 | `NOTIFY_URL` | `wrangler.toml` | URL webhook (`…/v1/notify/midtrans`); kosong = pakai URL di dashboard |

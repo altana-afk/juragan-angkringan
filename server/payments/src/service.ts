@@ -31,7 +31,8 @@ export class PaymentError extends Error {
 export interface PaymentServiceOptions {
   repo: PaymentRepo;
   gateway: Pick<MidtransClient, 'chargeQris' | 'status' | 'mode'>;
-  serverKey: string;
+  /** Kunci pemeriksa tanda tangan notifikasi (Signature Secret Key Midtrans). */
+  signatureKey: string;
   notifyUrl?: string;
   /**
    * false = pembelian QRIS ditutup sementara (mis. akun Midtrans belum aktif). Pesanan baru ditolak dan notifikasi
@@ -258,8 +259,8 @@ export class PaymentService {
     const now = this.now();
     const orderId = typeof body.order_id === 'string' ? body.order_id : '';
     // Pembelian ditutup: tidak ada kunci Midtrans, jadi tanda tangan tidak bisa diperiksa. Jangan beri apa pun.
-    if (this.o.purchasesOpen === false || !this.o.serverKey) return { accepted: false, reason: 'purchases_closed' };
-    const valid = await verifyMidtransSignature(body, this.o.serverKey);
+    if (this.o.purchasesOpen === false || !this.o.signatureKey) return { accepted: false, reason: 'purchases_closed' };
+    const valid = await verifyMidtransSignature(body, this.o.signatureKey);
     if (!valid) {
       await this.o.repo.logEvent({ orderId: orderId || '?', status: String(body.transaction_status ?? '?'), valid: false, at: now, note: 'invalid_signature' });
       return { accepted: false, reason: 'invalid_signature' };

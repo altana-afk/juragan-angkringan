@@ -64,7 +64,7 @@ function server() {
   const repo = new MemoryRepo();
   const gw = new FakeGateway();
   let n = 0;
-  const pay = new PaymentService({ repo, gateway: gw, serverKey: KEY, now: () => clock.t, randomId: () => `id${++n}aaaa` });
+  const pay = new PaymentService({ repo, gateway: gw, signatureKey: KEY, now: () => clock.t, randomId: () => `id${++n}aaaa` });
   const acc = new AccountService(repo, () => clock.t);
   const settle = async (orderId: string, gross: number) => {
     gw.truth.set(orderId, { status: 'paid', gross });

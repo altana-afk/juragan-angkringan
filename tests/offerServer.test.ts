@@ -66,7 +66,7 @@ describe.each(kinds)('Toko Dinamis: server %s', (_name, makeRepo) => {
     const gw = new FakeGateway();
     const clock = { t: T0 };
     let n = 0;
-    const svc = new PaymentService({ repo, gateway: gw, serverKey: KEY, now: () => clock.t, randomId: () => `id${++n}aaaa`, purchasesOpen: opts.purchasesOpen });
+    const svc = new PaymentService({ repo, gateway: gw, signatureKey: KEY, now: () => clock.t, randomId: () => `id${++n}aaaa`, purchasesOpen: opts.purchasesOpen });
     const acc = new AccountService(repo, () => clock.t);
     const add = async (o: OfferWrite, active = true) => {
       await repo.saveOffer(o, clock.t);

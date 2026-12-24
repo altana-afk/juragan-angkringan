@@ -2,6 +2,7 @@
 #
 # File ini TIDAK menjalankan deployment apa pun. Langkah lengkap: docs/premium/QRIS.md.
 # Rahasia (jangan ditulis di file ini):  wrangler secret put MIDTRANS_SERVER_KEY [--env production]
+#                                         wrangler secret put MIDTRANS_SIGNATURE_KEY [--env production]
 name = "juragan-payments"
 main = "src/worker.ts"
 compatibility_date = "2026-11-01"
@@ -27,7 +28,7 @@ migrations_dir = "migrations"
 name = "juragan-payments-prod"
 [env.production.vars]
 PAYMENT_MODE = "production"
-# Tutup sampai akun Midtrans produksi aktif. Buka: isi `wrangler secret put MIDTRANS_SERVER_KEY --env production`,
+# Tutup sampai akun Midtrans produksi aktif. Buka: isi `wrangler secret put MIDTRANS_SERVER_KEY --env production` dan MIDTRANS_SIGNATURE_KEY,
 # ubah ke "true", isi NOTIFY_URL, lalu `npm run deploy:production`.
 PURCHASES_ENABLED = "false"
 FIREBASE_PROJECT_ID = "juragan-angkringan"

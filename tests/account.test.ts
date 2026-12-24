@@ -42,7 +42,7 @@ function server() {
   const repo = new MemoryRepo();
   const gw = new FakeGateway();
   let n = 0;
-  const pay = new PaymentService({ repo, gateway: gw, serverKey: KEY, now: () => clock.t, randomId: () => `id${++n}aaaa` });
+  const pay = new PaymentService({ repo, gateway: gw, signatureKey: KEY, now: () => clock.t, randomId: () => `id${++n}aaaa` });
   const acc = new AccountService(repo, () => clock.t);
   /** Pemain membayar QR di aplikasi bank → Midtrans mengirim notifikasi. */
   const pay_ = async (orderId: string, gross: number) => {

@@ -77,7 +77,7 @@ async function sha512Hex(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** signature_key = SHA512(order_id + status_code + gross_amount + ServerKey). */
+/** signature_key = SHA512(order_id + status_code + gross_amount + Signature Secret Key). Akun lama: Server Key. */
 export async function midtransSignature(orderId: string, statusCode: string, grossAmount: string, serverKey: string): Promise<string> {
   return sha512Hex(orderId + statusCode + grossAmount + serverKey);
 }
